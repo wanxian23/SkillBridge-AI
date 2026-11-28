@@ -37,7 +37,7 @@
 .hr-nav-icon svg{width:17px;height:17px}
 .hr-nav-item.active{background:#e8efff;color:#14263b}
 .hr-nav-item.active .hr-nav-icon{color:#168578}
-.hr-demo{width:194px;height:130px;display:flex;flex-direction:column;gap:8px;margin:0}
+.hr-demo{width:194px;flex:none;display:flex;flex-direction:column;gap:8px;margin:auto 0 0;padding-top:16px}
 .hr-demo .hr-nav-label{height:auto;width:auto;padding:0;color:#dcf5ed;font-size:11px}
 .hr-demo-name{font-size:14px;font-weight:600;color:#fff;margin:0}
 .hr-signout{width:142px;height:44px;flex:none;border-radius:10px;padding:13px;background:#e8efff;color:#234db0;font-size:14px;font-weight:600}
@@ -145,6 +145,8 @@
 .hr-content:has(.hr-applicants-title)>.hr-dashboard-context{margin-bottom:16px}
 .hr-page-title.hr-applicants-title{height:80px;margin-bottom:16px}
 .hr-applicant-vacancy,.hr-stage-card,.hr-screening-card{width:100%;border-radius:12px;padding:16px 20px}
+.hr-applicant-vacancy,.hr-stage-card{margin-bottom:24px}
+.hr-screening-card,.hr-applicant-note{margin-bottom:16px}
 .hr-applicant-vacancy label{display:flex;flex-direction:column;gap:8px;width:min(600px,100%)}
 .hr-applicant-vacancy label>span{font-size:14px;line-height:20px;font-weight:600;color:#14263b}
 .hr-applicant-vacancy select{height:48px;width:100%;appearance:none;border:1px solid #dfe7ec;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%234c6076' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 14px center;padding:12px;font-size:16px;color:#14263b}
@@ -156,14 +158,14 @@
 .hr-screening-card h2{font-size:20px;line-height:28px;margin:0 0 8px;color:#14263b;font-weight:600}
 .hr-screening-card p{font-size:14px;line-height:21px;color:#14263b;margin:0}
 .hr-applicant-note{min-height:48px;width:100%;display:flex;align-items:center;padding:12px 16px;background:#e8efff;border-radius:10px;color:#4c6076;font-size:14px;line-height:20px}
-.hr-applicant-table{width:100%;display:grid;gap:0}
+.hr-applicant-table{width:100%;display:grid;gap:12px}
 .hr-applicant-table-head,.hr-applicant-row{width:100%;display:grid;grid-template-columns:150px 230px 190px 130px 160px 190px;gap:12px;align-items:center}
 .hr-applicant-table-head{height:44px;background:#e8efff;border-radius:12px;padding:12px;color:#234db0;font-size:12px;font-weight:600}
 .hr-applicant-row{min-height:70px;padding:12px 10px 12px 12px;background:#fff;border:1px solid #dfe7ec;border-radius:12px;color:#14263b;font-size:14px;line-height:20px}
 .hr-applicant-row>strong{font-size:14px;font-weight:600}
 .hr-applicant-row>span{color:#14263b;font-size:14px}
 .hr-applicant-row>button{height:44px;border:0;border-radius:8px;background:#e8efff;color:#234db0;font-size:14px;font-weight:600;white-space:nowrap}
-.hr-applicant-disclaimer{font-size:12px;line-height:18px;color:#4c6076;margin:0}
+.hr-applicant-disclaimer{font-size:12px;line-height:18px;color:#4c6076;margin:16px 0 0}
 @media(max-width:850px){.hr-applicant-table{overflow-x:auto}.hr-applicant-table-head,.hr-applicant-row{min-width:1050px}.hr-stage-tabs{gap:6px}.hr-stage-tabs button{font-size:11px}}
 @media(max-width:620px){.hr-stage-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-stage-tabs button:first-child{grid-column:1/-1}.hr-applicant-vacancy,.hr-stage-card,.hr-screening-card{padding:14px}.hr-screening-card p,.hr-applicant-note{font-size:11px}}
 /* Candidate review frame 254:635 */
@@ -205,9 +207,24 @@
 .hr-ai-launcher{position:fixed;right:24px;bottom:22px;z-index:6;height:56px;border:0;background:transparent;display:flex;align-items:center;gap:10px;color:#234db0;font-size:14px;font-weight:600}
 .hr-ai-launcher span{padding:12px;background:#fff;border-radius:0 0 0 10px}
 .hr-ai-launcher i{font-style:normal;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#234db0;color:#fff;font-size:22px}
-.hr-ai-drawer{position:fixed;right:24px;bottom:88px;z-index:7;width:360px;box-shadow:0 10px 40px #12263b2b;border-radius:12px}
-.hr-ai-drawer .hr-ai-card{box-shadow:0 10px 40px #12263b1c}
-.hr-ai-close{position:absolute;right:9px;top:8px;z-index:2;border:0;background:#fff;color:#4c6076;font-size:20px}
+.hr-ai-drawer{position:fixed;top:24px;right:24px;bottom:88px;z-index:7;width:min(560px,calc(100vw - 48px));max-height:calc(100dvh - 112px);overflow-y:auto;box-shadow:0 10px 40px #12263b2b;border-radius:12px;background:#fff}
+.hr-ai-drawer .hr-ai-card{min-height:100%;display:flex;flex-direction:column;box-shadow:0 10px 40px #12263b1c}
+.hr-ai-drawer .hr-ai-head{padding:20px 56px 20px 20px;gap:12px}
+.hr-ai-drawer .hr-ai-head>span{width:36px;height:36px;font-size:20px}
+.hr-ai-drawer .hr-ai-head strong{font-size:18px}
+.hr-ai-drawer .hr-ai-head small{font-size:13px}
+.hr-ai-drawer .hr-ai-head .hr-badge{font-size:11px}
+.hr-ai-drawer .hr-ai-tabs{padding:12px 16px 0;gap:6px;flex-shrink:0}
+.hr-ai-drawer .hr-ai-tabs button{padding:10px 8px;font-size:13px;white-space:nowrap}
+.hr-ai-drawer .hr-ai-body{padding:24px;min-height:200px;flex:1}
+.hr-ai-drawer .hr-ai-body strong{font-size:18px}
+.hr-ai-drawer .hr-ai-body p{font-size:15px;line-height:1.7;margin:12px 0}
+.hr-ai-drawer .hr-ai-body textarea{min-height:140px;padding:12px;font-size:15px}
+.hr-ai-drawer .hr-ai-prompt{margin:0 20px;padding:10px 12px;gap:10px}
+.hr-ai-drawer .hr-ai-prompt input{font-size:15px}
+.hr-ai-drawer .hr-ai-prompt button{width:36px;height:36px;flex-shrink:0;font-size:18px}
+.hr-ai-drawer .hr-ai-foot{padding:12px 20px 20px;font-size:12px}
+.hr-ai-close{position:absolute;right:12px;top:16px;z-index:2;width:32px;height:32px;border:0;border-radius:6px;background:#fff;color:#4c6076;font-size:24px}
 @media(max-width:850px){.hr-applied-card{height:auto;grid-template-columns:1fr}.hr-candidate-compare{grid-template-columns:1fr}.hr-match-summary{min-height:auto}.hr-compare-card{min-height:auto}}
 @media(max-width:620px){.hr-applied-card{padding:16px}.hr-compare-card{padding:16px}.hr-compare-section{flex-direction:column;gap:6px}.hr-ai-drawer{left:12px;right:12px;width:auto}.hr-ai-launcher{right:10px;bottom:10px}}
 /* Shortlisted status frame 254:737 */
