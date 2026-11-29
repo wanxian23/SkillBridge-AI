@@ -32,8 +32,11 @@ public class User {
     @Column(name = "Created_At", nullable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "LoginToken", length = 255)
+    @Column(name = "LoginToken", length = 255, unique = true)
     private String loginToken;
+
+    @Column(name = "LoginToken_Expiry")
+    private LocalDateTime loginTokenExpiry;
 
     public User() {
     }
@@ -108,6 +111,14 @@ public class User {
 
     public void setLoginToken(String loginToken) {
         this.loginToken = loginToken;
+    }
+
+    public LocalDateTime getLoginTokenExpiry() {
+        return loginTokenExpiry;
+    }
+
+    public void setLoginTokenExpiry(LocalDateTime loginTokenExpiry) {
+        this.loginTokenExpiry = loginTokenExpiry;
     }
 
 }

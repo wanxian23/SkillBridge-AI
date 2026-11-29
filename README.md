@@ -19,6 +19,8 @@ The project aims to bring job discovery and career development support together 
 - [Environment Configuration](#environment-configuration)
 - [Running the Project](#running-the-project)
 - [Accessing the Services](#accessing-the-services)
+- [Connect MySQL Workbench](#connect-mysql-workbench)
+- [Test authentication in Postman](#test-authentication-in-postman)
 - [Useful Commands](#useful-commands)
 - [Project Directory Structure](#project-directory-structure)
 - [Database Information](#database-information)
@@ -107,8 +109,8 @@ The initial development environment is established. The team is beginning fronte
 | Spring Boot backend | Created and successfully started in Docker |
 | MySQL database | Running in Docker and connected to Spring Boot |
 | Docker Compose | Configured for backend and database services |
-| Backend APIs and authentication | Pending development |
-| Application database tables | Pending development |
+| Backend APIs and authentication | Registration, sign-in, current user and sign-out endpoints implemented |
+| Application database tables | Initialized from `database/schema.sql` on a new MySQL volume |
 | Job matching and AI features | Pending development |
 
 The placeholder pages and routes are for navigation testing only. They do not yet provide working authentication or role-based authorization.
@@ -140,6 +142,8 @@ Install the following software before running the project on a new computer.
 - **Git** — to clone the repository and manage source code.
 - **Docker Desktop** — to run the backend and MySQL containers.
 - **Node.js and npm** — to install frontend dependencies and run Vite.
+- **MySQL Workbench** for browsing the Docker database. [MySQL Workbench download](https://dev.mysql.com/downloads/workbench/)
+- **Postman Desktop** for running the shared authentication requests against localhost. [Postman download](https://www.postman.com/downloads/)
 
 The frontend is currently run directly on the host computer, so Node.js and npm are required even when the backend runs in Docker.
 
@@ -235,7 +239,7 @@ The root `.env.example` documents these variables:
 | `SPRING_JPA_DDL_AUTO` | Hibernate schema setting; currently defaults to `update` |
 | `SPRING_JPA_SHOW_SQL` | Whether Hibernate displays SQL in logs |
 
-The frontend uses `VITE_API_BASE_URL=http://localhost:8080/api` for its prepared Axios client. This address assumes future Spring Boot endpoints use the `/api` prefix. The backend endpoints have **not** been implemented yet.
+The frontend uses `VITE_API_BASE_URL=http://localhost:8080/api` for its shared Axios client. The authentication endpoints are available for local API testing. Connecting the React forms to them is separate work.
 
 Variables prefixed `VITE_` are exposed to browser code: **never store passwords, API keys, or secrets in frontend environment files**.
 
@@ -283,13 +287,51 @@ Avoid `docker compose down -v` unless intentionally deleting the database volume
 | Service | Address | Purpose |
 |---|---|---|
 | React + Vite frontend | `http://localhost:5173/` | Frontend UI and placeholder routes |
-| Spring Boot backend | `http://localhost:8080/` | Backend service; application APIs pending |
+| Spring Boot backend | `http://localhost:8080/api/users` | Base path for the authentication endpoints |
 | MySQL from the host computer | `127.0.0.1:3307` | Optional database client connection |
 | MySQL inside Docker | `mysql:3306` | Backend container's database connection |
 
-Current frontend routes include `/login`, `/register`, and `/jobseeker/dashboard`; `/` redirects to `/login`. These routes are placeholders and **not protected by real authentication** yet.
+The frontend opens on the Welcome page at `/` and links to `/login` and `/register`. Workspace routes still use the demo UI.
 
 Host port `3307` is used for the Docker MySQL instance because local port `3306` may already be occupied. The frontend and backend are not yet integrated.
+
+## Connect MySQL Workbench
+
+1. Start Docker Desktop. From the repository root, create `.env` with `Copy-Item .env.example .env` if it is missing, then set your local MySQL passwords.
+2. Run `docker compose up --build -d`, then run `docker compose ps` and wait for `mysql` to report `healthy`.
+3. In MySQL Workbench, click **+** next to **MySQL Connections** and enter these values.
+
+| Setting | Value |
+|---|---|
+| Connection Name | `SkillBridge AI (Docker)` |
+| Connection Method | `Standard (TCP/IP)` |
+| Hostname | `127.0.0.1` |
+| Port | `3307` |
+| Username | `MYSQL_USER` from your root `.env` (template: `skillbridge_app`) |
+| Password | `MYSQL_PASSWORD` from your root `.env` |
+| Default Schema | `MYSQL_DATABASE` from your root `.env` (template: `skillbridge_ai`) |
+
+4. Click **Test Connection**, save, and open the connection. In **Schemas**, expand your schema and **Tables**. Run this query to see accounts you create through Postman.
+
+```sql
+SELECT UserID, FullName, Email, Role, Account_Status, Created_At
+FROM `USER`
+ORDER BY Created_At DESC
+LIMIT 20;
+```
+
+Each teammate connects to their own local Docker database. The published address `127.0.0.1:3307` is for Workbench on the host, while the backend container uses `mysql:3306`. [MySQL Workbench TCP/IP settings](https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html)
+
+MySQL applies `database/schema.sql` and initializes its user credentials when the volume is first created. If you have an older volume, check that the `USER` table has `LoginToken_Expiry` and a unique index on `LoginToken`. Preserve existing data by applying the missing schema changes to that volume. Changing `.env` alone does not update credentials stored in an existing MySQL volume.
+
+## Test authentication in Postman
+
+1. Start the backend and database as above. In Postman Desktop, choose **Import** and select the repository's [local auth collection](postman/SkillBridge-AI-Auth.postman_collection.json).
+2. Open the imported collection's **Variables** tab. Keep `baseUrl` at `http://localhost:8080` unless you changed the backend port. Set `demoEmail` to an unused test email and `demoPassword` to a local test password of at least eight characters. Keep Postman's cookie jar enabled and use the same hostname throughout.
+3. Send **Get CSRF token**, **Register**, then **Sign in**. Registration requires a phone number of 10–11 digits and role `J` for a Job Seeker or `R` for a Recruiter. Registration should return `201` and sign-in should return `200`. The CSRF request saves the token for POST requests, and Postman keeps the corresponding cookie.
+4. Send **Get current user** to confirm sign-in. Send **Get CSRF token** again before **Sign out** because sign-in clears the previous CSRF token.
+
+The Git copy includes the core requests with local variables. The original [SkillBridge AI API collection](https://go.postman.co/collection/50388469-38ad1b24-6430-4c80-87c8-a18d8548151b) is available to teammates with workspace access. When exporting changes for Git, clear live cookie and CSRF values, real credentials, and saved responses containing account data. [Postman import guide](https://learning.postman.com/docs/getting-started/importing-and-exporting/importing-data) · [Postman export guide](https://learning.postman.com/docs/getting-started/importing-and-exporting/exporting-data)
 
 ## Useful Commands
 
@@ -382,8 +424,8 @@ At the current stage:
 
 - The `skillbridge_ai` database is created when the MySQL container initializes its data volume.
 - The backend has database connectivity configured.
-- Application-specific entity classes, repositories, and database tables have not yet been developed.
-- Hibernate is currently configured with `ddl-auto=update` for development.
+- The schema includes the `USER` table used by the authentication endpoints.
+- The Compose fallback is `ddl-auto=validate`. The example `.env` sets `update` for local development.
 
 As the application grows, database schema changes and migrations will need to be managed carefully to preserve data and support collaboration.
 
@@ -488,7 +530,7 @@ The development environment and basic frontend navigation are ready. The UI prot
 
 **Implemented setup:** React + Vite, React Router with initial placeholder routes, Axios client configuration, ESLint, Spring Boot container, MySQL container, Docker Compose, and GitHub repository setup.
 
-**Not yet implemented:** complete page designs, real login/registration, authorization and role protection, Spring Boot application APIs, application database entities, job recommendations and matching, skill-gap analysis, AI-assisted capabilities, learning roadmaps, and end-to-end integration.
+**Still in development:** connecting the React auth forms to the backend, protecting frontend workspaces, job recommendations and matching, skill-gap analysis, AI-assisted capabilities, and learning roadmaps.
 
 The team should agree on API request/response formats before connecting the frontend to Spring Boot, but API endpoints do not need to be implemented during the initial UI design phase.
 
