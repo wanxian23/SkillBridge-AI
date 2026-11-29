@@ -21,6 +21,7 @@ The project aims to bring job discovery and career development support together 
 - [Accessing the Services](#accessing-the-services)
 - [Connect MySQL Workbench](#connect-mysql-workbench)
 - [Backend API reference](#backend-api-reference)
+- [Set up Google sign-in](#set-up-google-sign-in)
 - [Test authentication in Postman](#test-authentication-in-postman)
 - [Useful Commands](#useful-commands)
 - [Project Directory Structure](#project-directory-structure)
@@ -341,6 +342,24 @@ The local backend base URL is `http://localhost:8080`. The following endpoints a
 For POST requests, call `GET /api/users/csrf` first, keep the `XSRF-TOKEN` cookie, and send the returned `token` in the `X-XSRF-TOKEN` header. Fetch a fresh CSRF token after login or logout before the next POST. Use `Content-Type: application/json` for registration and login. Browser requests from the Vite frontend should include credentials so the browser can receive and send the backend cookies.
 
 Registration accepts role `J` (Job Seeker) or `R` (Recruiter). Send `phone` as a string of 10–11 digits. Passwords must be at least eight characters and at most 72 UTF-8 bytes. Expected errors include `400` for invalid input, `401` for invalid login credentials or missing authentication on a protected route, `403` for an inactive account, insufficient permissions, or a missing or invalid CSRF token, and `409` for a duplicate registration email or other database constraint conflict.
+
+## Set up Google sign-in
+
+### Teammate setup after pulling
+
+Follow these steps once your branch includes the Google sign-in code and `database/migrations/001_google_identity.sql`.
+
+1. Ask the project maintainer for the shared **Google OAuth Web client ID**. You can reuse it for `http://localhost:5173`. Share only the client ID and keep the downloaded OAuth JSON and client secret private.
+2. If either local `.env` file is missing, copy the corresponding `.env.example`. Keep your existing database settings and put the same client ID in both files.
+
+   | File | Setting |
+   |---|---|
+   | Root `.env` | `GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com` |
+   | `frontend/.env` | `VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com` |
+
+3. Start Docker Desktop. If you already have a SkillBridge MySQL volume from before Google sign-in, start MySQL with `docker compose up -d mysql`. Open your SkillBridge schema in Workbench and run `database/migrations/001_google_identity.sql` once. A fresh volume gets the updated schema automatically.
+4. From the repository root, run `docker compose up --build -d backend`. In `frontend/`, restart Vite with `npm.cmd run dev` and open `http://localhost:5173/login`.
+5. For a new account, choose **Register → Continue with Google**. For an existing SkillBridge account, sign in with your password first, choose **Link Google account** in the sidebar, then use **Sign in with Google** on future visits. If Google restricts your account during testing, ask the maintainer to check the OAuth audience and test-user settings.
 
 ## Test authentication in Postman
 
