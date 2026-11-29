@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Footer from '../../components/common/Footer'
+import SignOutButton from '../../components/auth/SignOutButton'
 import '../../styles/hr.css'
 import { candidates, nav, SideIcon } from './HrShared'
 import { DashboardPage } from './screens/DashboardPage'
@@ -31,8 +32,7 @@ const sidebar=<aside className="hr-sidebar">
     <section className="hr-demo">
       <div className="hr-nav-label">CURRENT LOGIN</div>
       <div className="hr-demo-name">Maya Lim</div>
-      <button className="hr-signout" onClick={()=>navigate('/login')}>Sign out <span>→</span>
-      </button>
+      <SignOutButton className="hr-signout" />
     </section>
   </aside>
 

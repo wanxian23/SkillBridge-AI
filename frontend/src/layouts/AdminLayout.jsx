@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import Icon from '../components/admin/Icon'
 import '../styles/admin.css'
 import Footer from '../components/common/Footer'
+import SignOutButton from '../components/auth/SignOutButton'
 
 const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Admin overview', icon: 'home' },
@@ -38,10 +39,7 @@ export default function AdminLayout() {
         <div className="adm-sidebar-footer">
           <p className="adm-demo-label">CURRENT LOGIN</p>
           <p className="adm-demo-user">Platform administrator</p>
-          {/* Sign out just returns to the login page until real authentication exists. */}
-          <Link className="adm-signout" to="/login">
-            <span>Sign out</span>
-          </Link>
+          <SignOutButton className="adm-signout" />
         </div>
       </aside>
 

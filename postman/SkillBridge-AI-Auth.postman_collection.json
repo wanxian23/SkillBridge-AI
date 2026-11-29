@@ -23,6 +23,10 @@
     {
       "key": "csrfToken",
       "value": ""
+    },
+    {
+      "key": "googleCredential",
+      "value": ""
     }
   ],
   "item": [
@@ -121,6 +125,90 @@
         ],
         "url": "{{baseUrl}}/api/users/logout"
       }
+    },
+    {
+      "name": "Google Identity Services",
+      "description": "Fetch a fresh CSRF token before each request that follows a successful login or logout. Supply a short-lived Google ID token for this app's Web client ID as a local variable. Linking requires an existing signed-in session.",
+      "item": [
+        {
+          "name": "Register with Google",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/google/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"{{googleCredential}}\",\n  \"fullName\": \"SkillBridge Demo\",\n  \"phone\": \"0123456789\",\n  \"role\": \"J\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sign in with Google",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/google/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"{{googleCredential}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Link Google account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/google/link",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"{{googleCredential}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

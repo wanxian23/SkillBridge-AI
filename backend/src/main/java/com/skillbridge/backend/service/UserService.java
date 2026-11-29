@@ -1,5 +1,8 @@
 package com.skillbridge.backend.service;
 
+import com.skillbridge.backend.dto.GoogleAuthRequest;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 import com.skillbridge.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
@@ -46,17 +49,20 @@ public class UserService {
 
     // Use for generating and hashing login tokens
     private final TokenService tokenService;
+    private final GoogleIdentityService googleIdentityService;
 
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             EntityManager entityManager,
-            TokenService tokenService) {
+            TokenService tokenService,
+            GoogleIdentityService googleIdentityService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.entityManager = entityManager;
         this.tokenService = tokenService;
+        this.googleIdentityService = googleIdentityService;
     }
 
     public long countUsers() {
@@ -85,6 +91,18 @@ public class UserService {
                     "Registration details are required.");
         }
 
+        validateRegistrationProfile(request);
+
+        if (request.getPassword() == null ||
+            request.getPassword().isBlank() ||
+            request.getPassword().length() < 8 ||
+            request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException(
+                    "Password must contain at least 8 characters and not exceed 72 bytes.");
+        }
+    }
+
+    private void validateRegistrationProfile(RegisterRequest request) {
         // Validate full name
         if (request.getFullName() == null ||
             request.getFullName().isBlank() ||
@@ -109,17 +127,6 @@ public class UserService {
 
             throw new IllegalArgumentException(
                     "Phone number must contain 10 to 11 digits.");
-        }
-
-        // Validate password
-        if (request.getPassword() == null ||
-            request.getPassword().isBlank() ||
-            request.getPassword().length() < 8 ||
-            request.getPassword()
-                    .getBytes(StandardCharsets.UTF_8).length > 72) {
-
-            throw new IllegalArgumentException(
-                    "Password must contain at least 8 characters and not exceed 72 bytes.");
         }
 
         // Validate role
@@ -181,21 +188,24 @@ public class UserService {
                                 "Invalid email or password."));
 
         // Verify password
-        if (!passwordEncoder.matches(
+        if (user.getPassword() == null || !passwordEncoder.matches(
                 request.getPassword(), user.getPassword())) {
 
             throw new InvalidCredentialsException(
                     "Invalid email or password.");
         }
 
-        // Verify account status
+        requireActive(user);
+        return user;
+    }
+
+    private void requireActive(User user) {
         if (!"ACTIVE".equals(user.getAccountStatus())) {
 
             throw new InactiveAccountException(
                     "Your account is suspended or banned.");
         }
 
-        return user;
     }
 
     @Transactional
@@ -203,7 +213,10 @@ public class UserService {
 
         // 1. Validate registration input
         validateRegistration(request);
+        createUser(request, passwordEncoder.encode(request.getPassword()), null);
+    }
 
+    private User createUser(RegisterRequest request, String passwordHash, String googleSubject) {
         // 2. Normalize email address
         String email = request.getEmail()
                 .trim()
@@ -226,8 +239,8 @@ public class UserService {
         user.setAccountStatus("ACTIVE");
 
         // 5. Hash password
-        user.setPassword(
-                passwordEncoder.encode(request.getPassword()));
+        user.setPassword(passwordHash);
+        user.setGoogleSubject(googleSubject);
 
         // 6. Set account creation time
         user.setCreatedAt(LocalDateTime.now());
@@ -237,14 +250,68 @@ public class UserService {
         // 7. Insert user into database
         entityManager.persist(user);
         entityManager.flush();
+        return user;
     }
 
     @Transactional
     public LoginResult login(LoginRequest request) {
 
         // 1. Verify credentials and account status
-        User user = verifyCredentials(request);
+        return createLogin(verifyCredentials(request));
+    }
 
+    @Transactional
+    public LoginResult registerWithGoogle(GoogleAuthRequest request) {
+        Jwt identity = googleIdentityService.verify(request.credential());
+        String email = identity.getClaimAsString("email");
+        String hostedDomain = identity.getClaimAsString("hd");
+        if (email == null || (!email.toLowerCase(Locale.ROOT).endsWith("@gmail.com")
+                && (hostedDomain == null || hostedDomain.isBlank()))) {
+            throw new IllegalArgumentException("Use a Gmail or Google Workspace address for Google registration.");
+        }
+        if (userRepository.findByGoogleSubject(identity.getSubject()).isPresent()) {
+            throw new DuplicateEmailException("This Google account is already registered. Sign in with Google.");
+        }
+        RegisterRequest profile = new RegisterRequest();
+        profile.setFullName(request.fullName());
+        profile.setEmail(email);
+        profile.setPhone(request.phone());
+        profile.setRole(request.role());
+        validateRegistrationProfile(profile);
+        return createLogin(createUser(profile, null, identity.getSubject()));
+    }
+
+    @Transactional
+    public LoginResult loginWithGoogle(GoogleAuthRequest request) {
+        Jwt identity = googleIdentityService.verify(request.credential());
+        User user = userRepository.findByGoogleSubject(identity.getSubject())
+                .orElseThrow(() -> new InvalidCredentialsException(
+                        "Google is not linked to an account. Register with Google or sign in with your password and link it."));
+        requireActive(user);
+        return createLogin(user);
+    }
+
+    @Transactional
+    public void linkGoogle(String userId, GoogleAuthRequest request) {
+        Jwt identity = googleIdentityService.verify(request.credential());
+        User user = entityManager.find(User.class, userId, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (user == null) {
+            throw new InvalidCredentialsException("Sign in before linking Google.");
+        }
+        requireActive(user);
+        String subject = identity.getSubject();
+        if (user.getGoogleSubject() != null && !user.getGoogleSubject().equals(subject)) {
+            throw new DuplicateEmailException("A different Google account is already linked.");
+        }
+        if (userRepository.findByGoogleSubject(subject)
+                .filter(existing -> !existing.getUserId().equals(userId)).isPresent()) {
+            throw new DuplicateEmailException("This Google account is already linked to another user.");
+        }
+        user.setGoogleSubject(subject);
+        entityManager.flush();
+    }
+
+    private LoginResult createLogin(User user) {
         // 2. Generate a secure random token
         String token = tokenService.generateToken();
 

@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import AuthHeader from '../../components/auth/AuthHeader'
+import useSessionCheck from '../../hooks/useSessionCheck'
+import { dashboardFor } from '../../services/auth'
 import '../../styles/auth.css'
 
 const features = [
@@ -9,6 +11,11 @@ const features = [
 ]
 
 export default function WelcomePage() {
+  const session = useSessionCheck()
+  if (!session) return <p role="status">Checking your session…</p>
+  const dashboard = dashboardFor(session.user?.role)
+  if (dashboard) return <Navigate to={dashboard} replace />
+
   return (
     <div className="auth-shell auth-welcome">
       <AuthHeader welcome />

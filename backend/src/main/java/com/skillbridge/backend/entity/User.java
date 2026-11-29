@@ -26,8 +26,19 @@ public class User {
     @Column(name = "Account_Status", length = 30, nullable = false)
     private String accountStatus;
 
-    @Column(name = "Password", length = 255, nullable = false)
+    @Column(name = "Password", length = 255)
     private String password;
+
+    @Column(name = "Google_Subject", length = 255, unique = true)
+    private String googleSubject;
+
+    public String getGoogleSubject() {
+        return googleSubject;
+    }
+
+    public void setGoogleSubject(String googleSubject) {
+        this.googleSubject = googleSubject;
+    }
 
     @Column(name = "Created_At", nullable = false)
     private LocalDateTime createdAt;

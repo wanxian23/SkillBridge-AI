@@ -108,9 +108,11 @@ public class SecurityConfig {
                 // Public endpoints
                 .requestMatchers(HttpMethod.GET, "/api/users/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/users/register", "/api/users/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/users/google/register", "/api/users/google/login").permitAll()
 
                 // Shared authenticated endpoints
                 .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/users/google/link").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/users/logout").permitAll()
 
                 // Job Seeker endpoints

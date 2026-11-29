@@ -7,6 +7,7 @@ import mapIcon from '../../assets/icons/map.svg'
 import resumeIcon from '../../assets/icons/file-earmark-person.svg'
 import applicationsIcon from '../../assets/icons/pencil-square.svg'
 import personIcon from '../../assets/icons/person.svg'
+import SignOutButton from '../auth/SignOutButton'
 
 const JobSeekerSidebar = () => {
   const { pathname } = useLocation()
@@ -75,10 +76,7 @@ const JobSeekerSidebar = () => {
           CURRENT LOGIN <br></br>
           <span className="jobseeker-name">John Doe</span>
         </h3>
-        {/* Sign out just returns to the login page until real authentication exists. */}
-        <Link className="logout-button" to="/login">
-          <span>Sign out</span>
-        </Link>
+        <SignOutButton className="logout-button" />
       </div>
     </div>
   )

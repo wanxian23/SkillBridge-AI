@@ -17,6 +17,7 @@ import java.util.Map;
 import org.springframework.security.web.csrf.CsrfToken;
 
 import com.skillbridge.backend.dto.LoginRequest;
+import com.skillbridge.backend.dto.GoogleAuthRequest;
 import com.skillbridge.backend.dto.LoginResponse;
 import com.skillbridge.backend.dto.LoginResult;
 import com.skillbridge.backend.service.AuthenticationCookieService;
@@ -74,8 +75,34 @@ public class UserController {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
 
-        LoginResult result = userService.login(request);
+        return loginResponse(userService.login(request), HttpStatus.OK, httpRequest, httpResponse);
+    }
 
+    @PostMapping("/google/register")
+    public ResponseEntity<LoginResponse> registerWithGoogle(
+            @RequestBody GoogleAuthRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        return loginResponse(userService.registerWithGoogle(request), HttpStatus.CREATED, httpRequest, httpResponse);
+    }
+
+    @PostMapping("/google/login")
+    public ResponseEntity<LoginResponse> loginWithGoogle(
+            @RequestBody GoogleAuthRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        return loginResponse(userService.loginWithGoogle(request), HttpStatus.OK, httpRequest, httpResponse);
+    }
+
+    @PostMapping("/google/link")
+    public Map<String, String> linkGoogle(@RequestBody GoogleAuthRequest request, Authentication authentication) {
+        userService.linkGoogle(authentication.getName(), request);
+        return Map.of("message", "Google account linked.");
+    }
+
+    private ResponseEntity<LoginResponse> loginResponse(
+            LoginResult result, HttpStatus status,
+            HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         ResponseCookie cookie =
                 authenticationCookieService.createLoginCookie(
                         result.getToken());
@@ -91,7 +118,7 @@ public class UserController {
         httpResponse.addHeader(
                 HttpHeaders.SET_COOKIE, cookie.toString());
 
-        return ResponseEntity.ok()
+        return ResponseEntity.status(status)
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(result.getResponse());
     }

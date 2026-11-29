@@ -585,7 +585,8 @@ CREATE TABLE `USER` (
     Phone VARCHAR(11) NOT NULL,
     Role CHAR(1) NOT NULL,
     Account_Status VARCHAR(30) NOT NULL,
-    Password VARCHAR(255) NOT NULL,
+    Password VARCHAR(255),
+    Google_Subject VARCHAR(255),
     Created_At DATETIME NOT NULL,
     LoginToken VARCHAR(255),
     LoginToken_Expiry DATETIME
@@ -610,6 +611,9 @@ ALTER TABLE `USER`
 
 ALTER TABLE `USER`
 ADD CONSTRAINT USER_LoginToken_UN UNIQUE (LoginToken);
+
+ALTER TABLE `USER`
+ADD CONSTRAINT USER_GoogleSubject_UN UNIQUE (Google_Subject);
 
 CREATE TABLE WORK_EXPERIENCE
 (
