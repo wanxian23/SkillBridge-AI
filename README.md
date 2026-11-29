@@ -20,6 +20,7 @@ The project aims to bring job discovery and career development support together 
 - [Running the Project](#running-the-project)
 - [Accessing the Services](#accessing-the-services)
 - [Connect MySQL Workbench](#connect-mysql-workbench)
+- [Backend API reference](#backend-api-reference)
 - [Test authentication in Postman](#test-authentication-in-postman)
 - [Useful Commands](#useful-commands)
 - [Project Directory Structure](#project-directory-structure)
@@ -323,6 +324,23 @@ LIMIT 20;
 Each teammate connects to their own local Docker database. The published address `127.0.0.1:3307` is for Workbench on the host, while the backend container uses `mysql:3306`. [MySQL Workbench TCP/IP settings](https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html)
 
 MySQL applies `database/schema.sql` and initializes its user credentials when the volume is first created. If you have an older volume, check that the `USER` table has `LoginToken_Expiry` and a unique index on `LoginToken`. Preserve existing data by applying the missing schema changes to that volume. Changing `.env` alone does not update credentials stored in an existing MySQL volume.
+
+## Backend API reference
+
+The local backend base URL is `http://localhost:8080`. The following endpoints are implemented in [UserController.java](backend/src/main/java/com/skillbridge/backend/controller/UserController.java). Access rules are defined in [SecurityConfig.java](backend/src/main/java/com/skillbridge/backend/config/SecurityConfig.java).
+
+| Method and path | Access | Request | Success response |
+|---|---|---|---|
+| `GET /api/users/csrf` | Public | No body | `200 OK` with `headerName` and `token`. Sets or reuses the `XSRF-TOKEN` cookie. |
+| `POST /api/users/register` | Public, CSRF required | JSON with `fullName`, `email`, `phone`, `password`, and `role` | `201 Created` with a confirmation `message`. |
+| `POST /api/users/login` | Public, CSRF required | JSON with `email` and `password` | `200 OK` with `message`, `userId`, `fullName`, `email`, and `role`. Sets the HttpOnly `skillbridge_token` cookie and clears the CSRF cookie. |
+| `GET /api/users/me` | Signed in | Send the `skillbridge_token` cookie | `200 OK` with `userId`, `fullName`, `email`, and `role`. |
+| `POST /api/users/logout` | CSRF required | No body. Send the login cookie if present. | `200 OK` with a confirmation `message`. Invalidates the supplied login token and clears both cookies. |
+| `GET /api/users/count` | Signed-in administrator (`A`) | Send the `skillbridge_token` cookie | `200 OK` with the total user count as a JSON number. |
+
+For POST requests, call `GET /api/users/csrf` first, keep the `XSRF-TOKEN` cookie, and send the returned `token` in the `X-XSRF-TOKEN` header. Fetch a fresh CSRF token after login or logout before the next POST. Use `Content-Type: application/json` for registration and login. Browser requests from the Vite frontend should include credentials so the browser can receive and send the backend cookies.
+
+Registration accepts role `J` (Job Seeker) or `R` (Recruiter). Send `phone` as a string of 10–11 digits. Passwords must be at least eight characters and at most 72 UTF-8 bytes. Expected errors include `400` for invalid input, `401` for invalid login credentials or missing authentication on a protected route, `403` for an inactive account, insufficient permissions, or a missing or invalid CSRF token, and `409` for a duplicate registration email or other database constraint conflict.
 
 ## Test authentication in Postman
 
