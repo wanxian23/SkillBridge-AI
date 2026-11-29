@@ -1,5 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import LoginPage from '../pages/auth/LoginPage'
+import WelcomePage from '../pages/auth/WelcomePage'
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
+import EmailVerificationPage from '../pages/auth/EmailVerificationPage'
 import RegisterPage from '../pages/auth/RegisterPage'
 import DashboardPage from '../pages/jobseeker/DashboardPage'
 import BrowseJobPage from '../pages/jobseeker/BrowseJobPage'
@@ -41,8 +44,10 @@ export default function AppRoutes() {
     <BrowserRouter>
       <Routes>
         <Route path="/hr/*" element={<HrWorkspace />} />
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<WelcomePage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ResetPasswordPage />} />
+        <Route path="/verify-email" element={<EmailVerificationPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/jobseeker" element={<JobSeekerLayout />}>
           <Route index element={<Navigate to="dashboard" replace />} />

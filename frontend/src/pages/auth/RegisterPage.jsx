@@ -58,8 +58,25 @@ function RegistrationForm({ role }) {
         <button className="auth-button" type="submit">Create account</button>
       </form>
       <Link className="auth-back" to={`/register?role=${role}`}>Back to sign-up options</Link>
+      <Link className="auth-back" to={`/verify-email?role=${role}`}>Preview email verification</Link>
       <p className="auth-preview">Interface preview — registration and email verification are not connected yet.</p>
       <p className="auth-notice" role="status">{notice}</p>
+    </>
+  )
+}
+
+function GoogleCompletionPreview({ role }) {
+  const selected = roles[role]
+  return (
+    <>
+      <h1 id="auth-title">Complete your account</h1>
+      <p className="auth-step">Step 3 of 3 · {selected.label} · Google</p>
+      <AuthField label="Full name · from Google" name="fullName" autoComplete="name" disabled />
+      <AuthField label="Google email · connected" name="email" type="email" disabled />
+      <AuthField label="Phone number" name="phone" type="tel" autoComplete="tel" placeholder="+60 12 345 6789" />
+      <button className="auth-button auth-google" type="button" disabled>Complete sign-up</button>
+      <Link className="auth-back" to={`/register?role=${role}`}>Back to sign-up options</Link>
+      <p className="auth-preview">Preview only. Google authentication is unavailable.</p>
     </>
   )
 }
@@ -69,9 +86,10 @@ export default function RegisterPage() {
   const role = params.get('role')
   const selected = Object.hasOwn(roles, role) ? roles[role] : null
   const email = selected && params.get('method') === 'email'
+  const google = selected && params.get('method') === 'google'
   return (
-    <AuthLayout title={selected?.title || 'Choose your next step.'}
-      description={selected?.description || 'Find entry-level IT roles and build your skills as a Job Seeker, or post vacancies and review applicants as HR / Recruiter.'}>
+    <AuthLayout title={google ? 'One last step to get started.' : selected?.title || 'Choose your next step.'}
+      description={google ? `Complete your ${selected.label} profile after connecting your Google account.` : selected?.description || 'Find entry-level IT roles and build your skills as a Job Seeker, or post vacancies and review applicants as HR / Recruiter.'}>
       {!selected ? <>
         <h1 id="auth-title">Create an account</h1>
         <p className="auth-subtitle">Choose the account that matches what you want to do.</p>
@@ -86,12 +104,13 @@ export default function RegisterPage() {
           ))}
         </div>
         <Link className="auth-back" to="/login">Already registered? Sign in</Link>
-      </> : email ? <RegistrationForm key={role} role={role} /> : <>
+      </> : email ? <RegistrationForm key={role} role={role} /> : google ? <GoogleCompletionPreview key={role} role={role} /> : <>
         <h1 id="auth-title">Choose how to sign up</h1>
         <div className="auth-badges auth-step-badges"><span>Step 2 of 4</span><span>{selected.label}</span></div>
         <p className="auth-subtitle">Choose how you want to create your {selected.label} account. Continue with email or use Google to authorise access before completing your profile.</p>
         <Link className="auth-button" to={`/register?role=${role}&method=email`}>Continue with email</Link>
         <GoogleOption signup />
+        <Link className="auth-back" to={`/register?role=${role}&method=google`}>Preview Google profile completion</Link>
         <Link className="auth-back" to="/register">Change account type</Link>
         <p className="auth-preview">Interface preview — account creation is not connected yet.</p>
       </>}

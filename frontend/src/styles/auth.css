@@ -8,11 +8,11 @@
 .auth-shell button, .auth-shell input { font: inherit; }
 .auth-shell button, .auth-shell a { -webkit-tap-highlight-color: transparent; }
 .auth-shell :focus-visible { outline: 3px solid #168877; outline-offset: 3px; }
-.auth-shell a:hover, .auth-text-button:hover { text-decoration: underline; }
-.auth-header { background: #15364a; }
+.auth-shell a:not(.auth-brand):hover, .auth-text-button:hover { text-decoration: underline; }
+.auth-header { background: #12354b; }
 .auth-nav { max-width: 1280px; min-height: 80px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.auth-shell .auth-brand { display: inline-flex; align-items: center; gap: 12px; color: white; font-size: 20px; font-weight: 700; }
-.auth-brand img { width: 40px; height: 40px; object-fit: contain; }
+.auth-shell .auth-brand { display: inline-flex; align-items: center; gap: 8px; color: white; font-size: 21px; font-weight: 600; text-decoration: none; }
+.auth-brand img { width: 44px; height: 44px; object-fit: contain; }
 .auth-nav-links { display: flex; align-items: center; gap: 24px; }
 .auth-nav-links a { color: white; padding: 12px 16px; font-weight: 600; }
 .auth-nav-links .auth-nav-signup { background: white; color: #234f63; border-radius: 8px; min-width: 128px; text-align: center; }
@@ -36,10 +36,10 @@
 .auth-field .auth-password { padding-right: 76px; }
 .auth-reveal { position: absolute; right: 4px; top: 4px; bottom: 4px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: #234f63; cursor: pointer; font-size: 13px !important; }
 .auth-shell .auth-button { display: flex; width: 100%; min-height: 48px; justify-content: center; align-items: center; gap: 10px; padding: 12px 18px; border: 1px solid #142f3e; border-radius: 8px; background: #142f3e; color: white; cursor: pointer; font-weight: 600; text-align: center; }
-.auth-shell .auth-button:hover { background: #234f63; text-decoration: none; }
+.auth-shell a.auth-button:hover, .auth-shell button.auth-button:hover { background: #234f63; text-decoration: none; }
 .auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; color: #62707c; font-size: 14px; }
 .auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: #e0e5e8; }
-.auth-shell .auth-google, .auth-shell .auth-google:hover { background: white; border-color: #dce1e5; color: #62707c; cursor: not-allowed; }
+.auth-shell button.auth-google, .auth-shell button.auth-google:hover { background: white; border-color: #dce1e5; color: #62707c; cursor: not-allowed; }
 .auth-google-mark { font-size: 22px; font-weight: 700; color: #4285f4; }
 .auth-hint { font-size: 12px; color: #62707c; margin: 6px 0 0; }
 .auth-error { font-size: 14px; color: #a12737; margin: 6px 0 0; }
@@ -62,9 +62,45 @@
 .auth-step-badges span { background: #e6f3f9; color: #234f63; }
 .auth-skip { position: absolute; top: -100px; left: 16px; padding: 12px; background: white; z-index: 2; }
 .auth-skip:focus { top: 12px; }
+
+.auth-welcome { color: #0f172a; }
+.auth-welcome .auth-nav-links { gap: 12px; width: 280px; }
+.auth-welcome .auth-nav-links a { min-width: 112px; text-align: center; }
+.auth-welcome .auth-nav-links .auth-nav-signup { min-width: 128px; color: #185475; }
+.auth-welcome-main { width: min(1280px, calc(100% - 64px)); margin-inline: auto; }
+.auth-welcome-hero { display: grid; grid-template-columns: 600fr 624fr; align-items: center; gap: clamp(24px, 4vw, 56px); min-height: 464px; padding-block: 40px; }
+.auth-welcome-intro { display: grid; justify-items: start; align-content: start; gap: 24px; min-height: 342px; }
+.auth-welcome-main p, .auth-welcome-main h1, .auth-welcome-main h2 { margin: 0; }
+.auth-welcome-label { color: #185475; text-transform: uppercase; font-size: 14px; font-weight: 600; line-height: 18px; }
+.auth-welcome-intro h1 { max-width: 590px; font-size: clamp(36px, 4vw, 50px); line-height: 1.28; font-weight: 600; }
+.auth-welcome-description { color: #475569; line-height: 1.32; }
+.auth-welcome-intro .auth-welcome-description { max-width: 550px; font-size: 18px; }
+.auth-welcome-actions { display: flex; flex-wrap: wrap; gap: 16px; }
+.auth-welcome-actions .auth-button { width: 216px; min-height: 48px; padding-block: 10px; background: #132c3b; }
+.auth-welcome-actions .auth-welcome-secondary, .auth-welcome-actions a.auth-welcome-secondary:hover { width: 128px; background: white; color: #185475; border-color: #8795aa; }
+.auth-welcome-match, .auth-welcome-features article { background: white; border: 1px solid #dfe7ec; border-radius: 14px; }
+.auth-welcome-match { display: grid; align-content: start; gap: 12px; min-height: 304px; padding: 24px; line-height: 21px; }
+.auth-welcome-match h2 { font-size: 24px; line-height: 31px; font-weight: 600; }
+.auth-welcome-match strong { font-size: 26px; line-height: 34px; font-weight: 600; }
+.auth-welcome-match meter { appearance: none; width: min(100%, 500px); height: 8px; border: 0; background: #e3f3fc; border-radius: 4px; }
+.auth-welcome-match meter::-webkit-meter-bar { height: 8px; background: #e3f3fc; border: 0; border-radius: 4px; }
+.auth-welcome-match meter::-webkit-meter-optimum-value { background: #185475; border-radius: 4px; }
+.auth-welcome-match meter::-moz-meter-bar { background: #185475; border-radius: 4px; }
+.auth-welcome-features { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: 24px; min-height: 235px; }
+.auth-welcome-features article { display: grid; align-content: start; gap: 8px; min-height: 160px; padding: 16px; }
+.auth-welcome-features h2 { font-size: 20px; line-height: 26px; font-weight: 600; }
+.auth-welcome-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #e3f3fc; }
+.auth-welcome-icon img { width: 18px; height: 18px; }
+
 @media (max-width: 1328px) { .auth-nav { margin-inline: 32px; } }
 @media (max-width: 1184px) { .auth-main { margin-inline: 32px; } .auth-intro h2 { font-size: 34px; } }
 @media (max-width: 760px) {
+  .auth-welcome-main { width: calc(100% - 40px); padding-bottom: 24px; }
+  .auth-welcome .auth-nav-links { width: auto; gap: 4px; }
+  .auth-welcome .auth-nav-links a, .auth-welcome .auth-nav-links .auth-nav-signup { min-width: 0; }
+  .auth-welcome-hero, .auth-welcome-features { grid-template-columns: 1fr; }
+  .auth-welcome-hero { min-height: auto; padding-block: 32px 24px; }
+  .auth-welcome-intro, .auth-welcome-match, .auth-welcome-features article { min-height: auto; }
   .auth-nav { margin-inline: 20px; min-height: 72px; gap: 12px; }
   .auth-nav-links { gap: 4px; }
   .auth-nav-links a { padding: 10px; font-size: 14px; }

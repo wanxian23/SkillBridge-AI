@@ -26,7 +26,6 @@ export default function LoginPage() {
       event.currentTarget.elements.namedItem(Object.keys(nextErrors)[0]).focus()
       return
     }
-    // No login endpoint exists yet. Never store passwords or simulate a session.
     setNotice('Sign-in is not connected yet. Your details have not been sent and you have not been signed in.')
   }
 
@@ -44,7 +43,7 @@ export default function LoginPage() {
       </form>
       <GoogleOption />
       <div className="auth-actions">
-        <button type="button" className="auth-text-button" onClick={() => setNotice('Password reset is not available yet. No reset email has been sent.')}>Forgot password?</button>
+        <Link to="/forgot-password">Forgot password?</Link>
         <Link to="/register">Create account</Link>
       </div>
       <p className="auth-preview">Interface preview — sign-in and account services are not connected yet.</p>
