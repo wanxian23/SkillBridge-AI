@@ -209,6 +209,48 @@
           }
         }
       ]
+    },
+    {
+      "name": "Admin profile",
+      "description": "Requires an Administrator (role A) session. Run Get CSRF token and Sign in as an admin first. Fetch a fresh CSRF token after signing in before the PUT request.",
+      "item": [
+        {
+          "name": "Get admin profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/profile",
+            "description": "Expected 200 with userId, fullName, email, phone, role, accountStatus, createdAt. 401 if signed out, 403 if not an administrator."
+          }
+        },
+        {
+          "name": "Update admin profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"SkillBridge Admin\",\n  \"phone\": \"0123456789\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Expected 200 with the updated profile. 400 for a blank/over-long name or a phone that is not 10-11 digits. 403 for a missing CSRF token or non-admin."
+          }
+        }
+      ]
     }
   ]
 }
