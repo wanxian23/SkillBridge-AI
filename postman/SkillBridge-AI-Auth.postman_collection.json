@@ -27,6 +27,14 @@
     {
       "key": "googleCredential",
       "value": ""
+    },
+    {
+      "key": "skillId",
+      "value": ""
+    },
+    {
+      "key": "resourceId",
+      "value": ""
     }
   ],
   "item": [
@@ -248,6 +256,188 @@
               }
             },
             "description": "Expected 200 with the updated profile. 400 for a blank/over-long name or a phone that is not 10-11 digits. 403 for a missing CSRF token or non-admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin skills",
+      "description": "Requires an Administrator (role A) session. Run Get CSRF token and Sign in as an admin first, then fetch a fresh CSRF token before each POST/PUT. Optional sample skills: run database/seed/sample_skills.sql in MySQL Workbench.",
+      "item": [
+        {
+          "name": "List skills",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/skills?category=Testing&q=unit",
+            "description": "200 with an array ordered by category then name. Both query parameters are optional."
+          }
+        },
+        {
+          "name": "List skill categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/skills/categories",
+            "description": "200 with [{name, skills:[...]}] grouped by category."
+          }
+        },
+        {
+          "name": "Create skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('skillId', pm.response.json().skillId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/skills",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillName\": \"Kubernetes\",\n  \"skillCategory\": \"Containers\",\n  \"skillDescription\": \"Deploy and manage containers at scale with Kubernetes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "201 with the created skill (skillId saved to the skillId variable). 400 for invalid input or a duplicate name in the same category."
+          }
+        },
+        {
+          "name": "Update skill",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/skills/{{skillId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillName\": \"Kubernetes\",\n  \"skillCategory\": \"Containers\",\n  \"skillDescription\": \"Deploy, scale and operate containerised workloads with Kubernetes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "200 with the updated skill, 400 for invalid input, 404 for an unknown id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin learning resources",
+      "description": "Requires an Administrator (role A) session. Run Get CSRF token and Sign in as an admin first, then fetch a fresh CSRF token before each POST/PUT. Create a skill first (or seed sample skills) so skillId is set. estimateDuration is a whole number of minutes. type: ARTICLE|VIDEO|COURSE|DOCUMENTATION; difficultyLevel: BEGINNER|INTERMEDIATE|ADVANCED; status: ACTIVE|INACTIVE.",
+      "item": [
+        {
+          "name": "List learning resources",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/learning-resources?status=ACTIVE&q=docker",
+            "description": "200 with an array, newest first, each with its skills. Both query parameters are optional."
+          }
+        },
+        {
+          "name": "Create learning resource",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('resourceId', pm.response.json().resourceId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/learning-resources",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Docker for Beginners\",\n  \"description\": \"Intro tutorial covering containers and images.\",\n  \"url\": \"https://docs.docker.com/get-started/\",\n  \"type\": \"DOCUMENTATION\",\n  \"difficultyLevel\": \"BEGINNER\",\n  \"estimateDuration\": 120,\n  \"status\": \"ACTIVE\",\n  \"skillIds\": [\n    \"{{skillId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "201 with the created resource (resourceId saved to the resourceId variable). 400 for invalid input or an unknown skill id."
+          }
+        },
+        {
+          "name": "Get learning resource",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/learning-resources/{{resourceId}}",
+            "description": "200, or 404 if the id does not exist."
+          }
+        },
+        {
+          "name": "Update learning resource",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/learning-resources/{{resourceId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Docker for Beginners (updated)\",\n  \"description\": \"Intro tutorial covering containers and images.\",\n  \"url\": \"https://docs.docker.com/get-started/\",\n  \"type\": \"DOCUMENTATION\",\n  \"difficultyLevel\": \"BEGINNER\",\n  \"estimateDuration\": 90,\n  \"status\": \"ACTIVE\",\n  \"skillIds\": [\n    \"{{skillId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "200 with the updated resource and updatedAt set. 400 for invalid input, 404 for an unknown id. Set status to INACTIVE to hide a resource."
           }
         }
       ]
