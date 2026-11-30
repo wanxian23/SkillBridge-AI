@@ -3,10 +3,13 @@ package com.skillbridge.backend.service;
 import com.skillbridge.backend.dto.AdminProfileResponse;
 import com.skillbridge.backend.dto.AdminProfileUpdateRequest;
 import com.skillbridge.backend.entity.User;
+import com.skillbridge.backend.exception.DuplicateEmailException;
 import com.skillbridge.backend.exception.InvalidCredentialsException;
 import com.skillbridge.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Locale;
 
 @Service
 public class AdminProfileService {
@@ -27,10 +30,22 @@ public class AdminProfileService {
         validate(request);
 
         User admin = findAdmin(userId);
-        admin.setFullName(request.fullName().trim());
-        admin.setPhone(request.phone().trim());
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
 
-        return toResponse(userRepository.save(admin));
+        // The email is the login identity, so it must stay unique across all users.
+        userRepository.findByEmail(email)
+                .filter(existing -> !existing.getUserId().equals(userId))
+                .ifPresent(existing -> {
+                    throw new DuplicateEmailException("Email is already registered.");
+                });
+
+        admin.setFullName(request.fullName().trim());
+        admin.setEmail(email);
+        if (request.phone() != null) {
+            admin.setPhone(request.phone().trim());
+        }
+
+        return toResponse(userRepository.saveAndFlush(admin));
     }
 
     private User findAdmin(String userId) {
@@ -55,8 +70,14 @@ public class AdminProfileService {
                     "Full name is required and must not exceed 100 characters.");
         }
 
-        if (request.phone() == null
-                || !request.phone().trim().matches("^[0-9]{10,11}$")) {
+        if (request.email() == null
+                || request.email().trim().length() > 100
+                || !request.email().trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            throw new IllegalArgumentException("Please enter a valid email address.");
+        }
+
+        if (request.phone() != null
+                && !request.phone().trim().matches("^[0-9]{10,11}$")) {
             throw new IllegalArgumentException("Phone number must contain 10 to 11 digits.");
         }
     }

@@ -248,7 +248,7 @@
             "url": "{{baseUrl}}/api/admin/profile",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"SkillBridge Admin\",\n  \"phone\": \"0123456789\"\n}",
+              "raw": "{\n  \"fullName\": \"Admin Example\",\n  \"email\": \"admin@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

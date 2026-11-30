@@ -1,4 +1,4 @@
-import { ADMIN_USER } from '../../data/adminMockData'
+import { useAdminProfile } from '../../hooks/useAdminProfile'
 
 // Context strip + page title. Company verification pages use
 // context="ADMINISTRATOR · Employer verification" and hide the user name, as in the design.
@@ -8,6 +8,8 @@ export default function PageHeading({
   context = 'ADMINISTRATOR',
   showUser = true,
 }) {
+  const { profile } = useAdminProfile()
+
   return (
     <>
       <div className="adm-context">
@@ -16,7 +18,7 @@ export default function PageHeading({
         </span>
         {showUser && (
           <span className="adm-context-user">
-            {ADMIN_USER.name} · {ADMIN_USER.role}
+            {profile ? `${profile.fullName} · ADMINISTRATOR` : 'ADMINISTRATOR'}
           </span>
         )}
       </div>

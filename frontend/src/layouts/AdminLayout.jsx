@@ -3,6 +3,8 @@ import Icon from '../components/admin/Icon'
 import '../styles/admin.css'
 import Footer from '../components/common/Footer'
 import SignOutButton from '../components/auth/SignOutButton'
+import AdminProfileProvider from '../context/AdminProfileProvider'
+import { useAdminProfile } from '../hooks/useAdminProfile'
 
 const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Admin overview', icon: 'home' },
@@ -10,9 +12,12 @@ const NAV_ITEMS = [
   { to: '/admin/companies', label: 'Company verification', icon: 'user' },
   { to: '/admin/vacancies', label: 'Vacancy moderation', icon: 'job' },
   { to: '/admin/learning', label: 'Learning catalogue', icon: 'map' },
+  { to: '/admin/profile', label: 'My profile', icon: 'user' },
 ]
 
-export default function AdminLayout() {
+function AdminShell() {
+  const { profile } = useAdminProfile()
+
   return (
     <div className="admin-shell">
       <aside className="adm-sidebar">
@@ -38,7 +43,7 @@ export default function AdminLayout() {
 
         <div className="adm-sidebar-footer">
           <p className="adm-demo-label">CURRENT LOGIN</p>
-          <p className="adm-demo-user">Platform administrator</p>
+          <p className="adm-demo-user">{profile?.fullName ?? 'Administrator'}</p>
           <SignOutButton className="adm-signout" />
         </div>
       </aside>
@@ -48,5 +53,13 @@ export default function AdminLayout() {
         <Footer />
       </main>
     </div>
+  )
+}
+
+export default function AdminLayout() {
+  return (
+    <AdminProfileProvider>
+      <AdminShell />
+    </AdminProfileProvider>
   )
 }
