@@ -100,7 +100,7 @@ export default function DashboardPage() {
           <span>
             {resourceTotal === null
               ? 'Open the catalogue to review learning resources.'
-              : `The catalogue currently contains ${resourceTotal} resources.`}
+              : `The catalogue currently contains ${plural(resourceTotal, 'resource', 'resources')}.`}
           </span>
         </div>
         <Button to="/admin/learning" variant="tint" icon="map" iconPosition="start">
