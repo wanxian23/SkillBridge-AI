@@ -788,3 +788,130 @@ textarea.adm-input {
     padding: 20px 16px 40px;
   }
 }
+
+/* ---------- Profile ---------- */
+
+.adm-profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-profile-details dt {
+  margin-bottom: 8px;
+}
+
+.adm-profile-name {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 35px;
+}
+
+.adm-actions--stack {
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adm-identity {
+  align-self: start;
+}
+
+.adm-eyebrow-muted {
+  color: var(--adm-accent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+}
+
+.adm-identity-id {
+  color: var(--adm-ink);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 35px;
+  overflow-wrap: anywhere;
+}
+
+.adm-identity-line {
+  font-weight: 600;
+}
+
+.adm-note {
+  color: var(--adm-accent);
+  font-weight: 600;
+}
+
+/* ---------- Feedback dialog ---------- */
+
+.adm-dialog {
+  width: min(560px, calc(100vw - 32px));
+  padding: 32px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--adm-paper, #fff);
+  color: var(--adm-ink);
+  box-shadow: 0 24px 64px rgba(20, 38, 59, 0.28);
+}
+
+.adm-dialog::backdrop {
+  background: rgba(20, 38, 59, 0.5);
+}
+
+.adm-dialog-status {
+  margin: 0 0 8px;
+  color: var(--adm-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.adm-dialog-status.is-danger {
+  color: var(--adm-danger);
+}
+
+.adm-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.adm-dialog-message {
+  margin: 0 0 16px;
+  color: var(--adm-muted);
+}
+
+.adm-dialog-details {
+  margin: 0 0 24px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--adm-tint);
+  color: var(--adm-ink);
+}
+
+.adm-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.adm-dialog-actions button {
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adm-dialog-primary {
+  border: 0;
+  background: var(--adm-accent);
+  color: #fff;
+}
+
+.adm-dialog-secondary {
+  border: 0;
+  background: var(--adm-tint);
+  color: var(--adm-accent);
+}

@@ -5,7 +5,11 @@ import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
 import Card from '../../components/admin/Card'
 import Button from '../../components/admin/Button'
-import { useAdminData } from '../../hooks/useAdminData'
+import LoadNotice from '../../components/admin/LoadNotice'
+import useApiLoad from '../../hooks/useApiLoad'
+import { listResources } from '../../services/adminApi'
+import { levelLabel, typeLabel } from '../../data/learningOptions'
+import { formatDuration } from '../../utils/duration'
 
 const COLUMNS = [
   { label: 'RESOURCE', width: '350fr' },
@@ -14,33 +18,58 @@ const COLUMNS = [
   { label: 'ACTION', width: '204fr' },
 ]
 
+const skillNames = (resource) => resource.skills.map((skill) => skill.skillName)
+
 export default function LearningCataloguePage() {
-  const { resources, resourceTotal } = useAdminData()
+  const [reloadToken, setReloadToken] = useState(0)
+  const load = useApiLoad(listResources, undefined, reloadToken)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
 
-  const skills = [...new Set(resources.map((resource) => resource.skill))]
+  if (load.status !== 'ready') {
+    return (
+      <>
+        <PageHeading
+          title="Maintain learning resources"
+          subtitle="Manage external courses, skill tags and the resources available for role-based recommendations."
+        />
+        <LoadNotice
+          status={load.status}
+          what="the learning catalogue"
+          onRetry={() => setReloadToken((n) => n + 1)}
+        />
+      </>
+    )
+  }
+
+  const resources = load.data
+  const skills = [...new Set(resources.flatMap(skillNames))].sort()
   const filterOptions = [{ value: 'all', label: 'All skills' }, ...skills]
 
   const text = query.trim().toLowerCase()
   const shown = resources.filter(
     (resource) =>
-      (filter === 'all' || resource.skill === filter) &&
+      (filter === 'all' || skillNames(resource).includes(filter)) &&
       (!text ||
         resource.title.toLowerCase().includes(text) ||
-        resource.skill.toLowerCase().includes(text)),
+        skillNames(resource).some((name) => name.toLowerCase().includes(text))),
   )
 
   const rows = shown.map((resource) => ({
-    key: resource.id,
+    key: resource.resourceId,
     cells: [
       <>
         {resource.title}
-        {resource.provider && <span className="adm-cell-sub">{resource.provider}</span>}
+        <span className="adm-cell-sub">
+          {typeLabel(resource.type)}
+          {resource.status === 'INACTIVE' ? ' · Inactive' : ''}
+        </span>
       </>,
-      resource.skill,
-      [resource.level, resource.duration].filter(Boolean).join(' · '),
-      <Button to={`/admin/learning/${resource.id}/edit`} variant="tint">
+      skillNames(resource).join(', '),
+      [levelLabel(resource.difficultyLevel), formatDuration(resource.estimateDuration)]
+        .filter(Boolean)
+        .join(' · '),
+      <Button to={`/admin/learning/${resource.resourceId}/edit`} variant="tint">
         Edit resource
       </Button>,
     ],
@@ -54,7 +83,7 @@ export default function LearningCataloguePage() {
       />
       <SectionHeading
         title="Resource catalogue"
-        subtitle={`${shown.length} of ${resourceTotal} resources shown`}
+        subtitle={`${shown.length} of ${resources.length} resources shown`}
         action={
           <Button to="/admin/learning/new" style={{ width: 220 }}>
             Add resource

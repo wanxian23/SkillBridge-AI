@@ -34,6 +34,8 @@ import CompanyDecisionPage from '../pages/admin/CompanyDecisionPage'
 import VacancyModerationPage from '../pages/admin/VacancyModerationPage'
 import VacancyReviewPage from '../pages/admin/VacancyReviewPage'
 import VacancyOutcomePage from '../pages/admin/VacancyOutcomePage'
+import ProfilePage from '../pages/admin/ProfilePage'
+import ProfileEditPage from '../pages/admin/ProfileEditPage'
 import LearningCataloguePage from '../pages/admin/LearningCataloguePage'
 import ResourceEditorPage from '../pages/admin/ResourceEditorPage'
 import SkillCategoriesPage from '../pages/admin/SkillCategoriesPage'
@@ -96,6 +98,9 @@ export default function AppRoutes() {
           <Route path="vacancies" element={<VacancyModerationPage />} />
           <Route path="vacancies/:id/review" element={<VacancyReviewPage />} />
           <Route path="vacancies/:id/outcome" element={<VacancyOutcomePage />} />
+
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="profile/edit" element={<ProfileEditPage />} />
 
           <Route path="learning" element={<LearningCataloguePage />} />
           <Route path="learning/new" element={<ResourceEditorPage />} />
