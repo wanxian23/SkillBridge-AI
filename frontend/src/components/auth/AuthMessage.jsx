@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import '../../styles/auth.css'
 
-export default function AuthMessage({ label, title, message, detail, action, secondary, onDismiss }) {
+export default function AuthMessage({ label, title, message, detail, action, secondary, onDismiss, tone }) {
   const dialog = useRef(null)
   const titleId = useId()
   const messageId = useId()
@@ -21,18 +21,30 @@ export default function AuthMessage({ label, title, message, detail, action, sec
 
   return createPortal(
     <dialog ref={dialog} className="auth-message" aria-labelledby={titleId}
-      aria-describedby={`${messageId} ${detailId}`}
+      aria-describedby={detail ? `${messageId} ${detailId}` : messageId}
       onCancel={event => {
         event.preventDefault()
         if (onDismiss) finish(onDismiss)
       }}>
-      <p className="auth-message-label">{label}</p>
+      <p className={`auth-message-label${tone === 'error' ? ' is-danger' : ''}`}>{label}</p>
       <h2 id={titleId}>{title}</h2>
       <p id={messageId}>{message}</p>
-      <p id={detailId} className="auth-message-detail">{detail}</p>
+      {detail && <p id={detailId} className="auth-message-detail">{detail}</p>}
       <div className="auth-message-actions">
-        {secondary && <button type="button" onClick={() => finish(secondary.run)}>{secondary.label}</button>}
-        <button type="button" autoFocus className="auth-message-primary" onClick={() => finish(action.run)}>{action.label}</button>
+        {secondary && (
+          <button type="button" autoFocus={action.danger} onClick={() => finish(secondary.run)}>
+            {secondary.label}
+          </button>
+        )}
+        <button
+          type="button"
+          autoFocus={!action.danger}
+          className={`auth-message-primary${action.danger ? ' is-danger' : ''}`}
+          disabled={action.disabled}
+          onClick={() => action.keepOpen ? action.run() : finish(action.run)}
+        >
+          {action.label}
+        </button>
       </div>
     </dialog>,
     document.body,

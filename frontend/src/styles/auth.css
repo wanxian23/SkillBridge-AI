@@ -97,6 +97,9 @@
   cursor: pointer;
 }
 .auth-message-actions .auth-message-primary { background: #185475; border-color: #234db0; color: white; }
+.auth-message-label.is-danger { color: #a61b29; }
+.auth-message-actions .auth-message-primary.is-danger { background: #a61b29; border-color: #a61b29; }
+.auth-message-actions button:disabled { opacity: 0.65; cursor: wait; }
 .auth-message-actions button:focus-visible { outline: 3px solid #168877; outline-offset: 2px; }
 
 .auth-welcome { color: #0f172a; }

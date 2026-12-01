@@ -33,7 +33,13 @@ export const updateResource = (id, body) =>
   write('put', `/admin/learning-resources/${encodeURIComponent(id)}`, body)
 
 // ---- Skills ----
+export const deleteResource = (id) =>
+  write('delete', `/admin/learning-resources/${encodeURIComponent(id)}`)
+
 export const listSkills = (_arg, signal) => read('/admin/skills', signal)
+export const createSkill = (body) => write('post', '/admin/skills', body)
+export const updateSkill = (id, body) => write('put', `/admin/skills/${encodeURIComponent(id)}`, body)
+export const deleteSkill = (id) => write('delete', `/admin/skills/${encodeURIComponent(id)}`)
 export const listSkillCategories = (_arg, signal) => read('/admin/skills/categories', signal)
 
 // Shared error helpers

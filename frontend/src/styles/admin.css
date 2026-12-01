@@ -636,6 +636,121 @@ textarea.adm-input {
   gap: 16px;
 }
 
+.adm-resource-skill-search {
+  position: relative;
+}
+
+.adm-resource-skill-menu {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: 15rem;
+  overflow-y: auto;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  background: var(--adm-paper);
+  box-shadow: 0 8px 20px rgb(20 38 59 / 12%);
+}
+
+.adm-resource-skill-menu ul,
+.adm-resource-selected-skills {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-resource-skill-menu li,
+.adm-resource-skill-menu p {
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.adm-resource-skill-menu li {
+  cursor: pointer;
+}
+
+.adm-resource-skill-menu li:hover,
+.adm-resource-skill-menu li[aria-selected='true'] {
+  background: var(--adm-tint);
+}
+
+.adm-resource-selected-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-resource-selected-skills li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-start: 10px;
+  border-radius: 8px;
+  background: var(--adm-tint);
+  color: var(--adm-accent);
+  overflow-wrap: anywhere;
+}
+
+.adm-resource-selected-skills button {
+  flex: 0 0 auto;
+  width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.adm-resource-selected-skills button:hover {
+  background: var(--adm-accent);
+  color: var(--adm-paper);
+}
+
+.adm-table-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.adm-table-action {
+  position: relative;
+}
+
+.adm-table-action .adm-btn.adm-table-action-button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.adm-table-action-button .adm-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.adm-table-action-hint {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  bottom: calc(100% + 4px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--adm-ink);
+  color: var(--adm-paper);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.adm-table-action:hover .adm-table-action-hint,
+.adm-table-action-button:focus-visible + .adm-table-action-hint {
+  visibility: visible;
+}
+
 .adm-form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -838,80 +953,4 @@ textarea.adm-input {
 .adm-note {
   color: var(--adm-accent);
   font-weight: 600;
-}
-
-/* ---------- Feedback dialog ---------- */
-
-.adm-dialog {
-  width: min(560px, calc(100vw - 32px));
-  padding: 32px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--adm-paper, #fff);
-  color: var(--adm-ink);
-  box-shadow: 0 24px 64px rgba(20, 38, 59, 0.28);
-}
-
-.adm-dialog::backdrop {
-  background: rgba(20, 38, 59, 0.5);
-}
-
-.adm-dialog-status {
-  margin: 0 0 8px;
-  color: var(--adm-accent);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.adm-dialog-status.is-danger {
-  color: var(--adm-danger);
-}
-
-.adm-dialog h2 {
-  margin: 0 0 12px;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 32px;
-}
-
-.adm-dialog-message {
-  margin: 0 0 16px;
-  color: var(--adm-muted);
-}
-
-.adm-dialog-details {
-  margin: 0 0 24px;
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--adm-tint);
-  color: var(--adm-ink);
-}
-
-.adm-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-.adm-dialog-actions button {
-  min-height: 48px;
-  padding: 0 24px;
-  border-radius: 12px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.adm-dialog-primary {
-  border: 0;
-  background: var(--adm-accent);
-  color: #fff;
-}
-
-.adm-dialog-secondary {
-  border: 0;
-  background: var(--adm-tint);
-  color: var(--adm-accent);
 }

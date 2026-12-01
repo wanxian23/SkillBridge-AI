@@ -87,6 +87,11 @@ public class LearningResourceService {
         return toResponse(repository.save(resource));
     }
 
+    @Transactional
+    public void delete(String resourceId) {
+        repository.delete(find(resourceId));
+    }
+
     private LearningResource find(String resourceId) {
         return repository.findById(resourceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Learning resource not found."));

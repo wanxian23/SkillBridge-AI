@@ -104,7 +104,8 @@ export default function AppRoutes() {
 
           <Route path="learning" element={<LearningCataloguePage />} />
           <Route path="learning/new" element={<ResourceEditorPage />} />
-          <Route path="learning/skills" element={<SkillCategoriesPage />} />
+          <Route path="learning/skills" element={<Navigate to="/admin/skills" replace />} />
+          <Route path="skills" element={<SkillCategoriesPage />} />
           <Route path="learning/:id/edit" element={<ResourceEditorPage />} />
         </Route>
       </Routes>

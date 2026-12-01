@@ -7,6 +7,7 @@ import Button from '../../components/admin/Button'
 import NotFoundNotice from '../../components/admin/NotFoundNotice'
 import FeedbackDialog from '../../components/admin/FeedbackDialog'
 import LoadNotice from '../../components/admin/LoadNotice'
+import ResourceSkillPicker from '../../components/admin/ResourceSkillPicker'
 import useApiLoad from '../../hooks/useApiLoad'
 import {
   createResource,
@@ -23,7 +24,7 @@ const EMPTY = {
   title: '',
   description: '',
   url: '',
-  skillId: '',
+  skillIds: [],
   type: '',
   level: '',
   duration: '',
@@ -36,7 +37,7 @@ function toValues(resource) {
     title: resource.title,
     description: resource.description ?? '',
     url: resource.url,
-    skillId: resource.skills[0]?.skillId ?? '',
+    skillIds: resource.skills.map((skill) => skill.skillId),
     type: resource.type,
     level: resource.difficultyLevel,
     duration: formatDuration(resource.estimateDuration),
@@ -58,7 +59,7 @@ function validate(values) {
       errors.url = 'Enter a full link that starts with https://'
     }
   }
-  if (!values.skillId) errors.skillId = 'Select the skill this resource teaches.'
+  if (!values.skillIds.length) errors.skillIds = 'Select at least one skill.'
   if (!values.type) errors.type = 'Select a resource type.'
   if (!values.level) errors.level = 'Select a difficulty level.'
   if (!values.duration.trim()) {
@@ -77,7 +78,6 @@ function ResourceForm({ resource, skills }) {
   const [values, setValues] = useState(() => (resource ? toValues(resource) : EMPTY))
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
-  // null | { kind: 'created' | 'updated' | 'invalid' | 'failed', message?, title? }
   const [dialog, setDialog] = useState(null)
 
   const skillOptions = skills.map((skill) => ({
@@ -97,11 +97,7 @@ function ResourceForm({ resource, skills }) {
   }
 
   async function save() {
-    // The form picks one skill; any other skills already on the resource are kept.
-    const extraSkillIds = (saved?.skills ?? [])
-      .slice(1)
-      .map((skill) => skill.skillId)
-      .filter((id) => id !== values.skillId)
+    if (saving) return
     const body = {
       title: values.title.trim(),
       description: values.description.trim(),
@@ -110,7 +106,7 @@ function ResourceForm({ resource, skills }) {
       difficultyLevel: values.level,
       estimateDuration: parseDuration(values.duration),
       status: values.status,
-      skillIds: [values.skillId, ...extraSkillIds],
+      skillIds: values.skillIds,
     }
 
     setSaving(true)
@@ -132,6 +128,11 @@ function ResourceForm({ resource, skills }) {
     }
   }
 
+  function changeSkills(skillIds) {
+    setValues((current) => ({ ...current, skillIds }))
+    setErrors((current) => ({ ...current, skillIds: undefined }))
+  }
+
   function handleSubmit(event) {
     event.preventDefault()
     if (saving) return
@@ -141,7 +142,11 @@ function ResourceForm({ resource, skills }) {
       setDialog({ kind: 'invalid' })
       return
     }
-    save()
+    if (isEditing) {
+      setDialog({ kind: 'confirm' })
+    } else {
+      save()
+    }
   }
 
   const closeDialog = () => setDialog(null)
@@ -151,7 +156,7 @@ function ResourceForm({ resource, skills }) {
     <>
       <PageHeading
         title={isEditing ? 'Edit learning resource' : 'Add learning resource'}
-        subtitle="Resources connect a skill gap to an external course or guide."
+        subtitle="Connect skills to an external course or guide."
       />
       <form onSubmit={handleSubmit} noValidate className="adm-form">
         <div className="adm-columns">
@@ -159,15 +164,13 @@ function ResourceForm({ resource, skills }) {
             <Field label="Resource title" required {...bind('title')} />
             <Field label="Description" required {...bind('description')} />
             <Field label="Resource URL" required type="url" inputMode="url" {...bind('url')} />
+            <ResourceSkillPicker
+              options={skillOptions}
+              selectedIds={values.skillIds}
+              error={errors.skillIds}
+              onChange={changeSkills}
+            />
             <div className="adm-form-row">
-              <Field
-                label="Skill"
-                required
-                as="select"
-                placeholder="Select skill"
-                options={skillOptions}
-                {...bind('skillId')}
-              />
               <Field
                 label="Resource type"
                 required
@@ -176,8 +179,6 @@ function ResourceForm({ resource, skills }) {
                 options={RESOURCE_TYPES}
                 {...bind('type')}
               />
-            </div>
-            <div className="adm-form-row">
               <Field
                 label="Difficulty level"
                 required
@@ -186,26 +187,28 @@ function ResourceForm({ resource, skills }) {
                 options={DIFFICULTY_LEVELS}
                 {...bind('level')}
               />
+            </div>
+            <div className="adm-form-row">
               <Field
                 label="Estimated duration"
                 required
                 placeholder="Enter duration, for example 2 hours"
                 {...bind('duration')}
               />
+              <Field
+                label="Resource status"
+                required
+                as="select"
+                options={RESOURCE_STATUSES}
+                {...bind('status')}
+              />
             </div>
-            <Field
-              label="Resource status"
-              required
-              as="select"
-              options={RESOURCE_STATUSES}
-              {...bind('status')}
-            />
           </Card>
 
           <Card title="Before you save" tone="tint">
             <p>
               Use a clear title and a direct link to the course or guide. Associate the resource
-              with the skill it teaches.
+              with the skills it teaches.
             </p>
             <h2>Active or inactive?</h2>
             <p>
@@ -225,6 +228,21 @@ function ResourceForm({ resource, skills }) {
         </div>
       </form>
 
+      {dialog?.kind === 'confirm' && (
+        <FeedbackDialog
+          status="Confirm changes"
+          title="Save changes to this resource?"
+          message={`Your changes to “${saved.title}” will be saved in the learning catalogue.`}
+          secondary={saving ? undefined : { label: 'Cancel', onClick: closeDialog }}
+          primary={{
+            label: saving ? 'Saving…' : 'Save changes',
+            onClick: save,
+            disabled: saving,
+            keepOpen: true,
+          }}
+          onClose={saving ? undefined : closeDialog}
+        />
+      )}
       {dialog?.kind === 'created' && (
         <FeedbackDialog
           status="SUCCESS"

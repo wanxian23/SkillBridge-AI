@@ -5,17 +5,19 @@ import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
 import Card from '../../components/admin/Card'
 import Button from '../../components/admin/Button'
+import TableAction from '../../components/admin/TableAction'
 import LoadNotice from '../../components/admin/LoadNotice'
+import FeedbackDialog from '../../components/admin/FeedbackDialog'
 import useApiLoad from '../../hooks/useApiLoad'
-import { listResources } from '../../services/adminApi'
+import { deleteResource, listResources } from '../../services/adminApi'
 import { levelLabel, typeLabel } from '../../data/learningOptions'
 import { formatDuration } from '../../utils/duration'
 
 const COLUMNS = [
   { label: 'RESOURCE', width: '350fr' },
-  { label: 'SKILL', width: '180fr' },
+  { label: 'SKILLS', width: '180fr' },
   { label: 'LEVEL / DURATION', width: '280fr' },
-  { label: 'ACTION', width: '204fr' },
+  { label: 'ACTIONS', width: '104px' },
 ]
 
 const skillNames = (resource) => resource.skills.map((skill) => skill.skillName)
@@ -25,6 +27,23 @@ export default function LearningCataloguePage() {
   const load = useApiLoad(listResources, undefined, reloadToken)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
+  const [deletion, setDeletion] = useState(null)
+
+  async function confirmDelete() {
+    if (deletion.pending) return
+    setDeletion({ ...deletion, pending: true, failed: false })
+    try {
+      await deleteResource(deletion.resource.resourceId)
+      setDeletion({ resource: deletion.resource, succeeded: true })
+    } catch {
+      setDeletion({ ...deletion, pending: false, failed: true })
+    }
+  }
+
+  function cancelDelete() {
+    setDeletion(null)
+    if (deletion.succeeded) setReloadToken((n) => n + 1)
+  }
 
   if (load.status !== 'ready') {
     return (
@@ -44,12 +63,13 @@ export default function LearningCataloguePage() {
 
   const resources = load.data
   const skills = [...new Set(resources.flatMap(skillNames))].sort()
+  const activeFilter = skills.includes(filter) ? filter : 'all'
   const filterOptions = [{ value: 'all', label: 'All skills' }, ...skills]
 
   const text = query.trim().toLowerCase()
   const shown = resources.filter(
     (resource) =>
-      (filter === 'all' || skillNames(resource).includes(filter)) &&
+      (activeFilter === 'all' || skillNames(resource).includes(activeFilter)) &&
       (!text ||
         resource.title.toLowerCase().includes(text) ||
         skillNames(resource).some((name) => name.toLowerCase().includes(text))),
@@ -69,9 +89,10 @@ export default function LearningCataloguePage() {
       [levelLabel(resource.difficultyLevel), formatDuration(resource.estimateDuration)]
         .filter(Boolean)
         .join(' · '),
-      <Button to={`/admin/learning/${resource.resourceId}/edit`} variant="tint">
-        Edit resource
-      </Button>,
+      <div className="adm-table-actions">
+        <TableAction label="Edit resource" to={`/admin/learning/${resource.resourceId}/edit`} />
+        <TableAction label="Delete resource" destructive onClick={() => setDeletion({ resource })} />
+      </div>,
     ],
   }))
 
@@ -94,19 +115,47 @@ export default function LearningCataloguePage() {
         query={query}
         onQueryChange={setQuery}
         searchPlaceholder="Search by resource title or skill"
-        filter={filter}
+        filter={activeFilter}
         onFilterChange={setFilter}
         filterOptions={filterOptions}
       />
       <ManagementTable columns={COLUMNS} rows={rows} />
+      {deletion?.succeeded && (
+        <FeedbackDialog
+          status="Success"
+          title="Learning resource deleted"
+          message={`“${deletion.resource.title}” was removed from the learning catalogue.`}
+          primary={{ label: 'Done', onClick: cancelDelete }}
+          onClose={cancelDelete}
+        />
+      )}
+      {deletion && !deletion.succeeded && (
+        <FeedbackDialog
+          tone="error"
+          status={deletion.failed ? 'DELETE FAILED' : 'PERMANENT ACTION'}
+          title={deletion.failed ? 'Resource could not be deleted' : 'Delete learning resource?'}
+          message={deletion.failed
+            ? `Could not delete “${deletion.resource.title}”. Try again.`
+            : `“${deletion.resource.title}” will be removed from the catalogue and any learning roadmaps that use it.`}
+          secondary={deletion.pending ? undefined : { label: 'Cancel', onClick: cancelDelete }}
+          primary={{
+            label: deletion.pending ? 'Deleting…' : 'Delete resource',
+            onClick: confirmDelete,
+            disabled: deletion.pending,
+            danger: true,
+            keepOpen: true,
+          }}
+          onClose={deletion.pending ? undefined : cancelDelete}
+        />
+      )}
       <Card title="Keep recommendations useful" tone="tint" compact>
         <p>
           Check the external link, associated skill, difficulty and estimated duration before making
           a resource active.
         </p>
         <div>
-          <Button to="/admin/learning/skills" variant="outline" style={{ width: 200 }}>
-            Skill categories
+          <Button to="/admin/skills" variant="outline" style={{ width: 200 }}>
+            Manage skills
           </Button>
         </div>
       </Card>

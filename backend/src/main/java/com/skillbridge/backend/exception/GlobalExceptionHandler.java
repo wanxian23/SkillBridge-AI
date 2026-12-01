@@ -40,6 +40,11 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(SkillInUseException.class)
+    public ResponseEntity<Map<String, String>> handleSkillInUse(SkillInUseException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
+    }
+
     @ExceptionHandler({
             DataIntegrityViolationException.class,
             ConstraintViolationException.class

@@ -5,6 +5,7 @@ import com.skillbridge.backend.dto.SkillRequest;
 import com.skillbridge.backend.dto.SkillResponse;
 import com.skillbridge.backend.entity.Skill;
 import com.skillbridge.backend.exception.ResourceNotFoundException;
+import com.skillbridge.backend.exception.SkillInUseException;
 import com.skillbridge.backend.repository.SkillRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +40,7 @@ public class SkillService {
                 .toList();
     }
 
-    // Skills grouped by category, for the "Manage skill categories" page.
+    // Preserve the grouped catalogue for API callers.
     @Transactional(readOnly = true)
     public List<SkillCategoryResponse> listCategories() {
         Map<String, List<SkillResponse>> grouped = new LinkedHashMap<>();
@@ -73,7 +74,7 @@ public class SkillService {
     public SkillResponse update(String skillId, SkillRequest request) {
         validate(request);
 
-        Skill skill = repository.findById(skillId)
+        Skill skill = repository.findForUpdate(skillId)
                 .orElseThrow(() -> new ResourceNotFoundException("Skill not found."));
 
         boolean sameIdentity = skill.getSkillName().equalsIgnoreCase(request.skillName().trim())
@@ -86,6 +87,19 @@ public class SkillService {
 
         apply(skill, request);
         return toResponse(repository.save(skill));
+    }
+
+    @Transactional
+    public void delete(String skillId) {
+        // Lock the parent before checking usage so a foreign-key insert cannot race the delete.
+        Skill skill = repository.findForUpdate(skillId)
+                .orElseThrow(() -> new ResourceNotFoundException("Skill not found."));
+        List<String> usage = repository.findUsage(skillId);
+        if (!usage.isEmpty()) {
+            throw new SkillInUseException("This skill is still used in "
+                    + String.join(", ", usage) + ". Remove or replace those links before deleting it.");
+        }
+        repository.delete(skill);
     }
 
     private String generateSkillId() {

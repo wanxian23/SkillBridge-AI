@@ -7,6 +7,7 @@ import com.skillbridge.backend.service.SkillService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -59,5 +60,11 @@ public class AdminSkillController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(service.update(skillId, request));
+    }
+
+    @DeleteMapping("/{skillId}")
+    public ResponseEntity<Void> delete(@PathVariable String skillId) {
+        service.delete(skillId);
+        return ResponseEntity.noContent().build();
     }
 }
