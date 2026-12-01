@@ -11,6 +11,7 @@ import java.time.Duration;
 @Service
 public class AuthenticationCookieService {
 
+    public static final String VERIFICATION_COOKIE = "skillbridge_verify_email";
     private static final long COOKIE_VALIDITY_HOURS = 24;
 
     private final boolean secureCookie;
@@ -50,6 +51,16 @@ public class AuthenticationCookieService {
                 .sameSite("Lax")
                 .path("/")
                 .maxAge(Duration.ZERO)
+                .build();
+    }
+
+    public ResponseCookie verificationCookie(String token) {
+        return ResponseCookie.from(VERIFICATION_COOKIE, token == null ? "" : token)
+                .httpOnly(true)
+                .secure(secureCookie)
+                .sameSite("Lax")
+                .path("/api/users/email-verification")
+                .maxAge(token == null ? Duration.ZERO : Duration.ofHours(COOKIE_VALIDITY_HOURS))
                 .build();
     }
 }

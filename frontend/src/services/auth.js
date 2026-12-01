@@ -27,3 +27,8 @@ export async function getCurrentUser(signal) {
   const { data } = await api.get('/users/me', { withCredentials: true, signal })
   return data
 }
+
+export async function getEmailVerification(signal) {
+  const { data } = await api.get('/users/email-verification', { withCredentials: true, signal })
+  return data
+}

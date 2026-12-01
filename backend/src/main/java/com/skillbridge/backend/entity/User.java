@@ -1,9 +1,11 @@
 package com.skillbridge.backend.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.LocalDateTime;
 
 @Entity
+@DynamicUpdate
 @Table(name = "USER")
 public class User {
 
@@ -31,6 +33,17 @@ public class User {
 
     @Column(name = "Google_Subject", length = 255, unique = true)
     private String googleSubject;
+
+    @Column(name = "Email_Verified", nullable = false)
+    private boolean emailVerified = true;
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
 
     public String getGoogleSubject() {
         return googleSubject;

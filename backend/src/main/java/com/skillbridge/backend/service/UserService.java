@@ -5,6 +5,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 import com.skillbridge.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -32,6 +34,7 @@ import com.skillbridge.backend.dto.LoginResult;
 import com.skillbridge.backend.dto.LoginResponse;
 
 import com.skillbridge.backend.dto.UserResponse;
+import static com.skillbridge.backend.service.PasswordResetService.Purpose.VERIFY;
 
 @Service
 public class UserService {
@@ -50,19 +53,25 @@ public class UserService {
     // Use for generating and hashing login tokens
     private final TokenService tokenService;
     private final GoogleIdentityService googleIdentityService;
+    private final PasswordResetService pins;
+    private final PasswordResetMail mail;
 
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             EntityManager entityManager,
             TokenService tokenService,
-            GoogleIdentityService googleIdentityService) {
+            GoogleIdentityService googleIdentityService,
+            PasswordResetService pins,
+            PasswordResetMail mail) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.entityManager = entityManager;
         this.tokenService = tokenService;
         this.googleIdentityService = googleIdentityService;
+        this.pins = pins;
+        this.mail = mail;
     }
 
     public long countUsers() {
@@ -182,7 +191,7 @@ public class UserService {
                 .trim().toLowerCase(Locale.ROOT);
 
         // Retrieve user by email
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmailForUpdate(email)
                 .orElseThrow(() ->
                         new InvalidCredentialsException(
                                 "Invalid email or password."));
@@ -209,11 +218,14 @@ public class UserService {
     }
 
     @Transactional
-    public void register(RegisterRequest request) {
+    public LoginResult register(RegisterRequest request) {
 
         // 1. Validate registration input
         validateRegistration(request);
-        createUser(request, passwordEncoder.encode(request.getPassword()), null);
+        requireVerificationMail();
+        User user = createUser(request, passwordEncoder.encode(request.getPassword()), null);
+        pins.issue(user, VERIFY);
+        return createLogin(user, true);
     }
 
     private User createUser(RegisterRequest request, String passwordHash, String googleSubject) {
@@ -241,6 +253,7 @@ public class UserService {
         // 5. Hash password
         user.setPassword(passwordHash);
         user.setGoogleSubject(googleSubject);
+        user.setEmailVerified(googleSubject != null);
 
         // 6. Set account creation time
         user.setCreatedAt(LocalDateTime.now());
@@ -257,7 +270,74 @@ public class UserService {
     public LoginResult login(LoginRequest request) {
 
         // 1. Verify credentials and account status
-        return createLogin(verifyCredentials(request));
+        User user = verifyCredentials(request);
+        boolean codeRequested = !user.isEmailVerified() && pins.isConfigured() && mail.isConfigured()
+                && pins.issue(user, VERIFY);
+        return createLogin(user, codeRequested);
+    }
+
+    @Transactional
+    public LoginResponse verificationStatus(String token) {
+        return accountResponse(requirePendingVerification(token));
+    }
+
+    @Transactional
+    public LoginResponse resendVerification(String token) {
+        User user = requirePendingVerification(token);
+        requireVerificationMail();
+        issueVerification(user);
+        return accountResponse(user);
+    }
+
+    @Transactional
+    public LoginResponse changeVerificationEmail(String token, String email) {
+        User user = requirePendingVerification(token);
+        requireVerificationMail();
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
+        if (normalized.equals(user.getEmail())) {
+            throw new IllegalArgumentException("Enter a different email address, or request another code.");
+        }
+        if (userRepository.existsByEmail(normalized)) {
+            throw new DuplicateEmailException("Email is already registered.");
+        }
+        user.setEmail(normalized);
+        issueVerification(user);
+        return accountResponse(user);
+    }
+
+    @Transactional
+    public LoginResult confirmEmail(String token, String code) {
+        User user = requirePendingVerification(token);
+        if (!pins.isConfigured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        if (!pins.consume(user, code, VERIFY)) return null;
+        user.setEmailVerified(true);
+        return createLogin(user);
+    }
+
+    private void issueVerification(User user) {
+        if (!pins.issue(user, VERIFY)) {
+            throw new IllegalArgumentException("Wait one minute after the last code request and try again.");
+        }
+    }
+
+    private void requireVerificationMail() {
+        if (!pins.isConfigured() || !mail.isConfigured()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    private User requirePendingVerification(String token) {
+        if (token == null || !token.matches("^[A-Za-z0-9_-]{43}$")) {
+            throw new InvalidCredentialsException("Sign in to resume email verification.");
+        }
+        User user = userRepository.findByLoginTokenForUpdate(tokenService.hashToken(token))
+                .orElseThrow(() -> new InvalidCredentialsException("Sign in to resume email verification."));
+        if (user.isEmailVerified() || user.getLoginTokenExpiry() == null
+                || !user.getLoginTokenExpiry().isAfter(LocalDateTime.now(ZoneOffset.UTC))) {
+            throw new InvalidCredentialsException("Sign in to resume email verification.");
+        }
+        requireActive(user);
+        return user;
     }
 
     @Transactional
@@ -312,6 +392,10 @@ public class UserService {
     }
 
     private LoginResult createLogin(User user) {
+        return createLogin(user, false);
+    }
+
+    private LoginResult createLogin(User user, boolean codeRequested) {
         // 2. Generate a secure random token
         String token = tokenService.generateToken();
 
@@ -330,16 +414,23 @@ public class UserService {
         entityManager.flush();
 
         // 7. Construct login response
-        LoginResponse response = new LoginResponse(
-                "Login successful.",
+        return new LoginResult(token, accountResponse(user, codeRequested));
+    }
+
+    private LoginResponse accountResponse(User user) {
+        return accountResponse(user, false);
+    }
+
+    private LoginResponse accountResponse(User user, boolean codeRequested) {
+        return new LoginResponse(
+                user.isEmailVerified() ? "Login successful." : "Pending email verification.",
                 user.getUserId(),
                 user.getFullName(),
                 user.getEmail(),
-                user.getRole()
+                user.getRole(),
+                !user.isEmailVerified(),
+                codeRequested
         );
-
-        // 8. Return internal login result
-        return new LoginResult(token, response);
     }
 
     @Transactional(readOnly = true)
@@ -379,6 +470,9 @@ public class UserService {
         }
 
         // 6. Return authenticated user internally
+        if (!user.isEmailVerified()) {
+            throw new InvalidCredentialsException("Verify your email before signing in.");
+        }
         return user;
     }
 

@@ -24,6 +24,17 @@ export default function LoginPage() {
     setNotice('')
     try {
       const user = await authPost(action, payload)
+      if (user.verificationRequired) {
+        navigate('/verify-email', {
+          replace: true,
+          state: {
+            fromSignIn: true,
+            showVerificationPrompt: true,
+            verificationCodeRequested: user.verificationCodeRequested,
+          },
+        })
+        return
+      }
       const dashboard = dashboardFor(user.role)
       if (!dashboard) throw new Error('Unsupported role')
       setOutcome({ user, dashboard })

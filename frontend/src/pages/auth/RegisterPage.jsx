@@ -48,6 +48,7 @@ function RegistrationMessage({ outcome, role, dismiss }) {
 }
 
 function RegistrationForm({ role }) {
+  const navigate = useNavigate()
   const [values, setValues] = useState({ fullName: '', email: '', phone: '', password: '' })
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState('')
@@ -61,6 +62,7 @@ function RegistrationForm({ role }) {
   }
   async function submit(event) {
     event.preventDefault()
+    if (pending) return
     const nextErrors = validateAuth(values, true)
     if (!/^[0-9]{10,11}$/.test(values.phone)) nextErrors.phone = 'Enter 10 or 11 digits.'
     if (new TextEncoder().encode(values.password).length > 72) nextErrors.password = 'Use at most 72 UTF-8 bytes.'
@@ -73,7 +75,7 @@ function RegistrationForm({ role }) {
     setPending(true)
     try {
       await authPost('register', { ...values, role: roles[role].code })
-      setOutcome({ destination: '/login' })
+      navigate('/verify-email', { replace: true, state: { verificationCodeRequested: true } })
     } catch (error) {
       setOutcome({ error: authError(error) })
     } finally {

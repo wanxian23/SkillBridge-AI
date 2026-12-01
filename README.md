@@ -22,6 +22,8 @@ The project aims to bring job discovery and career development support together 
 - [Connect MySQL Workbench](#connect-mysql-workbench)
 - [Backend API reference](#backend-api-reference)
 - [Set up Google sign-in](#set-up-google-sign-in)
+- [Set up Gmail for verification and password reset](#set-up-gmail-for-verification-and-password-reset)
+- [Registration email verification](#registration-email-verification)
 - [Test authentication in Postman](#test-authentication-in-postman)
 - [Useful Commands](#useful-commands)
 - [Project Directory Structure](#project-directory-structure)
@@ -333,8 +335,8 @@ The local backend base URL is `http://localhost:8080`. The following endpoints a
 | Method and path | Access | Request | Success response |
 |---|---|---|---|
 | `GET /api/users/csrf` | Public | No body | `200 OK` with `headerName` and `token`. Sets or reuses the `XSRF-TOKEN` cookie. |
-| `POST /api/users/register` | Public, CSRF required | JSON with `fullName`, `email`, `phone`, `password`, and `role` | `201 Created` with a confirmation `message`. |
-| `POST /api/users/login` | Public, CSRF required | JSON with `email` and `password` | `200 OK` with `message`, `userId`, `fullName`, `email`, and `role`. Sets the HttpOnly `skillbridge_token` cookie and clears the CSRF cookie. |
+| `POST /api/users/register` | Public, CSRF required | JSON with `fullName`, `email`, `phone`, `password`, and `role` | `201 Created` with `verificationRequired: true` and a verification cookie. |
+| `POST /api/users/login` | Public, CSRF required | JSON with `email` and `password` | `200 OK` with account details and `verificationRequired`. Sets the verification cookie for pending accounts or `skillbridge_token` for verified accounts. Clears the CSRF cookie. |
 | `GET /api/users/me` | Signed in | Send the `skillbridge_token` cookie | `200 OK` with `userId`, `fullName`, `email`, and `role`. |
 | `POST /api/users/logout` | CSRF required | No body. Send the login cookie if present. | `200 OK` with a confirmation `message`. Invalidates the supplied login token and clears both cookies. |
 | `GET /api/users/count` | Signed-in administrator (`A`) | Send the `skillbridge_token` cookie | `200 OK` with the total user count as a JSON number. |
@@ -384,11 +386,70 @@ New Job Seekers and Recruiters can register with email or with a Gmail or Google
 
 **Sign out** calls the backend to invalidate the session and returns to the Welcome page.
 
+## Set up Gmail for verification and password reset
+
+Each developer can use a Gmail mailbox they control as the sender for local testing. Configure it once per local backend. SkillBridge sends registration codes and password reset PINs to the user's registered email address, including addresses hosted outside Gmail.
+
+1. Turn on **2-Step Verification** for the sender's Google account. Open [Google App Passwords](https://myaccount.google.com/apppasswords) and create one named `SkillBridge AI`. Copy the generated App Password without the spaces between character groups. Some Google accounts, including some school or work accounts, restrict this option. [Google App Password help](https://support.google.com/mail/answer/185833?hl=en)
+2. Add or update the following settings in the **root `.env`**, next to `docker-compose.yml`. Use the same sender address for `SMTP_USERNAME` and `PASSWORD_RESET_FROM`. [Gmail SMTP settings](https://support.google.com/mail/answer/7104828?hl=en)
+
+   ```dotenv
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_USERNAME=your-sender@gmail.com
+   SMTP_PASSWORD=paste_google_app_password_here
+   SMTP_AUTH=true
+   SMTP_STARTTLS_REQUIRED=true
+   PASSWORD_RESET_FROM=your-sender@gmail.com
+   PASSWORD_RESET_SECRET=paste_generated_secret_here
+   ```
+
+3. Generate the server secret once for your local setup by running the command below. Paste the output into `PASSWORD_RESET_SECRET`. The backend uses this secret to protect stored codes for both flows. If you already generated one, keep it. Keep both secrets in your local `.env` and out of Git and chat.
+
+   ```powershell
+   node -p "require('crypto').randomBytes(32).toString('hex')"
+   ```
+
+4. If you use an existing MySQL volume, apply any missing email migrations in order. Run [003 for password reset](database/migrations/003_password_reset_pin.sql), then [004 for registration verification](database/migrations/004_registration_email_verification.sql). Apply each only once. Fresh volumes get both from `database/schema.sql`. These features require no seed data.
+5. From the project root, rebuild and recreate the backend so it uses the new code and settings.
+
+   ```powershell
+   docker compose up --build -d backend
+   ```
+
+6. To test registration verification, register with an unused email address whose inbox you can access. To test password reset, use **Forgot password?** with an active, verified SkillBridge account that has a password. Check the recipient's inbox and spam folder for the code.
+
+### Password reset API
+
+The browser uses the existing CSRF cookie and header for both requests.
+
+| Endpoint | Request body | Result |
+|---|---|---|
+| `POST /api/users/password-reset/request` | `email` | `202` with a generic acknowledgement for eligible and ineligible email addresses |
+| `POST /api/users/password-reset/confirm` | `email`, `pin` as a six-character string, `newPassword` | `200` on success or `400` for an invalid, expired, used, or locked PIN |
+
+PINs expire after 10 minutes, allow five incorrect guesses, and can be reissued at most once a minute per account. A new PIN replaces the previous one. A successful reset invalidates the existing sign-in session. Google-only accounts continue to use Google sign-in.
+
+## Registration email verification
+
+Registration uses the same [Gmail setup](#set-up-gmail-for-verification-and-password-reset) as password reset.
+
+New email registrations remain pending until the six-digit code is confirmed. Codes expire after 10 minutes and allow five incorrect attempts. Resending or correcting the address replaces the previous code. Both actions share a one-minute cooldown. Sign in with the registration email and password to resume a pending registration. Existing accounts keep their access, and new Google registrations use Google's verified email.
+
+| Endpoint | Request | Result |
+|---|---|---|
+| `GET /api/users/email-verification` | HttpOnly verification cookie | Pending account details |
+| `POST /api/users/email-verification/resend` | Verification cookie and CSRF header | Request a replacement code |
+| `POST /api/users/email-verification/change-email` | Verification cookie, CSRF header, and `email` | Update the pending address and request a replacement code |
+| `POST /api/users/email-verification/confirm` | Verification cookie, CSRF header, and six-digit string `code` | Verify the address and start a full session |
+
+Fetch a fresh CSRF token after registration, sign-in, or confirmation. After confirmation, recruiters continue to company verification and job seekers open their dashboard.
+
 ## Test authentication in Postman
 
 1. Start the backend and database as above. In Postman Desktop, choose **Import** and select the repository's [local auth collection](postman/SkillBridge-AI-Auth.postman_collection.json).
 2. Open the imported collection's **Variables** tab. Keep `baseUrl` at `http://localhost:8080` unless you changed the backend port. Set `demoEmail` to an unused test email and `demoPassword` to a local test password of at least eight characters. Keep Postman's cookie jar enabled and use the same hostname throughout.
-3. Send **Get CSRF token**, **Register**, then **Sign in**. Registration requires a phone number of 10–11 digits and role `J` for a Job Seeker or `R` for a Recruiter. Registration should return `201` and sign-in should return `200`. The CSRF request saves the token for POST requests, and Postman keeps the corresponding cookie.
+3. Send **Get CSRF token** and **Register** using an inbox you can access. Registration returns `201` and a pending verification cookie. Fetch a fresh CSRF token and submit the code to the confirmation endpoint above. Once verified, you can also test **Sign in** with the new account.
 4. Send **Get current user** to confirm sign-in. Send **Get CSRF token** again before **Sign out** because sign-in clears the previous CSRF token.
 
 The collection's **Google Identity Services** folder accepts a fresh ID token issued for this app's Google Web client ID in the local `googleCredential` variable. Use the configured web app for the complete Google popup flow. The **Link Google account** request also requires a signed-in SkillBridge session.
@@ -592,7 +653,7 @@ The frontend uses live authentication and demo data within the role workspaces.
 
 **Implemented setup:** React + Vite, React Router with initial placeholder routes, Axios client configuration, ESLint, Spring Boot container, MySQL container, Docker Compose, and GitHub repository setup.
 
-**Still in development:** SkillBridge email verification and password reset, job recommendations and matching, skill-gap analysis, AI-assisted capabilities, and learning roadmaps.
+**Still in development:** Job recommendations and matching, skill-gap analysis, AI-assisted capabilities, and learning roadmaps.
 
 The team should agree on API request/response formats before connecting the frontend to Spring Boot, but API endpoints do not need to be implemented during the initial UI design phase.
 

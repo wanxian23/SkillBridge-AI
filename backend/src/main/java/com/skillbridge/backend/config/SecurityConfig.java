@@ -108,6 +108,12 @@ public class SecurityConfig {
                 // Public endpoints
                 .requestMatchers(HttpMethod.GET, "/api/users/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/users/register", "/api/users/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/users/password-reset/request",
+                        "/api/users/password-reset/confirm").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/users/email-verification").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/users/email-verification/resend",
+                        "/api/users/email-verification/change-email",
+                        "/api/users/email-verification/confirm").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/users/google/register", "/api/users/google/login").permitAll()
 
                 // Shared authenticated endpoints

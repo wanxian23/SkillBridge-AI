@@ -7,19 +7,31 @@ public class LoginResponse {
     private final String fullName;
     private final String email;
     private final String role;
+    private final boolean verificationRequired;
+    private final boolean verificationCodeRequested;
 
     public LoginResponse(
             String message,
             String userId,
             String fullName,
             String email,
-            String role) {
+            String role, boolean verificationRequired, boolean verificationCodeRequested) {
 
         this.message = message;
         this.userId = userId;
         this.fullName = fullName;
         this.email = email;
         this.role = role;
+        this.verificationRequired = verificationRequired;
+        this.verificationCodeRequested = verificationCodeRequested;
+    }
+
+    public boolean isVerificationRequired() {
+        return verificationRequired;
+    }
+
+    public boolean isVerificationCodeRequested() {
+        return verificationCodeRequested;
     }
 
     public String getMessage() {

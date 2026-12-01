@@ -1,89 +1,129 @@
-import { useState } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../../layouts/AuthLayout'
 import AuthField from '../../components/auth/AuthField'
+import AuthMessage from '../../components/auth/AuthMessage'
+import { authError, authPost, dashboardFor, getEmailVerification } from '../../services/auth'
 
-function VerificationPreview({ role, example }) {
-  const [changingEmail, setChangingEmail] = useState(example === 'change-email')
-  const [notice, setNotice] = useState('')
-  const recruiter = role === 'recruiter'
-  const label = recruiter ? 'HR / Recruiter' : 'Job Seeker'
-  const exampleError = {
-    invalid: 'That code doesn’t match. Check the latest email and try again.',
-    expired: 'This code has expired. Request a new code to continue.',
-  }[example]
+export default function EmailVerificationPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [account, setAccount] = useState(null)
+  const [changingEmail, setChangingEmail] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState(null)
 
-  if (example === 'verified') {
-    return (
-      <AuthLayout title="One more step to get started."
-        description="Verify your email to finish creating your account and keep your SkillBridge AI access secure.">
-        <h1 id="auth-title">Email verified</h1>
-        <p className="auth-subtitle">Your email address has been verified.</p>
-        <p>{recruiter
-          ? 'Next, submit your company details for review before publishing vacancies.'
-          : 'You’re ready to explore jobs and complete your profile.'}</p>
-        <button className="auth-button auth-google" type="button" disabled>
-          {recruiter ? 'Continue to company verification' : 'Continue to dashboard'}
-        </button>
-        <p className="auth-preview">Preview of the verified state. No email was verified.</p>
-        <Link className="auth-back" to={`/verify-email?role=${role}`}>Back to verification preview</Link>
-      </AuthLayout>
-    )
-  }
+  useEffect(() => {
+    const controller = new AbortController()
+    getEmailVerification(controller.signal)
+      .then(setAccount)
+      .catch((failure) => {
+        if (!controller.signal.aborted) setError(authError(failure))
+      })
+    return () => controller.abort()
+  }, [])
 
-  function changeEmail() {
-    setChangingEmail(!changingEmail)
-    setNotice('')
+  async function send(action, body = {}) {
+    if (pending) return
+    setPending(true)
+    setError('')
+    try {
+      const result = await authPost(`email-verification/${action}`, body)
+      setAccount(result)
+      setChangingEmail(false)
+      setMessage(action === 'confirm' ? 'verified' : action)
+    } catch (failure) {
+      setError(authError(failure))
+      if (failure.response?.status === 401) setAccount(null)
+    } finally {
+      setPending(false)
+    }
   }
 
   function submit(event) {
     event.preventDefault()
-    setNotice(changingEmail ? 'No verification code was sent.' : 'This preview cannot verify a code.')
+    const data = new FormData(event.currentTarget)
+    if (changingEmail) {
+      void send('change-email', { email: data.get('email').trim() })
+    } else {
+      void send('confirm', { code: data.get('code') })
+    }
+  }
+
+  function toggleEmail() {
+    setError('')
+    setChangingEmail((value) => !value)
+  }
+
+  const recruiter = account?.role === 'R'
+  const destination = recruiter ? '/hr/verification/1' : dashboardFor(account?.role) || '/login'
+  const continueToAccount = () => navigate(destination, { replace: true })
+  const initialRequest = location.state?.verificationCodeRequested || location.state?.showVerificationPrompt
+  const fromSignIn = location.state?.fromSignIn
+  const newCodeRequested = location.state?.verificationCodeRequested || message === 'resend' || message === 'change-email'
+  const showCodePrompt = account?.verificationRequired && (initialRequest || newCodeRequested)
+
+  function dismissMessage() {
+    setMessage(null)
+    if (initialRequest) navigate('/verify-email', { replace: true, state: { fromSignIn } })
   }
 
   return (
-    <AuthLayout title="One more step to get started."
-      description="Verify your email to finish creating your account and keep your SkillBridge AI access secure.">
-      <h1 id="auth-title">{changingEmail ? 'Change email address' : 'Verify your email'}</h1>
-      {changingEmail ? (
-        <p className="auth-subtitle">Use an email address you can access.</p>
-      ) : (
+    <AuthLayout title="Verify your email"
+      description="Confirm your email address to finish creating your account and open your workspace.">
+      <h1 id="auth-title">{message === 'verified' ? 'Email verified' : changingEmail ? 'Change email address' : 'Verify your email'}</h1>
+      {account?.verificationRequired && (
         <>
-          <p className="auth-step">Step 4 of 4 · {label} · Email</p>
-          <p className="auth-subtitle">Enter the 6-digit code sent to {recruiter ? 'm***@example.com' : 'a***@example.com'}.</p>
+          <p className="auth-step">Pending email verification</p>
+          <p className="auth-subtitle">{changingEmail
+            ? 'Enter an email address you can access. A new code replaces the previous one.'
+            : `Enter the six-digit verification code for ${account.email}.`}</p>
+          <form key={changingEmail ? 'email' : account.email} onSubmit={submit}>
+            {changingEmail ? (
+              <AuthField label="New email address" name="email" type="email" autoComplete="email" required
+                maxLength={100} disabled={pending} placeholder="you@example.com" />
+            ) : (
+              <AuthField label="Verification code" name="code" inputMode="numeric" autoComplete="one-time-code"
+                required pattern="[0-9]{6}" maxLength={6} disabled={pending}
+                hint="The code expires in 10 minutes. Check your inbox and spam folder." />
+            )}
+            <button className="auth-button" type="submit" disabled={pending}>
+              {pending ? 'Please wait…' : changingEmail ? 'Send verification code' : 'Verify email'}
+            </button>
+          </form>
+          <div className="auth-reset-actions">
+            {!changingEmail && (
+              <button className="auth-reset-action auth-reset-action--tinted" type="button" disabled={pending}
+                onClick={() => send('resend')}>
+                Resend code
+              </button>
+            )}
+            <button className="auth-reset-action" type="button" disabled={pending} onClick={toggleEmail}>
+              {changingEmail ? 'Back to verification' : 'Change email address'}
+            </button>
+          </div>
         </>
       )}
-      <form key={String(changingEmail)} onSubmit={submit}>
-        {changingEmail ? (
-          <AuthField label="Email address" name="email" type="email" autoComplete="email" required
-            placeholder="you@example.com" hint="A new code replaces your previous code." />
-        ) : (
-          <AuthField label="Verification code" name="code" inputMode="numeric" autoComplete="one-time-code"
-            required pattern="[0-9]{6}" maxLength={6} placeholder={example === 'expired' ? 'Enter a new code' : 'Enter 6-digit code'}
-            defaultValue={example === 'entered' ? '482619' : undefined} error={exampleError}
-            hint="You can paste the full code. It expires in 10 minutes." />
-        )}
-        <button className="auth-button" type="submit">{changingEmail ? 'Send verification code' : 'Verify email'}</button>
-      </form>
-      <div className="auth-actions">
-        {!changingEmail && <button className="auth-text-button" type="button" onClick={() => setNotice('No verification code was sent.')}>Resend code</button>}
-        <button className="auth-text-button" type="button" onClick={changeEmail}>
-          {changingEmail ? 'Back to verification' : 'Change email address'}
-        </button>
-      </div>
-      <Link className="auth-back" to={`/register?role=${role}&method=email`}>Back to registration</Link>
-      <p className="auth-preview">Preview only. Email verification is unavailable.</p>
-      <p className="auth-notice" role="status">{notice}</p>
+      {!account && !error && <p role="status">Loading verification…</p>}
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      <Link className="auth-back" to="/login">Back to sign in</Link>
+      {showCodePrompt && (
+        <AuthMessage label="Check your email"
+          title={message === 'resend' ? 'New verification code requested'
+            : newCodeRequested ? 'Verification code requested' : 'Verify your email to sign in'}
+          message={newCodeRequested ? `Check ${account.email} for the latest code.`
+            : `Enter the latest code sent to ${account.email}, or request a new code if you need one.`}
+          detail={newCodeRequested ? 'The code expires in 10 minutes.' : undefined}
+          action={{ label: 'Enter code', run: dismissMessage }} onDismiss={dismissMessage} />
+      )}
+      {message === 'verified' && (
+        <AuthMessage label="Success" title={fromSignIn ? 'Signed in successfully' : 'Email verified'}
+          message={fromSignIn ? 'Your email is verified and you’re now signed in.' : 'Your email address has been verified.'}
+          detail={recruiter ? 'Next, submit your company details for review.' : 'Your workspace is ready.'}
+          action={{ label: recruiter ? 'Continue to company verification' : 'Open workspace', run: continueToAccount }}
+          onDismiss={continueToAccount} />
+      )}
     </AuthLayout>
   )
-}
-
-export default function EmailVerificationPage() {
-  const [params] = useSearchParams()
-  const role = params.get('role')
-  const example = params.get('preview')
-
-  if (role !== 'jobseeker' && role !== 'recruiter') return <Navigate to="/register" replace />
-  const knownExample = ['entered', 'change-email', 'verified', 'invalid', 'expired'].includes(example) ? example : null
-  return <VerificationPreview key={`${role}:${knownExample}`} role={role} example={knownExample} />
 }

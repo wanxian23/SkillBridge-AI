@@ -1,0 +1,11 @@
+-- Existing accounts keep their current access. New email sign-ups are marked pending by the app.
+ALTER TABLE `USER` ADD COLUMN Email_Verified BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE TABLE EMAIL_VERIFICATION_PIN (
+    UserID VARCHAR(10) NOT NULL PRIMARY KEY,
+    Pin_Digest VARCHAR(64),
+    Issued_At DATETIME NOT NULL,
+    Attempts_Left INT NOT NULL,
+    CONSTRAINT EMAIL_VERIFICATION_PIN_USER_FK FOREIGN KEY (UserID)
+        REFERENCES `USER` (UserID) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;

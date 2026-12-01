@@ -61,6 +61,23 @@
 .auth-role-icon { display: flex; padding: 8px; background: #e6f3f9; border-radius: 8px; }
 .auth-role-icon img { width: 20px; height: 20px; }
 .auth-back { display: block; margin-top: 28px; text-align: center; font-weight: 600; }
+.auth-reset-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.auth-reset-actions > * { flex: 1 1 168px; }
+.auth-reset-actions form > button { width: 100%; }
+.auth-shell .auth-reset-action {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #dce1e5;
+  border-radius: 8px;
+  background: white;
+  color: #234f63;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.auth-shell .auth-reset-action--tinted { border-color: #e0edf4; background: #eaf3f8; }
+.auth-shell .auth-reset-action:hover:not(:disabled) { border-color: #234f63; background: #e0edf4; }
+.auth-shell .auth-reset-action:disabled { opacity: .55; cursor: not-allowed; }
 .auth-step-badges { margin: 0 0 16px; }
 .auth-step-badges span { background: #e6f3f9; color: #234f63; }
 .auth-skip { position: absolute; top: -100px; left: 16px; padding: 12px; background: white; z-index: 2; }
