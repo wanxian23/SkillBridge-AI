@@ -4,7 +4,12 @@ import Button from '../../components/admin/Button'
 import LoadNotice from '../../components/admin/LoadNotice'
 import { useAdminProfile } from '../../hooks/useAdminProfile'
 
-const STATUS_LABELS = { ACTIVE: 'Active', SUSPENDED: 'Suspended', BANNED: 'Banned' }
+const STATUS_LABELS = {
+  ACTIVE: 'Active',
+  UNDER_REVIEW: 'Under review',
+  SUSPENDED: 'Suspended',
+  BANNED: 'Banned',
+}
 
 export default function ProfilePage() {
   const { profile, status, reload } = useAdminProfile()

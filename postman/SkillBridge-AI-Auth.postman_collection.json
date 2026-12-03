@@ -35,6 +35,10 @@
     {
       "key": "resourceId",
       "value": ""
+    },
+    {
+      "key": "userId",
+      "value": "UDEMO00001"
     }
   ],
   "item": [
@@ -438,6 +442,83 @@
               }
             },
             "description": "200 with the updated resource and updatedAt set. 400 for invalid input, 404 for an unknown id. Set status to INACTIVE to hide a resource."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin users",
+      "item": [
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/users?status=UNDER_REVIEW",
+            "description": "Run Get CSRF token and Sign in (admin) first. Expected 200 with an array of users (no passwords). Optional query: role=J|R|A, status=ACTIVE|UNDER_REVIEW|SUSPENDED|BANNED, q=name or email. 403 if not an administrator."
+          }
+        },
+        {
+          "name": "Get user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}",
+            "description": "Expected 200 with one user. 404 if the userId does not exist. Set the userId collection variable first (sample seed: UDEMO00001)."
+          }
+        },
+        {
+          "name": "Suspend user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SUSPENDED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Expected 200 with accountStatus SUSPENDED. 400 if the account is already suspended, is banned, is an administrator, or is your own account. 404 if not found. 403 without a CSRF token."
+          }
+        },
+        {
+          "name": "Restore user to Active",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Expected 200 with accountStatus ACTIVE and reviewReason null. 400 if the account is already active, is banned, is an administrator, or is your own account. 404 if not found."
           }
         }
       ]

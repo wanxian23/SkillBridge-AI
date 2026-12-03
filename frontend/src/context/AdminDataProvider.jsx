@@ -3,7 +3,6 @@ import { AdminDataContext } from './adminDataContext'
 import {
   APPROVAL_NOTE,
   initialCompanies,
-  initialUsers,
   initialVacancies,
 } from '../data/adminMockData'
 
@@ -16,23 +15,15 @@ function formatToday() {
 }
 
 // Holds the admin mock data in memory so decisions made on one page
-// (suspend, approve, deactivate) show up on the others.
+// (approve, deactivate) show up on the others.
 export default function AdminDataProvider({ children }) {
-  const [users, setUsers] = useState(initialUsers)
   const [companies, setCompanies] = useState(initialCompanies)
   const [vacancies, setVacancies] = useState(initialVacancies)
 
   const value = useMemo(
     () => ({
-      users,
       companies,
       vacancies,
-
-      suspendUser(id) {
-        setUsers((list) =>
-          list.map((u) => (u.id === id ? { ...u, status: 'Suspended' } : u)),
-        )
-      },
 
       decideCompany(id, decision, reason = '') {
         const date = formatToday()
@@ -60,7 +51,7 @@ export default function AdminDataProvider({ children }) {
         )
       },
     }),
-    [users, companies, vacancies],
+    [companies, vacancies],
   )
 
   return (

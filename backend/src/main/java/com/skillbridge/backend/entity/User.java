@@ -37,6 +37,17 @@ public class User {
     @Column(name = "Email_Verified", nullable = false)
     private boolean emailVerified = true;
 
+    @Column(name = "Review_Reason", length = 255)
+    private String reviewReason;
+
+    public String getReviewReason() {
+        return reviewReason;
+    }
+
+    public void setReviewReason(String reviewReason) {
+        this.reviewReason = reviewReason;
+    }
+
     public boolean isEmailVerified() {
         return emailVerified;
     }
