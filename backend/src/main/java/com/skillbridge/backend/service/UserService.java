@@ -493,7 +493,8 @@ public class UserService {
                 user.getUserId(),
                 user.getFullName(),
                 user.getEmail(),
-                user.getRole()
+                user.getRole(),
+                user.getGoogleSubject() != null
         );
     }
 

@@ -13,7 +13,14 @@ CREATE TABLE COMPANY_VERIFICATION
      Reviewed_At DATETIME , 
      Decision_Reason  LONGTEXT , 
      RECRUITER_UserID VARCHAR (10)  NOT NULL , 
-     USER_UserID      VARCHAR (10) 
+     USER_UserID      VARCHAR (10) ,
+     Registration_Evidence_Name VARCHAR (120),
+     Registration_Evidence_Type VARCHAR (100),
+     Registration_Evidence_Data MEDIUMBLOB,
+     Authority_Evidence_Name VARCHAR (120),
+     Authority_Evidence_Type VARCHAR (100),
+     Authority_Evidence_Data MEDIUMBLOB,
+     Declaration_Confirmed BOOLEAN NOT NULL DEFAULT FALSE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
 CREATE UNIQUE INDEX COMPANY_VERIFICATION__IDX ON COMPANY_VERIFICATION 
     ( 
@@ -348,7 +355,8 @@ CREATE TABLE RECRUITER
      Company_Description LONGTEXT  NOT NULL , 
      Company_Website     VARCHAR (500) , 
      Company_Address     VARCHAR (255)  NOT NULL , 
-     Job_Position        VARCHAR (200)  NOT NULL 
+     Job_Position        VARCHAR (200)  NOT NULL ,
+     Registered_Company_Name VARCHAR (255)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
 
 ALTER TABLE RECRUITER 

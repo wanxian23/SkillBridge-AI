@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { authError, authPost } from '../../services/auth'
+import { authError, authPost, getCurrentUser } from '../../services/auth'
 import GoogleOption from './GoogleOption'
 import AuthMessage from './AuthMessage'
 
@@ -12,6 +12,17 @@ export default function SignOutButton({ className }) {
   const [showGoogle, setShowGoogle] = useState(false)
   const [googleStatus, setGoogleStatus] = useState('')
   const [linking, setLinking] = useState(false)
+  const [googleLinked, setGoogleLinked] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getCurrentUser(controller.signal)
+      .then(user => setGoogleLinked(Boolean(user.googleLinked)))
+      .catch(() => setGoogleLinked(false))
+
+    return () => controller.abort()
+  }, [])
 
   async function linkGoogle(credential) {
     if (linking || pending) return
@@ -20,6 +31,7 @@ export default function SignOutButton({ className }) {
     try {
       const result = await authPost('google/link', { credential })
       setGoogleStatus(result.message)
+      setGoogleLinked(true)
       setShowGoogle(false)
     } catch (error) {
       setGoogleStatus(authError(error))
@@ -42,7 +54,7 @@ export default function SignOutButton({ className }) {
 
   return (
     <>
-      {import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() && (
+      {import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() && googleLinked === false && (
         <div>
           <button type="button" className={className} onClick={() => setShowGoogle(value => !value)}
             aria-expanded={showGoogle} disabled={pending || linking}>Link Google account</button>
