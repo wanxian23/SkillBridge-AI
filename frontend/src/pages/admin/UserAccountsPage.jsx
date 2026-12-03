@@ -5,8 +5,10 @@ import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
 import Card from '../../components/admin/Card'
 import Button from '../../components/admin/Button'
-import { useAdminData } from '../../hooks/useAdminData'
-import { ACCOUNT_ROLES, ACCOUNT_STATUSES } from '../../data/adminMockData'
+import LoadNotice from '../../components/admin/LoadNotice'
+import useApiLoad from '../../hooks/useApiLoad'
+import { listUsers } from '../../services/adminApi'
+import { ROLE_LABELS, STATUS_LABELS, roleLabel, userStatusLabel } from '../../data/userOptions'
 
 const COLUMNS = [
   { label: 'USER', width: '350fr' },
@@ -17,33 +19,58 @@ const COLUMNS = [
 
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All roles and statuses' },
-  { group: 'Role', options: ACCOUNT_ROLES.map((role) => ({ value: `role:${role}`, label: role })) },
+  {
+    group: 'Role',
+    options: Object.entries(ROLE_LABELS).map(([code, label]) => ({ value: `role:${code}`, label })),
+  },
   {
     group: 'Status',
-    options: ACCOUNT_STATUSES.map((status) => ({ value: `status:${status}`, label: status })),
+    options: Object.entries(STATUS_LABELS).map(([code, label]) => ({
+      value: `status:${code}`,
+      label,
+    })),
   },
 ]
 
 function matchesFilter(user, filter) {
   if (filter === 'all') return true
   const [kind, value] = filter.split(':')
-  return kind === 'role' ? user.role === value : user.status === value
+  return kind === 'role' ? user.role === value : user.accountStatus === value
 }
 
 export default function UserAccountsPage() {
-  const { users } = useAdminData()
+  const [reloadToken, setReloadToken] = useState(0)
+  const load = useApiLoad(listUsers, undefined, reloadToken)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
 
+  if (load.status !== 'ready') {
+    return (
+      <>
+        <PageHeading
+          title="Manage user accounts"
+          subtitle="Search by name or filter by role and status."
+        />
+        <LoadNotice
+          status={load.status}
+          what="user accounts"
+          onRetry={() => setReloadToken((n) => n + 1)}
+        />
+      </>
+    )
+  }
+
   const text = query.trim().toLowerCase()
-  const shown = users.filter(
+  const shown = load.data.filter(
     (user) =>
       matchesFilter(user, filter) &&
-      (!text || user.name.toLowerCase().includes(text) || user.email.toLowerCase().includes(text)),
+      (!text ||
+        user.fullName.toLowerCase().includes(text) ||
+        user.email.toLowerCase().includes(text)),
   )
 
-  const awaiting = shown.filter((user) => user.status === 'Under review').length
-  const suspended = shown.filter((user) => user.status === 'Suspended').length
+  const awaiting = shown.filter((user) => user.accountStatus === 'UNDER_REVIEW').length
+  const suspended = shown.filter((user) => user.accountStatus === 'SUSPENDED').length
   const subtitle = [
     `${shown.length} ${shown.length === 1 ? 'account' : 'accounts'} shown`,
     awaiting > 0 && `${awaiting} awaiting review`,
@@ -53,18 +80,21 @@ export default function UserAccountsPage() {
     .join(' · ')
 
   const rows = shown.map((user) => ({
-    key: user.id,
+    key: user.userId,
     cells: [
-      user.name,
-      user.role,
-      user.status,
-      user.status === 'Under review' ? (
-        <Button to={`/admin/users/${user.id}/review`} variant="tint">
+      <>
+        {user.fullName}
+        <span className="adm-cell-sub">{user.email}</span>
+      </>,
+      roleLabel(user.role),
+      userStatusLabel(user.accountStatus),
+      user.role === 'A' ? null : user.accountStatus === 'UNDER_REVIEW' ? (
+        <Button to={`/admin/users/${user.userId}/review`} variant="tint">
           Review account
         </Button>
-      ) : user.status === 'Suspended' ? (
-        <Button to={`/admin/users/${user.id}/outcome`} variant="tint">
-          View outcome
+      ) : user.accountStatus === 'SUSPENDED' ? (
+        <Button to={`/admin/users/${user.userId}/review`} variant="tint">
+          Restore account
         </Button>
       ) : null,
     ],

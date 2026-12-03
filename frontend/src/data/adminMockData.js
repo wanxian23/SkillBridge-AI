@@ -2,35 +2,9 @@
 // Replace these with API calls (services/api.js) once the backend endpoints exist.
 
 export const ACCOUNT_ROLES = ['Job Seeker', 'Recruiter', 'Administrator']
-export const ACCOUNT_STATUSES = ['Active', 'Under review', 'Suspended']
 
 export const APPROVAL_NOTE =
   'Company identity and representative authority checked (prototype demonstration).'
-
-export const initialUsers = [
-  {
-    id: 'u-aina',
-    name: 'Aina Rahman',
-    email: 'aina@example.com',
-    role: 'Job Seeker',
-    status: 'Active',
-  },
-  {
-    id: 'u-maya',
-    name: 'Maya Lim',
-    email: 'maya@example.com',
-    role: 'Recruiter',
-    status: 'Active',
-  },
-  {
-    id: 'u-sample',
-    name: 'Sample account',
-    email: 'sample@example.com',
-    role: 'Job Seeker',
-    status: 'Under review',
-    reviewReason: 'Account activity was flagged for administrative review.',
-  },
-]
 
 export const initialCompanies = [
   {

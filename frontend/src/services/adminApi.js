@@ -46,3 +46,10 @@ export const listSkillCategories = (_arg, signal) => read('/admin/skills/categor
 export const errorStatus = (error) => error.response?.status
 export const errorMessage = (error) =>
   error.response?.data?.message || 'Could not complete the request. Please try again.'
+
+// ---- User accounts ----
+export const listUsers = (_arg, signal) => read('/admin/users', signal)
+export const getUser = (id, signal) => read(`/admin/users/${encodeURIComponent(id)}`, signal)
+// status: 'SUSPENDED' or 'ACTIVE' (restore)
+export const updateUserStatus = (id, status) =>
+  write('put', `/admin/users/${encodeURIComponent(id)}/status`, { status })
