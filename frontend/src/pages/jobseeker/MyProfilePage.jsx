@@ -2,16 +2,22 @@ import { Link, useLocation } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
-import { defaultProfile } from '../../data/jobseekerMockData'
-import { readJobseekerData } from '../../utils/jobseekerStorage'
+import useApiLoad from '../../hooks/useApiLoad'
+import { authError } from '../../services/auth'
+import { getJobSeekerProfile } from '../../services/jobSeekerProfile'
 
 // Display saved information here; the separate edit page owns the form state.
 export default function MyProfilePage() {
-  const profile = {
-    ...defaultProfile,
-    ...readJobseekerData('profile', defaultProfile),
-  }
+  const result = useApiLoad(getJobSeekerProfile)
   const { state } = useLocation()
+
+  if (result.status === 'loading') {
+    return <p className="js-page" role="status">Loading your profile…</p>
+  }
+  if (result.status === 'error') {
+    return <p className="js-page" role="alert">{authError(result.error)}</p>
+  }
+  const profile = result.data
   return (
     <div className="js-page js-profile-overview">
       <div className="js-profile-heading">
@@ -28,7 +34,7 @@ export default function MyProfilePage() {
       </div>
       {state?.profileSaved && (
         <p className="js-feedback" role="status">
-          Profile saved. Your changes have been saved.
+          Profile saved.
         </p>
       )}
       <div className="js-columns js-profile-columns">
@@ -135,10 +141,6 @@ export default function MyProfilePage() {
               <h4>Who can see your profile?</h4>
               <p>{profile.visibility || 'Not provided'}</p>
             </div>
-            <p>
-              Your employment status is separate from your skills and
-              experience. It does not add or remove match points.
-            </p>
           </Card>
           <Card title="Make your profile useful">
             <p>
