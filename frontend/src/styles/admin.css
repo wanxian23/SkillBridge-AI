@@ -167,6 +167,9 @@
 
 .adm-signout {
   display: flex;
+  width: 100%;
+  border: 0;
+  cursor: pointer;
   align-items: center;
   justify-content: center;
   padding: 10px;
@@ -633,6 +636,121 @@ textarea.adm-input {
   gap: 16px;
 }
 
+.adm-resource-skill-search {
+  position: relative;
+}
+
+.adm-resource-skill-menu {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: 15rem;
+  overflow-y: auto;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  background: var(--adm-paper);
+  box-shadow: 0 8px 20px rgb(20 38 59 / 12%);
+}
+
+.adm-resource-skill-menu ul,
+.adm-resource-selected-skills {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-resource-skill-menu li,
+.adm-resource-skill-menu p {
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.adm-resource-skill-menu li {
+  cursor: pointer;
+}
+
+.adm-resource-skill-menu li:hover,
+.adm-resource-skill-menu li[aria-selected='true'] {
+  background: var(--adm-tint);
+}
+
+.adm-resource-selected-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-resource-selected-skills li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-start: 10px;
+  border-radius: 8px;
+  background: var(--adm-tint);
+  color: var(--adm-accent);
+  overflow-wrap: anywhere;
+}
+
+.adm-resource-selected-skills button {
+  flex: 0 0 auto;
+  width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.adm-resource-selected-skills button:hover {
+  background: var(--adm-accent);
+  color: var(--adm-paper);
+}
+
+.adm-table-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.adm-table-action {
+  position: relative;
+}
+
+.adm-table-action .adm-btn.adm-table-action-button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.adm-table-action-button .adm-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.adm-table-action-hint {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  bottom: calc(100% + 4px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--adm-ink);
+  color: var(--adm-paper);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.adm-table-action:hover .adm-table-action-hint,
+.adm-table-action-button:focus-visible + .adm-table-action-hint {
+  visibility: visible;
+}
+
 .adm-form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -784,4 +902,55 @@ textarea.adm-input {
   .adm-main {
     padding: 20px 16px 40px;
   }
+}
+
+/* ---------- Profile ---------- */
+
+.adm-profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adm-profile-details dt {
+  margin-bottom: 8px;
+}
+
+.adm-profile-name {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 35px;
+}
+
+.adm-actions--stack {
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adm-identity {
+  align-self: start;
+}
+
+.adm-eyebrow-muted {
+  color: var(--adm-accent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+}
+
+.adm-identity-id {
+  color: var(--adm-ink);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 35px;
+  overflow-wrap: anywhere;
+}
+
+.adm-identity-line {
+  font-weight: 600;
+}
+
+.adm-note {
+  color: var(--adm-accent);
+  font-weight: 600;
 }

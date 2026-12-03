@@ -145,7 +145,7 @@ ALTER TABLE JOB_REQUIRED_SKILL
 CREATE TABLE JOB_SEEKER
 (
      UserID                    VARCHAR (10)  NOT NULL , 
-     DateOfBirth DATE  NOT NULL , 
+     DateOfBirth DATE ,
      Location                  VARCHAR (500)  NOT NULL , 
      Career_Summary            LONGTEXT  NOT NULL , 
      Career_Interest           LONGTEXT  NOT NULL , 
@@ -156,12 +156,14 @@ CREATE TABLE JOB_SEEKER
      LinkedIn_URL              VARCHAR (300) , 
      Portfolio_URL             VARCHAR (300) , 
      Nationality               VARCHAR (100)  NOT NULL , 
-     Current_Employ_Status     VARCHAR (50) , 
+     Current_Employ_Status     VARCHAR (50) ,
      Preferred_Location        VARCHAR (500) , 
      Preferred_Work_Mode       VARCHAR (50) , 
      Preferred_Employment_Type VARCHAR (50) , 
      Mailing_Address           VARCHAR (500) , 
-     Notice_Period_Days        DECIMAL(38,0) 
+     Notice_Period_Days        DECIMAL(38,0) ,
+     Profile_Skills_Text       VARCHAR (2000) ,
+     Profile_Skill_Evidence    TEXT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
 
 ALTER TABLE JOB_SEEKER 
@@ -578,18 +580,23 @@ ALTER TABLE SKILL_GAP_DETAIL
 ALTER TABLE SKILL_GAP_DETAIL 
     ADD CONSTRAINT SKILL_GAP_DETAIL_PK PRIMARY KEY ( SKILL_GAP_ANALYSIS_AnalysisID, SKILL_SkillID ) ;
 
-CREATE TABLE `USER`
-(
-     UserID         VARCHAR (10)  NOT NULL , 
-     FullName       VARCHAR (100)  NOT NULL , 
-     Email          VARCHAR (100)  NOT NULL , 
-     Phone          VARCHAR (11)  NOT NULL , 
-     Role           CHAR (1)  NOT NULL , 
-     Account_Status VARCHAR (30)  NOT NULL , 
-     Password       VARCHAR (255)  NOT NULL , 
-     Created_At DATETIME  NOT NULL , 
-     LoginToken     VARCHAR (255) 
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+CREATE TABLE `USER` (
+    UserID VARCHAR(10) NOT NULL,
+    FullName VARCHAR(100) NOT NULL,
+    Email VARCHAR(100) NOT NULL,
+    Phone VARCHAR(11) NOT NULL,
+    Role CHAR(1) NOT NULL,
+    Account_Status VARCHAR(30) NOT NULL,
+    Password VARCHAR(255),
+    Google_Subject VARCHAR(255),
+    Email_Verified BOOLEAN NOT NULL DEFAULT TRUE,
+    Created_At DATETIME NOT NULL,
+    LoginToken VARCHAR(255),
+    LoginToken_Expiry DATETIME,
+    Review_Reason VARCHAR(255)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_0900_bin;
 
 ALTER TABLE `USER` 
     ADD CONSTRAINT CH_INH_USER 
@@ -598,13 +605,37 @@ ALTER TABLE `USER`
 
 ALTER TABLE `USER` 
     ADD CONSTRAINT ACCOUNT_STATUS_CK 
-    CHECK (Account_Status IN ('ACTIVE', 'SUSPENDED', 'BANNED'))
+    CHECK (Account_Status IN ('ACTIVE', 'UNDER_REVIEW', 'SUSPENDED', 'BANNED'))
 ;
 ALTER TABLE `USER` 
     ADD CONSTRAINT USER_PK PRIMARY KEY ( UserID ) ;
 
 ALTER TABLE `USER` 
     ADD CONSTRAINT USER_Email_UN UNIQUE ( Email ) ;
+
+ALTER TABLE `USER`
+ADD CONSTRAINT USER_LoginToken_UN UNIQUE (LoginToken);
+
+ALTER TABLE `USER`
+ADD CONSTRAINT USER_GoogleSubject_UN UNIQUE (Google_Subject);
+
+CREATE TABLE PASSWORD_RESET_PIN (
+    UserID VARCHAR(10) NOT NULL PRIMARY KEY,
+    Pin_Digest VARCHAR(64),
+    Issued_At DATETIME NOT NULL,
+    Attempts_Left INT NOT NULL,
+    CONSTRAINT PASSWORD_RESET_PIN_USER_FK FOREIGN KEY (UserID)
+        REFERENCES `USER` (UserID) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+
+CREATE TABLE EMAIL_VERIFICATION_PIN (
+    UserID VARCHAR(10) NOT NULL PRIMARY KEY,
+    Pin_Digest VARCHAR(64),
+    Issued_At DATETIME NOT NULL,
+    Attempts_Left INT NOT NULL,
+    CONSTRAINT EMAIL_VERIFICATION_PIN_USER_FK FOREIGN KEY (UserID)
+        REFERENCES `USER` (UserID) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
 
 CREATE TABLE WORK_EXPERIENCE
 (
@@ -842,7 +873,7 @@ ALTER TABLE RESUME
 ;
 
 ALTER TABLE ROADMAP_ITEM 
-    ADD CONSTRAINT ROADMAP_ITEM_RESOURCE_FK FOREIGN KEY 
+    ADD CONSTRAINT ROADMAP_ITEM_RESOURCE_CASCADE_FK FOREIGN KEY
     ( 
      LEARNING_RESOURCE_ResourceID
     ) 
@@ -850,6 +881,7 @@ ALTER TABLE ROADMAP_ITEM
     ( 
      ResourceID
     ) 
+    ON DELETE CASCADE
 ;
 
 ALTER TABLE ROADMAP_ITEM 

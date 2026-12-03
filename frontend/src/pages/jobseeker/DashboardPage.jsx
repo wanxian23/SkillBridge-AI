@@ -1,14 +1,14 @@
-import { Link } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
 import { readJobseekerData } from '../../utils/jobseekerStorage'
-import { defaultProfile } from '../../data/jobseekerMockData'
 import mapIcon from '../../assets/jobseeker/map.svg'
 import sparkIcon from '../../assets/jobseeker/spark.svg'
 
 export default function DashboardPage() {
-  const profile = readJobseekerData('profile', defaultProfile)
+  const { fullName } = useOutletContext()
+  const firstName = fullName.split(' ')[0]
   const progress = readJobseekerData('progress', [
     'Completed',
     'In Progress',
@@ -18,7 +18,7 @@ export default function DashboardPage() {
   return (
     <div className="js-page">
       <PageHeading
-        title={`Good morning, ${profile.name.split(' ')[0]}`}
+        title={firstName ? `Good morning, ${firstName}` : 'Good morning'}
         subtitle="Here’s where you stand with your goal of finding a junior software role."
       />
       <div className="js-stats">

@@ -3,11 +3,15 @@ import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
 import Button from '../../components/admin/Button'
 import { useAdminData } from '../../hooks/useAdminData'
+import useApiLoad from '../../hooks/useApiLoad'
+import { listResources } from '../../services/adminApi'
 import { ACCOUNT_ROLES } from '../../data/adminMockData'
 import { plural } from '../../utils/plural'
 
 export default function DashboardPage() {
-  const { vacancies, resourceTotal } = useAdminData()
+  const { vacancies } = useAdminData()
+  const resourceLoad = useApiLoad(listResources)
+  const resourceTotal = resourceLoad.status === 'ready' ? resourceLoad.data.length : null
   const flagged = vacancies.filter((vacancy) => vacancy.status === 'Flagged')
   const firstFlagged = flagged[0]
 
@@ -33,7 +37,7 @@ export default function DashboardPage() {
         </Link>
         <Link className="adm-stat" to="/admin/learning">
           <span className="adm-stat-label">Learning resources</span>
-          <span className="adm-stat-value">{plural(resourceTotal, 'resource', 'resources')}</span>
+          <span className="adm-stat-value">{resourceTotal === null ? '—' : plural(resourceTotal, 'resource', 'resources')}</span>
           <span className="adm-stat-link">Open catalogue &nbsp;→</span>
         </Link>
       </div>
@@ -93,7 +97,11 @@ export default function DashboardPage() {
         <div className="adm-banner-text">
           <strong>Keep learning recommendations relevant</strong>
           <span>Maintain skill tags, difficulty levels, estimated duration and external links.</span>
-          <span>The catalogue currently contains {resourceTotal} resources.</span>
+          <span>
+            {resourceTotal === null
+              ? 'Open the catalogue to review learning resources.'
+              : `The catalogue currently contains ${plural(resourceTotal, 'resource', 'resources')}.`}
+          </span>
         </div>
         <Button to="/admin/learning" variant="tint" icon="map" iconPosition="start">
           Open catalogue

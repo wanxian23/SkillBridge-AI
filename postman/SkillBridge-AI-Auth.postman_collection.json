@@ -1,0 +1,569 @@
+{
+  "info": {
+    "name": "SkillBridge AI API · Local authentication",
+    "description": "Sanitized local-development copy of the core requests from the SkillBridge AI API collection. Follow the README for request order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "demoEmail",
+      "value": "skillbridge-demo@example.com"
+    },
+    {
+      "key": "demoPassword",
+      "value": ""
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "googleCredential",
+      "value": ""
+    },
+    {
+      "key": "skillId",
+      "value": ""
+    },
+    {
+      "key": "resourceId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": "UDEMO00001"
+    }
+  ],
+  "item": [
+    {
+      "name": "Get CSRF token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/csrf"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('csrfToken', pm.response.json().token);",
+              "} else {",
+              "  pm.collectionVariables.unset('csrfToken');",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-XSRF-TOKEN",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"SkillBridge Demo\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"phone\": \"0123456789\",\n  \"role\": \"J\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Sign in",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-XSRF-TOKEN",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get current user",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/me"
+      }
+    },
+    {
+      "name": "Sign out",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-XSRF-TOKEN",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/logout"
+      }
+    },
+    {
+      "name": "Job Seeker profile",
+      "description": "Sign in with a verified local Job Seeker account (role J) and keep the cookie jar enabled. The update changes your own profile. Use a disposable local account for the fictional example.",
+      "item": [
+        {
+          "name": "Get Job Seeker profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/profile",
+            "description": "200 returns the saved profile, education and experience. An account with no profile yet gets its account name, private visibility and empty arrays. 401 without a valid session. 403 for a signed-in user with another role."
+          }
+        },
+        {
+          "name": "Update Job Seeker profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Casey Lim\",\n  \"location\": \"Melaka\",\n  \"interest\": \"Software development\",\n  \"summary\": \"Recent computing graduate.\",\n  \"skills\": \"Java, SQL\",\n  \"evidence\": \"Coursework database project\",\n  \"employment\": \"Not currently employed\",\n  \"visibility\": \"Private\",\n  \"education\": [\n    {\n      \"id\": \"2f0eae2d-cac0-4493-881a-1a2d3c4b5a60\",\n      \"institution\": \"Example College\",\n      \"qualification\": \"Diploma\",\n      \"fieldOfStudy\": \"Computing\",\n      \"startDate\": \"2022-01\",\n      \"endDate\": \"2025-06\",\n      \"result\": \"\"\n    }\n  ],\n  \"experience\": [\n    {\n      \"id\": \"3f0eae2d-cac0-4493-881a-1a2d3c4b5a61\",\n      \"jobTitle\": \"Software Intern\",\n      \"company\": \"Example Studio\",\n      \"employmentType\": \"Internship\",\n      \"location\": \"Melaka\",\n      \"startDate\": \"2024-01\",\n      \"endDate\": \"2024-06\",\n      \"responsibilities\": \"Documented a demo API.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/job-seekers/profile",
+            "description": "Run Get CSRF token after Sign in and before this request. 200 returns the updated profile with persistent entry IDs. 400 for invalid fields or dates, 401 for a missing session when CSRF is valid, 403 for invalid CSRF or a different role, 409 for a database constraint conflict. Existing entries omitted from the request are retained. Reusing the example entry UUIDs updates those rows without adding duplicates."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Google Identity Services",
+      "description": "Fetch a fresh CSRF token before each request that follows a successful login or logout. Supply a short-lived Google ID token for this app's Web client ID as a local variable. Linking requires an existing signed-in session.",
+      "item": [
+        {
+          "name": "Register with Google",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/google/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"{{googleCredential}}\",\n  \"fullName\": \"SkillBridge Demo\",\n  \"phone\": \"0123456789\",\n  \"role\": \"J\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sign in with Google",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/google/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"{{googleCredential}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Link Google account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/google/link",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"{{googleCredential}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin profile",
+      "description": "Requires an Administrator (role A) session. Run Get CSRF token and Sign in as an admin first. Fetch a fresh CSRF token after signing in before the PUT request.",
+      "item": [
+        {
+          "name": "Get admin profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/profile",
+            "description": "Expected 200 with userId, fullName, email, phone, role, accountStatus, createdAt. 401 if signed out, 403 if not an administrator."
+          }
+        },
+        {
+          "name": "Update admin profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Admin Example\",\n  \"email\": \"admin@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Expected 200 with the updated profile. 400 for a blank/over-long name or a phone that is not 10-11 digits. 403 for a missing CSRF token or non-admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin skills",
+      "description": "Requires an Administrator (role A) session. Run Get CSRF token and Sign in as an admin first, then fetch a fresh CSRF token before each POST/PUT. Optional sample skills: run database/seed/sample_skills.sql in MySQL Workbench.",
+      "item": [
+        {
+          "name": "List skills",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/skills?category=Testing&q=unit",
+            "description": "200 with an array ordered by category then name. Both query parameters are optional."
+          }
+        },
+        {
+          "name": "List skill categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/skills/categories",
+            "description": "200 with [{name, skills:[...]}] grouped by category."
+          }
+        },
+        {
+          "name": "Create skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('skillId', pm.response.json().skillId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/skills",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillName\": \"Kubernetes\",\n  \"skillCategory\": \"Containers\",\n  \"skillDescription\": \"Deploy and manage containers at scale with Kubernetes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "201 with the created skill (skillId saved to the skillId variable). 400 for invalid input or a duplicate name in the same category."
+          }
+        },
+        {
+          "name": "Update skill",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/skills/{{skillId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillName\": \"Kubernetes\",\n  \"skillCategory\": \"Containers\",\n  \"skillDescription\": \"Deploy, scale and operate containerised workloads with Kubernetes.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "200 with the updated skill, 400 for invalid input, 404 for an unknown id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin learning resources",
+      "description": "Requires an Administrator (role A) session. Run Get CSRF token and Sign in as an admin first, then fetch a fresh CSRF token before each POST/PUT. Create a skill first (or seed sample skills) so skillId is set. estimateDuration is a whole number of minutes. type: ARTICLE|VIDEO|COURSE|DOCUMENTATION; difficultyLevel: BEGINNER|INTERMEDIATE|ADVANCED; status: ACTIVE|INACTIVE.",
+      "item": [
+        {
+          "name": "List learning resources",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/learning-resources?status=ACTIVE&q=docker",
+            "description": "200 with an array, newest first, each with its skills. Both query parameters are optional."
+          }
+        },
+        {
+          "name": "Create learning resource",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('resourceId', pm.response.json().resourceId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/learning-resources",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Docker for Beginners\",\n  \"description\": \"Intro tutorial covering containers and images.\",\n  \"url\": \"https://docs.docker.com/get-started/\",\n  \"type\": \"DOCUMENTATION\",\n  \"difficultyLevel\": \"BEGINNER\",\n  \"estimateDuration\": 120,\n  \"status\": \"ACTIVE\",\n  \"skillIds\": [\n    \"{{skillId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "201 with the created resource (resourceId saved to the resourceId variable). 400 for invalid input or an unknown skill id."
+          }
+        },
+        {
+          "name": "Get learning resource",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/learning-resources/{{resourceId}}",
+            "description": "200, or 404 if the id does not exist."
+          }
+        },
+        {
+          "name": "Update learning resource",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/learning-resources/{{resourceId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Docker for Beginners (updated)\",\n  \"description\": \"Intro tutorial covering containers and images.\",\n  \"url\": \"https://docs.docker.com/get-started/\",\n  \"type\": \"DOCUMENTATION\",\n  \"difficultyLevel\": \"BEGINNER\",\n  \"estimateDuration\": 90,\n  \"status\": \"ACTIVE\",\n  \"skillIds\": [\n    \"{{skillId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "200 with the updated resource and updatedAt set. 400 for invalid input, 404 for an unknown id. Set status to INACTIVE to hide a resource."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin users",
+      "item": [
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/users?status=UNDER_REVIEW",
+            "description": "Run Get CSRF token and Sign in (admin) first. Expected 200 with an array of users (no passwords). Optional query: role=J|R|A, status=ACTIVE|UNDER_REVIEW|SUSPENDED|BANNED, q=name or email. 403 if not an administrator."
+          }
+        },
+        {
+          "name": "Get user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}",
+            "description": "Expected 200 with one user. 404 if the userId does not exist. Set the userId collection variable first (sample seed: UDEMO00001)."
+          }
+        },
+        {
+          "name": "Suspend user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SUSPENDED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Expected 200 with accountStatus SUSPENDED. 400 if the account is already suspended, is banned, is an administrator, or is your own account. 404 if not found. 403 without a CSRF token."
+          }
+        },
+        {
+          "name": "Restore user to Active",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Expected 200 with accountStatus ACTIVE and reviewReason null. 400 if the account is already active, is banned, is an administrator, or is your own account. 404 if not found."
+          }
+        }
+      ]
+    }
+  ]
+}

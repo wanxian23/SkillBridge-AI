@@ -1,9 +1,11 @@
 package com.skillbridge.backend.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.LocalDateTime;
 
 @Entity
+@DynamicUpdate
 @Table(name = "USER")
 public class User {
 
@@ -26,14 +28,50 @@ public class User {
     @Column(name = "Account_Status", length = 30, nullable = false)
     private String accountStatus;
 
-    @Column(name = "Password", length = 255, nullable = false)
+    @Column(name = "Password", length = 255)
     private String password;
+
+    @Column(name = "Google_Subject", length = 255, unique = true)
+    private String googleSubject;
+
+    @Column(name = "Email_Verified", nullable = false)
+    private boolean emailVerified = true;
+
+    @Column(name = "Review_Reason", length = 255)
+    private String reviewReason;
+
+    public String getReviewReason() {
+        return reviewReason;
+    }
+
+    public void setReviewReason(String reviewReason) {
+        this.reviewReason = reviewReason;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public String getGoogleSubject() {
+        return googleSubject;
+    }
+
+    public void setGoogleSubject(String googleSubject) {
+        this.googleSubject = googleSubject;
+    }
 
     @Column(name = "Created_At", nullable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "LoginToken", length = 255)
+    @Column(name = "LoginToken", length = 255, unique = true)
     private String loginToken;
+
+    @Column(name = "LoginToken_Expiry")
+    private LocalDateTime loginTokenExpiry;
 
     public User() {
     }
@@ -108,6 +146,14 @@ public class User {
 
     public void setLoginToken(String loginToken) {
         this.loginToken = loginToken;
+    }
+
+    public LocalDateTime getLoginTokenExpiry() {
+        return loginTokenExpiry;
+    }
+
+    public void setLoginTokenExpiry(LocalDateTime loginTokenExpiry) {
+        this.loginTokenExpiry = loginTokenExpiry;
     }
 
 }

@@ -4,30 +4,43 @@ import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
 import ProfileEntryDialog from '../../components/jobseeker/ProfileEntryDialog'
-import { defaultProfile } from '../../data/jobseekerMockData'
-import {
-  readJobseekerData,
-  saveJobseekerData,
-} from '../../utils/jobseekerStorage'
+import useApiLoad from '../../hooks/useApiLoad'
+import { authError } from '../../services/auth'
+import { getJobSeekerProfile, updateJobSeekerProfile } from '../../services/jobSeekerProfile'
 
 export default function EditProfilePage() {
+  const result = useApiLoad(getJobSeekerProfile)
+  if (result.status === 'loading') {
+    return <p className="js-page" role="status">Loading your profile…</p>
+  }
+  if (result.status === 'error') {
+    return <p className="js-page" role="alert">{authError(result.error)}</p>
+  }
+  return <ProfileForm initialProfile={result.data} />
+}
+
+function ProfileForm({ initialProfile }) {
   const navigate = useNavigate()
-  const [profile, setProfile] = useState(() => ({
-    ...defaultProfile,
-    ...readJobseekerData('profile', defaultProfile),
-  }))
+  const [profile, setProfile] = useState(initialProfile)
   const [entryEditor, setEntryEditor] = useState(null)
   const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
   function updateField(event) {
     setProfile({ ...profile, [event.target.name]: event.target.value })
     setMessage('')
   }
-  function saveProfile(event) {
+  async function saveProfile(event) {
     event.preventDefault()
-    if (saveJobseekerData('profile', profile)) {
+    if (saving) return
+    setSaving(true)
+    setMessage('')
+    try {
+      await updateJobSeekerProfile(profile)
       navigate('/jobseeker/profile', { state: { profileSaved: true } })
-    } else {
-      setMessage('Your changes could not be saved. Please try again.')
+    } catch (error) {
+      setMessage(authError(error))
+    } finally {
+      setSaving(false)
     }
   }
   function saveEntry(entry) {
@@ -41,7 +54,7 @@ export default function EditProfilePage() {
     setMessage('')
   }
   return (
-    <form className="js-page" onSubmit={saveProfile}>
+    <form className="js-page" onSubmit={saveProfile} aria-busy={saving}>
       <PageHeading
         title="Edit profile"
         subtitle="Keep your career information up to date for clearer job comparisons."
@@ -56,6 +69,7 @@ export default function EditProfilePage() {
                   name="name"
                   value={profile.name}
                   onChange={updateField}
+                  maxLength={100}
                   required
                 />
               </label>
@@ -65,7 +79,7 @@ export default function EditProfilePage() {
                   name="location"
                   value={profile.location}
                   onChange={updateField}
-                  required
+                  maxLength={500}
                 />
               </label>
             </div>
@@ -77,6 +91,7 @@ export default function EditProfilePage() {
                 name="interest"
                 value={profile.interest}
                 onChange={updateField}
+                maxLength={2000}
               />
             </label>
             <label>
@@ -85,6 +100,7 @@ export default function EditProfilePage() {
                 name="summary"
                 value={profile.summary}
                 onChange={updateField}
+                maxLength={5000}
               />
             </label>
           </Card>
@@ -197,6 +213,7 @@ export default function EditProfilePage() {
                 name="skills"
                 value={profile.skills}
                 onChange={updateField}
+                maxLength={2000}
               />
             </label>
             <label htmlFor="profile-skill-evidence">Skill evidence</label>
@@ -205,6 +222,7 @@ export default function EditProfilePage() {
               name="evidence"
               value={profile.evidence}
               onChange={updateField}
+              maxLength={5000}
               rows="2"
             />
           </section>
@@ -242,10 +260,6 @@ export default function EditProfilePage() {
                 <option>Private</option>
               </select>
             </label>
-            <p>
-              Your employment status is separate from your skills and
-              experience. It does not add or remove match points.
-            </p>
           </Card>
           <Card title="Make your profile useful">
             <p>
@@ -259,15 +273,15 @@ export default function EditProfilePage() {
         </div>
       </div>
       <div className="js-actions js-profile-edit-actions">
-        <button className="js-button js-button--primary" type="submit">
-          Save profile
+        <button className="js-button js-button--primary" type="submit" disabled={saving}>
+          {saving ? 'Saving…' : 'Save profile'}
         </button>
         <Link className="js-button js-button--tint" to="/jobseeker/profile">
           Cancel
         </Link>
       </div>
       {message && (
-        <p className="js-feedback" role="status">
+        <p className="js-feedback" role="alert">
           {message}
         </p>
       )}

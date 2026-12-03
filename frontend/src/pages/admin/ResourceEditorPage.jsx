@@ -5,23 +5,44 @@ import Card from '../../components/admin/Card'
 import Field from '../../components/admin/Field'
 import Button from '../../components/admin/Button'
 import NotFoundNotice from '../../components/admin/NotFoundNotice'
-import { useAdminData } from '../../hooks/useAdminData'
+import FeedbackDialog from '../../components/admin/FeedbackDialog'
+import LoadNotice from '../../components/admin/LoadNotice'
+import ResourceSkillPicker from '../../components/admin/ResourceSkillPicker'
+import useApiLoad from '../../hooks/useApiLoad'
 import {
-  DIFFICULTY_LEVELS,
-  RESOURCE_STATUSES,
-  RESOURCE_TYPES,
-} from '../../data/adminMockData'
+  createResource,
+  errorMessage,
+  errorStatus,
+  getResource,
+  listSkills,
+  updateResource,
+} from '../../services/adminApi'
+import { DIFFICULTY_LEVELS, RESOURCE_STATUSES, RESOURCE_TYPES } from '../../data/learningOptions'
+import { formatDuration, parseDuration } from '../../utils/duration'
 
 const EMPTY = {
   title: '',
   description: '',
   url: '',
-  skill: '',
+  skillIds: [],
   type: '',
   level: '',
   duration: '',
   // New resources stay inactive until the link and content have been reviewed.
-  status: 'Inactive',
+  status: 'INACTIVE',
+}
+
+function toValues(resource) {
+  return {
+    title: resource.title,
+    description: resource.description ?? '',
+    url: resource.url,
+    skillIds: resource.skills.map((skill) => skill.skillId),
+    type: resource.type,
+    level: resource.difficultyLevel,
+    duration: formatDuration(resource.estimateDuration),
+    status: resource.status,
+  }
 }
 
 function validate(values) {
@@ -38,29 +59,31 @@ function validate(values) {
       errors.url = 'Enter a full link that starts with https://'
     }
   }
-  if (!values.skill) errors.skill = 'Select the skill this resource teaches.'
+  if (!values.skillIds.length) errors.skillIds = 'Select at least one skill.'
   if (!values.type) errors.type = 'Select a resource type.'
   if (!values.level) errors.level = 'Select a difficulty level.'
-  if (!values.duration.trim()) errors.duration = 'Enter the estimated duration, for example 2 hours.'
+  if (!values.duration.trim()) {
+    errors.duration = 'Enter the estimated duration, for example 2 hours.'
+  } else if (parseDuration(values.duration) === null) {
+    errors.duration = 'Enter a duration such as 2 hours or 90 minutes.'
+  }
   if (!values.status) errors.status = 'Select a status.'
   return errors
 }
 
-function ResourceForm({ resource }) {
+function ResourceForm({ resource, skills }) {
   const navigate = useNavigate()
-  const { categories, resources, saveResource } = useAdminData()
   const isEditing = Boolean(resource)
-
-  const [values, setValues] = useState(() => (resource ? { ...EMPTY, ...resource } : EMPTY))
+  const [saved, setSaved] = useState(resource)
+  const [values, setValues] = useState(() => (resource ? toValues(resource) : EMPTY))
   const [errors, setErrors] = useState({})
+  const [saving, setSaving] = useState(false)
+  const [dialog, setDialog] = useState(null)
 
-  const skillOptions = [
-    ...new Set([
-      ...categories.flatMap((category) => category.skills),
-      ...resources.map((item) => item.skill),
-      values.skill,
-    ]),
-  ].filter(Boolean)
+  const skillOptions = skills.map((skill) => ({
+    value: skill.skillId,
+    label: skill.skillCategory ? `${skill.skillName} (${skill.skillCategory})` : skill.skillName,
+  }))
 
   function bind(name) {
     return {
@@ -73,27 +96,67 @@ function ResourceForm({ resource }) {
     }
   }
 
-  function handleSubmit(event) {
-    event.preventDefault()
-    const found = validate(values)
-    setErrors(found)
-    if (Object.keys(found).length > 0) return
-    saveResource({
-      ...values,
+  async function save() {
+    if (saving) return
+    const body = {
       title: values.title.trim(),
       description: values.description.trim(),
       url: values.url.trim(),
-      duration: values.duration.trim(),
-      id: resource?.id,
-    })
-    navigate('/admin/learning')
+      type: values.type,
+      difficultyLevel: values.level,
+      estimateDuration: parseDuration(values.duration),
+      status: values.status,
+      skillIds: values.skillIds,
+    }
+
+    setSaving(true)
+    try {
+      const result = isEditing
+        ? await updateResource(saved.resourceId, body)
+        : await createResource(body)
+      setSaved(result)
+      setValues(toValues(result))
+      setDialog({ kind: isEditing ? 'updated' : 'created', title: result.title })
+    } catch (error) {
+      setDialog(
+        errorStatus(error) === 400
+          ? { kind: 'invalid', message: errorMessage(error) }
+          : { kind: 'failed' },
+      )
+    } finally {
+      setSaving(false)
+    }
   }
+
+  function changeSkills(skillIds) {
+    setValues((current) => ({ ...current, skillIds }))
+    setErrors((current) => ({ ...current, skillIds: undefined }))
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    if (saving) return
+    const found = validate(values)
+    setErrors(found)
+    if (Object.keys(found).length > 0) {
+      setDialog({ kind: 'invalid' })
+      return
+    }
+    if (isEditing) {
+      setDialog({ kind: 'confirm' })
+    } else {
+      save()
+    }
+  }
+
+  const closeDialog = () => setDialog(null)
+  const toCatalogue = () => navigate('/admin/learning')
 
   return (
     <>
       <PageHeading
         title={isEditing ? 'Edit learning resource' : 'Add learning resource'}
-        subtitle="Resources connect a skill gap to an external course or guide."
+        subtitle="Connect skills to an external course or guide."
       />
       <form onSubmit={handleSubmit} noValidate className="adm-form">
         <div className="adm-columns">
@@ -101,15 +164,13 @@ function ResourceForm({ resource }) {
             <Field label="Resource title" required {...bind('title')} />
             <Field label="Description" required {...bind('description')} />
             <Field label="Resource URL" required type="url" inputMode="url" {...bind('url')} />
+            <ResourceSkillPicker
+              options={skillOptions}
+              selectedIds={values.skillIds}
+              error={errors.skillIds}
+              onChange={changeSkills}
+            />
             <div className="adm-form-row">
-              <Field
-                label="Skill"
-                required
-                as="select"
-                placeholder="Select skill"
-                options={skillOptions}
-                {...bind('skill')}
-              />
               <Field
                 label="Resource type"
                 required
@@ -118,8 +179,6 @@ function ResourceForm({ resource }) {
                 options={RESOURCE_TYPES}
                 {...bind('type')}
               />
-            </div>
-            <div className="adm-form-row">
               <Field
                 label="Difficulty level"
                 required
@@ -128,26 +187,28 @@ function ResourceForm({ resource }) {
                 options={DIFFICULTY_LEVELS}
                 {...bind('level')}
               />
+            </div>
+            <div className="adm-form-row">
               <Field
                 label="Estimated duration"
                 required
                 placeholder="Enter duration, for example 2 hours"
                 {...bind('duration')}
               />
+              <Field
+                label="Resource status"
+                required
+                as="select"
+                options={RESOURCE_STATUSES}
+                {...bind('status')}
+              />
             </div>
-            <Field
-              label="Resource status"
-              required
-              as="select"
-              options={RESOURCE_STATUSES}
-              {...bind('status')}
-            />
           </Card>
 
           <Card title="Before you save" tone="tint">
             <p>
               Use a clear title and a direct link to the course or guide. Associate the resource
-              with the skill it teaches.
+              with the skills it teaches.
             </p>
             <h2>Active or inactive?</h2>
             <p>
@@ -158,33 +219,117 @@ function ResourceForm({ resource }) {
         </div>
 
         <div className="adm-actions">
-          <Button type="submit" style={{ width: 200 }}>
-            {isEditing ? 'Save changes' : 'Save resource'}
+          <Button type="submit" disabled={saving} style={{ width: 200 }}>
+            {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Save resource'}
           </Button>
           <Button to="/admin/learning" variant="tint" style={{ width: 160 }}>
             Cancel
           </Button>
         </div>
       </form>
+
+      {dialog?.kind === 'confirm' && (
+        <FeedbackDialog
+          status="Confirm changes"
+          title="Save changes to this resource?"
+          message={`Your changes to “${saved.title}” will be saved in the learning catalogue.`}
+          secondary={saving ? undefined : { label: 'Cancel', onClick: closeDialog }}
+          primary={{
+            label: saving ? 'Saving…' : 'Save changes',
+            onClick: save,
+            disabled: saving,
+            keepOpen: true,
+          }}
+          onClose={saving ? undefined : closeDialog}
+        />
+      )}
+      {dialog?.kind === 'created' && (
+        <FeedbackDialog
+          status="SUCCESS"
+          title="Learning resource created"
+          message="The new resource has been saved in the learning catalogue."
+          secondary={{
+            label: 'Add another resource',
+            onClick: () => {
+              setSaved(undefined)
+              setValues(EMPTY)
+              closeDialog()
+            },
+          }}
+          primary={{ label: 'View catalogue', onClick: toCatalogue }}
+          onClose={toCatalogue}
+        />
+      )}
+      {dialog?.kind === 'updated' && (
+        <FeedbackDialog
+          status="SUCCESS"
+          title="Learning resource updated"
+          message={`${dialog.title} has been updated successfully.`}
+          secondary={{ label: 'Continue editing', onClick: closeDialog }}
+          primary={{ label: 'View catalogue', onClick: toCatalogue }}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.kind === 'invalid' && (
+        <FeedbackDialog
+          tone="error"
+          status="VALIDATION ERROR"
+          title="Check the resource details"
+          message={dialog.message ?? 'Complete the required fields before saving this resource.'}
+          secondary={{ label: 'Back to editor', onClick: closeDialog }}
+          primary={{ label: 'Review fields', onClick: closeDialog }}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.kind === 'failed' && (
+        <FeedbackDialog
+          tone="error"
+          status="SAVE FAILED"
+          title="Resource could not be saved"
+          message="Your changes were not saved. Keep the form open and retry."
+          secondary={{ label: 'Back to editor', onClick: closeDialog }}
+          primary={{
+            label: 'Try again',
+            onClick: () => {
+              closeDialog()
+              save()
+            },
+          }}
+          onClose={closeDialog}
+        />
+      )}
     </>
   )
 }
 
+// Module-level so the loader reference stays stable. No id = new resource.
+const loadResource = (id, signal) => (id ? getResource(id, signal) : Promise.resolve(null))
+
 export default function ResourceEditorPage() {
   const { id } = useParams()
-  const { resources } = useAdminData()
-  const resource = id ? resources.find((item) => item.id === id) : undefined
+  const [reloadToken, setReloadToken] = useState(0)
+  const resourceLoad = useApiLoad(loadResource, id, reloadToken)
+  const skillsLoad = useApiLoad(listSkills, undefined, reloadToken)
+  const title = id ? 'Edit learning resource' : 'Add learning resource'
 
-  if (id && !resource) {
+  if (resourceLoad.status === 'error' && errorStatus(resourceLoad.error) === 404) {
+    return <NotFoundNotice title={title} backTo="/admin/learning" backLabel="Back to catalogue" />
+  }
+
+  if (resourceLoad.status !== 'ready' || skillsLoad.status !== 'ready') {
+    const failed = resourceLoad.status === 'error' || skillsLoad.status === 'error'
     return (
-      <NotFoundNotice
-        title="Edit learning resource"
-        backTo="/admin/learning"
-        backLabel="Back to catalogue"
-      />
+      <>
+        <PageHeading title={title} />
+        <LoadNotice
+          status={failed ? 'error' : 'loading'}
+          what="this resource"
+          onRetry={() => setReloadToken((n) => n + 1)}
+        />
+      </>
     )
   }
 
   // key resets the form when switching between resources.
-  return <ResourceForm key={id ?? 'new'} resource={resource} />
+  return <ResourceForm key={id ?? 'new'} resource={resourceLoad.data ?? undefined} skills={skillsLoad.data} />
 }

@@ -1,5 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import LoginPage from '../pages/auth/LoginPage'
+import WelcomePage from '../pages/auth/WelcomePage'
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
+import EmailVerificationPage from '../pages/auth/EmailVerificationPage'
 import RegisterPage from '../pages/auth/RegisterPage'
 import DashboardPage from '../pages/jobseeker/DashboardPage'
 import BrowseJobPage from '../pages/jobseeker/BrowseJobPage'
@@ -31,20 +34,25 @@ import CompanyDecisionPage from '../pages/admin/CompanyDecisionPage'
 import VacancyModerationPage from '../pages/admin/VacancyModerationPage'
 import VacancyReviewPage from '../pages/admin/VacancyReviewPage'
 import VacancyOutcomePage from '../pages/admin/VacancyOutcomePage'
+import ProfilePage from '../pages/admin/ProfilePage'
+import ProfileEditPage from '../pages/admin/ProfileEditPage'
 import LearningCataloguePage from '../pages/admin/LearningCataloguePage'
 import ResourceEditorPage from '../pages/admin/ResourceEditorPage'
 import SkillCategoriesPage from '../pages/admin/SkillCategoriesPage'
 import HrWorkspace from '../pages/hr/HrWorkspace'
+import RequireRole from '../components/auth/RequireRole'
 
 export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/hr/*" element={<HrWorkspace />} />
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/hr/*" element={<RequireRole role="R"><HrWorkspace /></RequireRole>} />
+        <Route path="/" element={<WelcomePage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ResetPasswordPage />} />
+        <Route path="/verify-email" element={<EmailVerificationPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/jobseeker" element={<JobSeekerLayout />}>
+        <Route path="/jobseeker" element={<RequireRole role="J"><JobSeekerLayout /></RequireRole>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="jobs" element={<BrowseJobPage />} />
@@ -63,13 +71,14 @@ export default function AppRoutes() {
           <Route path="profile/edit" element={<EditProfilePage />} />
         </Route>
 
-        {/* Administrator workspace (not protected by real authentication yet) */}
         <Route
           path="/admin"
           element={
-            <AdminDataProvider>
-              <AdminLayout />
-            </AdminDataProvider>
+            <RequireRole role="A">
+              <AdminDataProvider>
+                <AdminLayout />
+              </AdminDataProvider>
+            </RequireRole>
           }
         >
           <Route index element={<Navigate to="dashboard" replace />} />
@@ -90,9 +99,13 @@ export default function AppRoutes() {
           <Route path="vacancies/:id/review" element={<VacancyReviewPage />} />
           <Route path="vacancies/:id/outcome" element={<VacancyOutcomePage />} />
 
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="profile/edit" element={<ProfileEditPage />} />
+
           <Route path="learning" element={<LearningCataloguePage />} />
           <Route path="learning/new" element={<ResourceEditorPage />} />
-          <Route path="learning/skills" element={<SkillCategoriesPage />} />
+          <Route path="learning/skills" element={<Navigate to="/admin/skills" replace />} />
+          <Route path="skills" element={<SkillCategoriesPage />} />
           <Route path="learning/:id/edit" element={<ResourceEditorPage />} />
         </Route>
       </Routes>

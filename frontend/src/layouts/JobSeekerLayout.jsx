@@ -1,17 +1,25 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import JobSeekerSidebar from '../components/jobseeker/JobSeekerSidebar'
 import JobSeekerHeader from '../components/jobseeker/JobSeekerHeader'
 import Footer from '../components/common/Footer'
+import useApiLoad from '../hooks/useApiLoad'
+import { getCurrentUser } from '../services/auth'
 import '../styles/jobseeker/JobSeekerLayout.css'
 import '../styles/jobseeker/JobSeekerPages.css'
 
+const loadAccount = (_key, signal) => getCurrentUser(signal)
+
 export default function JobSeekerLayout() {
+  const { key } = useLocation()
+  const account = useApiLoad(loadAccount, key)
+  const fullName = account.data?.fullName || ''
+
   return (
     <div className="jobseeker-layout">
-      <JobSeekerSidebar />
+      <JobSeekerSidebar fullName={fullName} />
 
       <div className="jobseeker-main">
-        <JobSeekerHeader />
+        <JobSeekerHeader fullName={fullName} />
 
         <main className="jobseeker-content">
             {/* Outlet below referring to the nested routes
@@ -19,7 +27,7 @@ export default function JobSeekerLayout() {
                 but why not direct import, because those files are dynamic, which page change whenever user click on it
                 so, static use import while dynamic use Outlet, so that it can change the page whenever user click on it
             */}
-          <Outlet />
+          <Outlet context={{ fullName }} />
         </main>
         <Footer />
       </div>

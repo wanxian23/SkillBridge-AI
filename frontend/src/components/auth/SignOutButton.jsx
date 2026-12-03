@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { authError, authPost } from '../../services/auth'
+import GoogleOption from './GoogleOption'
+import AuthMessage from './AuthMessage'
+
+export default function SignOutButton({ className }) {
+  const navigate = useNavigate()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const [signedOut, setSignedOut] = useState(false)
+  const [showGoogle, setShowGoogle] = useState(false)
+  const [googleStatus, setGoogleStatus] = useState('')
+  const [linking, setLinking] = useState(false)
+
+  async function linkGoogle(credential) {
+    if (linking || pending) return
+    setLinking(true)
+    setGoogleStatus('')
+    try {
+      const result = await authPost('google/link', { credential })
+      setGoogleStatus(result.message)
+      setShowGoogle(false)
+    } catch (error) {
+      setGoogleStatus(authError(error))
+    } finally {
+      setLinking(false)
+    }
+  }
+
+  async function signOut() {
+    setPending(true)
+    setError('')
+    try {
+      await authPost('logout')
+      setSignedOut(true)
+    } catch (error) {
+      setError(authError(error))
+      setPending(false)
+    }
+  }
+
+  return (
+    <>
+      {import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() && (
+        <div>
+          <button type="button" className={className} onClick={() => setShowGoogle(value => !value)}
+            aria-expanded={showGoogle} disabled={pending || linking}>Link Google account</button>
+          {showGoogle && <GoogleOption showDivider={false} onCredential={linkGoogle} />}
+          {googleStatus && <p role="status">{googleStatus}</p>}
+        </div>
+      )}
+      <button type="button" className={className} onClick={signOut} disabled={pending || linking}>
+        <span>{pending ? 'Signing out…' : 'Sign out'}</span>
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {signedOut && (
+        <AuthMessage label="Success" title="Signed out successfully"
+          message="You’ve signed out of SkillBridge AI."
+          detail="Sign in again whenever you’re ready to return to your workspace."
+          action={{ label: 'Back to welcome', run: () => navigate('/', { replace: true }) }}
+          secondary={{ label: 'Sign in', run: () => navigate('/login', { replace: true }) }} />
+      )}
+    </>
+  )
+}

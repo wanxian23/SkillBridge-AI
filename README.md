@@ -19,6 +19,12 @@ The project aims to bring job discovery and career development support together 
 - [Environment Configuration](#environment-configuration)
 - [Running the Project](#running-the-project)
 - [Accessing the Services](#accessing-the-services)
+- [Connect MySQL Workbench](#connect-mysql-workbench)
+- [Backend API reference](#backend-api-reference)
+- [Set up Google sign-in](#set-up-google-sign-in)
+- [Set up Gmail for verification and password reset](#set-up-gmail-for-verification-and-password-reset)
+- [Registration email verification](#registration-email-verification)
+- [Test authentication in Postman](#test-authentication-in-postman)
 - [Useful Commands](#useful-commands)
 - [Project Directory Structure](#project-directory-structure)
 - [Database Information](#database-information)
@@ -93,25 +99,25 @@ Learning resources may initially use curated external links.
 
 ## Current Development Status
 
-The initial development environment is established. The team is beginning frontend UI development based on its completed prototype design. Backend API integration will take place later.
+The team has implemented the shared authentication flow. The role workspaces continue to use demo data while their backend features are developed.
 
 | Component | Current Status |
 |---|---|
 | Git and GitHub repository | Set up; `main` has a branch ruleset |
 | React + Vite frontend | Created and running locally |
 | React Router | Installed; initial routes and placeholder Login, Register, and Job Seeker Dashboard pages created |
-| Axios | Installed; shared API client configuration prepared, not yet connected to working endpoints |
+| Axios | Connects the React auth forms to the backend |
 | ESLint | Configured and lint check passing at time of setup |
 | Frontend environment variables | `frontend/.env.example` provided; each developer creates their own `frontend/.env` |
 | UI prototype | Completed; implementation of actual page designs is beginning |
 | Spring Boot backend | Created and successfully started in Docker |
 | MySQL database | Running in Docker and connected to Spring Boot |
 | Docker Compose | Configured for backend and database services |
-| Backend APIs and authentication | Pending development |
-| Application database tables | Pending development |
+| Backend APIs and authentication | Registration, sign-in, current user and sign-out endpoints implemented |
+| Application database tables | Initialized from `database/schema.sql` on a new MySQL volume |
 | Job matching and AI features | Pending development |
 
-The placeholder pages and routes are for navigation testing only. They do not yet provide working authentication or role-based authorization.
+The workspace screens still show demo content. Access to each workspace is checked against the signed-in user's backend role.
 
 ## Technologies Used
 
@@ -140,6 +146,8 @@ Install the following software before running the project on a new computer.
 - **Git** — to clone the repository and manage source code.
 - **Docker Desktop** — to run the backend and MySQL containers.
 - **Node.js and npm** — to install frontend dependencies and run Vite.
+- **MySQL Workbench** for browsing the Docker database. [MySQL Workbench download](https://dev.mysql.com/downloads/workbench/)
+- **Postman Desktop** for running the shared authentication requests against localhost. [Postman download](https://www.postman.com/downloads/)
 
 The frontend is currently run directly on the host computer, so Node.js and npm are required even when the backend runs in Docker.
 
@@ -235,7 +243,7 @@ The root `.env.example` documents these variables:
 | `SPRING_JPA_DDL_AUTO` | Hibernate schema setting; currently defaults to `update` |
 | `SPRING_JPA_SHOW_SQL` | Whether Hibernate displays SQL in logs |
 
-The frontend uses `VITE_API_BASE_URL=http://localhost:8080/api` for its prepared Axios client. This address assumes future Spring Boot endpoints use the `/api` prefix. The backend endpoints have **not** been implemented yet.
+The frontend uses `VITE_API_BASE_URL=http://localhost:8080/api` for cookie-based authentication. Use `http://localhost:5173` for the frontend so it matches the backend's allowed origin.
 
 Variables prefixed `VITE_` are exposed to browser code: **never store passwords, API keys, or secrets in frontend environment files**.
 
@@ -283,13 +291,183 @@ Avoid `docker compose down -v` unless intentionally deleting the database volume
 | Service | Address | Purpose |
 |---|---|---|
 | React + Vite frontend | `http://localhost:5173/` | Frontend UI and placeholder routes |
-| Spring Boot backend | `http://localhost:8080/` | Backend service; application APIs pending |
+| Spring Boot backend | `http://localhost:8080/api/users` | Base path for the authentication endpoints |
 | MySQL from the host computer | `127.0.0.1:3307` | Optional database client connection |
 | MySQL inside Docker | `mysql:3306` | Backend container's database connection |
 
-Current frontend routes include `/login`, `/register`, and `/jobseeker/dashboard`; `/` redirects to `/login`. These routes are placeholders and **not protected by real authentication** yet.
+The frontend opens on the Welcome page at `/` and links to `/login` and `/register`. Workspace routes still use the demo UI.
 
-Host port `3307` is used for the Docker MySQL instance because local port `3306` may already be occupied. The frontend and backend are not yet integrated.
+Host port `3307` is used for the Docker MySQL instance because local port `3306` may already be occupied.
+
+## Connect MySQL Workbench
+
+1. Start Docker Desktop. From the repository root, create `.env` with `Copy-Item .env.example .env` if it is missing, then set your local MySQL passwords.
+2. Run `docker compose up --build -d`, then run `docker compose ps` and wait for `mysql` to report `healthy`.
+3. In MySQL Workbench, click **+** next to **MySQL Connections** and enter these values.
+
+| Setting | Value |
+|---|---|
+| Connection Name | `SkillBridge AI (Docker)` |
+| Connection Method | `Standard (TCP/IP)` |
+| Hostname | `127.0.0.1` |
+| Port | `3307` |
+| Username | `MYSQL_USER` from your root `.env` (template: `skillbridge_app`) |
+| Password | `MYSQL_PASSWORD` from your root `.env` |
+| Default Schema | `MYSQL_DATABASE` from your root `.env` (template: `skillbridge_ai`) |
+
+4. Click **Test Connection**, save, and open the connection. In **Schemas**, expand your schema and **Tables**. Run this query to see accounts you create through Postman.
+
+```sql
+SELECT UserID, FullName, Email, Role, Account_Status, Created_At
+FROM `USER`
+ORDER BY Created_At DESC
+LIMIT 20;
+```
+
+Each teammate connects to their own local Docker database. The published address `127.0.0.1:3307` is for Workbench on the host, while the backend container uses `mysql:3306`. [MySQL Workbench TCP/IP settings](https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html)
+
+MySQL applies `database/schema.sql` and initializes its user credentials when the volume is first created. If you have an older volume, check that the `USER` table has `LoginToken_Expiry` and a unique index on `LoginToken`. Preserve existing data by applying the missing schema changes to that volume. Changing `.env` alone does not update credentials stored in an existing MySQL volume.
+
+## Backend API reference
+
+The local backend base URL is `http://localhost:8080`. The following endpoints are implemented in [UserController.java](backend/src/main/java/com/skillbridge/backend/controller/UserController.java). Access rules are defined in [SecurityConfig.java](backend/src/main/java/com/skillbridge/backend/config/SecurityConfig.java).
+
+| Method and path | Access | Request | Success response |
+|---|---|---|---|
+| `GET /api/users/csrf` | Public | No body | `200 OK` with `headerName` and `token`. Sets or reuses the `XSRF-TOKEN` cookie. |
+| `POST /api/users/register` | Public, CSRF required | JSON with `fullName`, `email`, `phone`, `password`, and `role` | `201 Created` with `verificationRequired: true` and a verification cookie. |
+| `POST /api/users/login` | Public, CSRF required | JSON with `email` and `password` | `200 OK` with account details and `verificationRequired`. Sets the verification cookie for pending accounts or `skillbridge_token` for verified accounts. Clears the CSRF cookie. |
+| `GET /api/users/me` | Signed in | Send the `skillbridge_token` cookie | `200 OK` with `userId`, `fullName`, `email`, and `role`. |
+| `POST /api/users/logout` | CSRF required | No body. Send the login cookie if present. | `200 OK` with a confirmation `message`. Invalidates the supplied login token and clears both cookies. |
+| `GET /api/users/count` | Signed-in administrator (`A`) | Send the `skillbridge_token` cookie | `200 OK` with the total user count as a JSON number. |
+| `POST /api/users/google/register` | Public, CSRF required | JSON with Google ID token as `credential`, plus `fullName`, `phone`, and `role` | `201 Created` with the login response and session cookie. |
+| `POST /api/users/google/login` | Public, CSRF required | JSON with `credential` | `200 OK` with the login response and session cookie for the linked user. |
+| `POST /api/users/google/link` | Signed in, CSRF required | JSON with `credential` | `200 OK` with a confirmation `message`. Links Google to the current account. |
+
+For POST requests, call `GET /api/users/csrf` first, keep the `XSRF-TOKEN` cookie, and send the returned `token` in the `X-XSRF-TOKEN` header. Fetch a fresh CSRF token after login or logout before the next POST. Use `Content-Type: application/json` for registration and login. Browser requests from the Vite frontend should include credentials so the browser can receive and send the backend cookies.
+
+Registration accepts role `J` (Job Seeker) or `R` (Recruiter). Send `phone` as a string of 10–11 digits. Passwords must be at least eight characters and at most 72 UTF-8 bytes. Expected errors include `400` for invalid input, `401` for invalid login credentials or missing authentication on a protected route, `403` for an inactive account, insufficient permissions, or a missing or invalid CSRF token, and `409` for a duplicate registration email or other database constraint conflict.
+
+The Google endpoints return `503` when the backend has no Google client ID configured.
+
+### Job Seeker profile
+
+Use `GET /api/job-seekers/profile` to load the signed-in Job Seeker's profile and
+`PUT /api/job-seekers/profile` to save it. Both require a Job Seeker session.
+Fetch a fresh CSRF token before the PUT. Both return `200` with the profile.
+The **Job Seeker profile** folder in the Postman collection has example requests.
+
+On an existing database, apply pending migrations in order through
+[`006_job_seeker_profile.sql`](database/migrations/006_job_seeker_profile.sql) before
+starting the backend. In Workbench, select your local SkillBridge schema and
+execute each missing migration once. Fresh Docker volumes already have these
+changes in [`database/schema.sql`](database/schema.sql).
+
+## Set up Google sign-in
+
+### Teammate setup after pulling
+
+Follow these steps once your branch includes the Google sign-in code and `database/migrations/001_google_identity.sql`.
+
+1. Ask the project maintainer for the shared **Google OAuth Web client ID**. You can reuse it for `http://localhost:5173`. Share only the client ID and keep the downloaded OAuth JSON and client secret private.
+2. If either local `.env` file is missing, copy the corresponding `.env.example`. Keep your existing database settings and put the same client ID in both files.
+
+   | File | Setting |
+   |---|---|
+   | Root `.env` | `GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com` |
+   | `frontend/.env` | `VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com` |
+
+3. Start Docker Desktop. If you already have a SkillBridge MySQL volume from before Google sign-in, start MySQL with `docker compose up -d mysql`. Open your SkillBridge schema in Workbench and run `database/migrations/001_google_identity.sql` once. A fresh volume gets the updated schema automatically.
+4. From the repository root, run `docker compose up --build -d backend`. In `frontend/`, restart Vite with `npm.cmd run dev` and open `http://localhost:5173/login`.
+5. For a new account, choose **Register → Continue with Google**. For an existing SkillBridge account, sign in with your password first, choose **Link Google account** in the sidebar, then use **Sign in with Google** on future visits. If Google restricts your account during testing, ask the maintainer to check the OAuth audience and test-user settings.
+
+### Google Cloud setup for maintainers
+
+1. In Google Cloud Console, configure Google Auth Platform branding and audience, then create an OAuth client of type **Web application**. Add `http://localhost:5173` to **Authorized JavaScript origins**. If the consent configuration requires test users, add the accounts your team will use. This popup flow uses the web client ID in both apps. [Google Identity Services setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+2. For a new database, Compose loads the updated `database/schema.sql`. For an existing database, open its schema in Workbench and run [the Google identity migration](database/migrations/001_google_identity.sql) once before starting the new backend. Confirm that any older authentication schema changes described above have already been applied.
+3. Set `GOOGLE_CLIENT_ID` in the root `.env` and `VITE_GOOGLE_CLIENT_ID` in `frontend/.env` to the same web client ID. Restart Vite and rebuild the backend with `docker compose up --build -d backend`.
+
+The ERD change is limited to `USER`: add nullable, unique `Google_Subject VARCHAR(255)` for Google's stable account ID and make `Password VARCHAR(255)` nullable for Google-only accounts. Existing password hashes and roles are preserved.
+
+New Job Seekers and Recruiters can register with email or with a Gmail or Google Workspace account. Existing users, including administrators, can sign in with their password once, then select **Link Google account** in their workspace sidebar. Google sign-in uses the linked Google account ID and the user's saved role. Public registration offers Job Seeker and Recruiter roles. Google verifies its own identity credential, while SkillBridge email verification and password reset remain outside this flow. [Google ID token verification](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+
+| Saved role | Dashboard |
+|---|---|
+| `J` | `/jobseeker/dashboard` |
+| `R` | `/hr/dashboard` |
+| `A` | `/admin/dashboard` |
+
+**Sign out** calls the backend to invalidate the session and returns to the Welcome page.
+
+## Set up Gmail for verification and password reset
+
+Each developer can use a Gmail mailbox they control as the sender for local testing. Configure it once per local backend. SkillBridge sends registration codes and password reset PINs to the user's registered email address, including addresses hosted outside Gmail.
+
+1. Turn on **2-Step Verification** for the sender's Google account. Open [Google App Passwords](https://myaccount.google.com/apppasswords) and create one named `SkillBridge AI`. Copy the generated App Password without the spaces between character groups. Some Google accounts, including some school or work accounts, restrict this option. [Google App Password help](https://support.google.com/mail/answer/185833?hl=en)
+2. Add or update the following settings in the **root `.env`**, next to `docker-compose.yml`. Use the same sender address for `SMTP_USERNAME` and `PASSWORD_RESET_FROM`. [Gmail SMTP settings](https://support.google.com/mail/answer/7104828?hl=en)
+
+   ```dotenv
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_USERNAME=your-sender@gmail.com
+   SMTP_PASSWORD=paste_google_app_password_here
+   SMTP_AUTH=true
+   SMTP_STARTTLS_REQUIRED=true
+   PASSWORD_RESET_FROM=your-sender@gmail.com
+   PASSWORD_RESET_SECRET=paste_generated_secret_here
+   ```
+
+3. Generate the server secret once for your local setup by running the command below. Paste the output into `PASSWORD_RESET_SECRET`. The backend uses this secret to protect stored codes for both flows. If you already generated one, keep it. Keep both secrets in your local `.env` and out of Git and chat.
+
+   ```powershell
+   node -p "require('crypto').randomBytes(32).toString('hex')"
+   ```
+
+4. If you use an existing MySQL volume, apply any missing email migrations in order. Run [003 for password reset](database/migrations/003_password_reset_pin.sql), then [004 for registration verification](database/migrations/004_registration_email_verification.sql). Apply each only once. Fresh volumes get both from `database/schema.sql`. These features require no seed data.
+5. From the project root, rebuild and recreate the backend so it uses the new code and settings.
+
+   ```powershell
+   docker compose up --build -d backend
+   ```
+
+6. To test registration verification, register with an unused email address whose inbox you can access. To test password reset, use **Forgot password?** with an active, verified SkillBridge account that has a password. Check the recipient's inbox and spam folder for the code.
+
+### Password reset API
+
+The browser uses the existing CSRF cookie and header for both requests.
+
+| Endpoint | Request body | Result |
+|---|---|---|
+| `POST /api/users/password-reset/request` | `email` | `202` with a generic acknowledgement for eligible and ineligible email addresses |
+| `POST /api/users/password-reset/confirm` | `email`, `pin` as a six-character string, `newPassword` | `200` on success or `400` for an invalid, expired, used, or locked PIN |
+
+PINs expire after 10 minutes, allow five incorrect guesses, and can be reissued at most once a minute per account. A new PIN replaces the previous one. A successful reset invalidates the existing sign-in session. Google-only accounts continue to use Google sign-in.
+
+## Registration email verification
+
+Registration uses the same [Gmail setup](#set-up-gmail-for-verification-and-password-reset) as password reset.
+
+New email registrations remain pending until the six-digit code is confirmed. Codes expire after 10 minutes and allow five incorrect attempts. Resending or correcting the address replaces the previous code. Both actions share a one-minute cooldown. Sign in with the registration email and password to resume a pending registration. Existing accounts keep their access, and new Google registrations use Google's verified email.
+
+| Endpoint | Request | Result |
+|---|---|---|
+| `GET /api/users/email-verification` | HttpOnly verification cookie | Pending account details |
+| `POST /api/users/email-verification/resend` | Verification cookie and CSRF header | Request a replacement code |
+| `POST /api/users/email-verification/change-email` | Verification cookie, CSRF header, and `email` | Update the pending address and request a replacement code |
+| `POST /api/users/email-verification/confirm` | Verification cookie, CSRF header, and six-digit string `code` | Verify the address and start a full session |
+
+Fetch a fresh CSRF token after registration, sign-in, or confirmation. After confirmation, recruiters continue to company verification and job seekers open their dashboard.
+
+## Test authentication in Postman
+
+1. Start the backend and database as above. In Postman Desktop, choose **Import** and select the repository's [local auth collection](postman/SkillBridge-AI-Auth.postman_collection.json).
+2. Open the imported collection's **Variables** tab. Keep `baseUrl` at `http://localhost:8080` unless you changed the backend port. Set `demoEmail` to an unused test email and `demoPassword` to a local test password of at least eight characters. Keep Postman's cookie jar enabled and use the same hostname throughout.
+3. Send **Get CSRF token** and **Register** using an inbox you can access. Registration returns `201` and a pending verification cookie. Fetch a fresh CSRF token and submit the code to the confirmation endpoint above. Once verified, you can also test **Sign in** with the new account.
+4. Send **Get current user** to confirm sign-in. Send **Get CSRF token** again before **Sign out** because sign-in clears the previous CSRF token.
+
+The collection's **Google Identity Services** folder accepts a fresh ID token issued for this app's Google Web client ID in the local `googleCredential` variable. Use the configured web app for the complete Google popup flow. The **Link Google account** request also requires a signed-in SkillBridge session.
+
+The Git copy includes the core requests with local variables. The original [SkillBridge AI API collection](https://go.postman.co/collection/50388469-38ad1b24-6430-4c80-87c8-a18d8548151b) is available to teammates with workspace access. When exporting changes for Git, clear live cookie and CSRF values, real credentials, and saved responses containing account data. [Postman import guide](https://learning.postman.com/docs/getting-started/importing-and-exporting/importing-data) · [Postman export guide](https://learning.postman.com/docs/getting-started/importing-and-exporting/exporting-data)
 
 ## Useful Commands
 
@@ -382,8 +560,8 @@ At the current stage:
 
 - The `skillbridge_ai` database is created when the MySQL container initializes its data volume.
 - The backend has database connectivity configured.
-- Application-specific entity classes, repositories, and database tables have not yet been developed.
-- Hibernate is currently configured with `ddl-auto=update` for development.
+- The schema includes the `USER` table used by the authentication endpoints.
+- The Compose fallback is `ddl-auto=validate`. The example `.env` sets `update` for local development.
 
 As the application grows, database schema changes and migrations will need to be managed carefully to preserve data and support collaboration.
 
@@ -484,11 +662,11 @@ Repository administrators or other authorized bypass users may have different pe
 
 ## Development Notes
 
-The development environment and basic frontend navigation are ready. The UI prototype has been completed, and the team is starting to implement its pages in React. The frontend can be developed with temporary mock data while the backend APIs are still pending.
+The frontend uses live authentication and demo data within the role workspaces.
 
 **Implemented setup:** React + Vite, React Router with initial placeholder routes, Axios client configuration, ESLint, Spring Boot container, MySQL container, Docker Compose, and GitHub repository setup.
 
-**Not yet implemented:** complete page designs, real login/registration, authorization and role protection, Spring Boot application APIs, application database entities, job recommendations and matching, skill-gap analysis, AI-assisted capabilities, learning roadmaps, and end-to-end integration.
+**Still in development:** Job recommendations and matching, skill-gap analysis, AI-assisted capabilities, and learning roadmaps.
 
 The team should agree on API request/response formats before connecting the frontend to Spring Boot, but API endpoints do not need to be implemented during the initial UI design phase.
 
