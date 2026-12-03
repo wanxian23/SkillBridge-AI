@@ -6,35 +6,41 @@ const educationFields = [
     name: 'institution',
     label: 'Institution name',
     placeholder: 'Enter institution name',
+    maxLength: 200,
   },
   {
     name: 'qualification',
     label: 'Qualification',
     placeholder: 'Enter qualification',
+    maxLength: 255,
   },
   {
     name: 'fieldOfStudy',
     label: 'Field of study',
     placeholder: 'Enter field of study',
+    maxLength: 200,
   },
-  { name: 'startDate', label: 'Start date', placeholder: 'Enter start date' },
-  { name: 'endDate', label: 'End date', placeholder: 'Enter end date' },
-  { name: 'result', label: 'Result (optional)', placeholder: 'Enter result' },
+  { name: 'startDate', label: 'Start date', placeholder: 'YYYY, YYYY-MM, or YYYY-MM-DD', maxLength: 10 },
+  { name: 'endDate', label: 'End date (optional)', placeholder: 'YYYY, YYYY-MM, or YYYY-MM-DD', maxLength: 10 },
+  { name: 'result', label: 'Result (optional)', placeholder: 'Enter result', maxLength: 500 },
 ]
 const experienceFields = [
-  { name: 'jobTitle', label: 'Job title', placeholder: 'Enter job title' },
-  { name: 'company', label: 'Company name', placeholder: 'Enter company name' },
+  { name: 'jobTitle', label: 'Job title', placeholder: 'Enter job title', maxLength: 200 },
+  { name: 'company', label: 'Company name', placeholder: 'Enter company name', maxLength: 200 },
   {
     name: 'employmentType',
     label: 'Employment type',
     placeholder: 'Enter employment type',
+    maxLength: 200,
   },
-  { name: 'startDate', label: 'Start date', placeholder: 'Enter start date' },
-  { name: 'endDate', label: 'End date', placeholder: 'Enter end date' },
+  { name: 'location', label: 'Location', placeholder: 'Enter location', maxLength: 200 },
+  { name: 'startDate', label: 'Start date', placeholder: 'YYYY, YYYY-MM, or YYYY-MM-DD', maxLength: 10 },
+  { name: 'endDate', label: 'End date (optional)', placeholder: 'YYYY, YYYY-MM, or YYYY-MM-DD', maxLength: 10 },
   {
     name: 'responsibilities',
     label: 'Responsibilities',
     placeholder: 'Enter responsibilities',
+    maxLength: 5000,
   },
 ]
 
@@ -71,18 +77,19 @@ export default function ProfileEntryDialog({ type, entry, onSave, onCancel }) {
     >
       <form onSubmit={saveEntry}>
         <h2 id="profile-entry-title">{title}</h2>
-        {fields.map(({ name, label, placeholder }) => (
+        {fields.map(({ name, label, placeholder, maxLength }) => (
           <label key={name} htmlFor={`entry-${name}`}>
             {label}
             <input
               id={`entry-${name}`}
               name={name}
               value={draft[name] || ''}
-              placeholder={entry && !draft[name] ? 'Not provided' : placeholder}
+              placeholder={placeholder}
+              maxLength={maxLength}
               required={
                 name === 'institution' ||
-                name === 'qualification' ||
-                name === 'jobTitle'
+                name === 'jobTitle' ||
+                name === 'startDate'
               }
               onChange={(event) =>
                 setDraft({ ...draft, [name]: event.target.value })

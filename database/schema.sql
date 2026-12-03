@@ -145,7 +145,7 @@ ALTER TABLE JOB_REQUIRED_SKILL
 CREATE TABLE JOB_SEEKER
 (
      UserID                    VARCHAR (10)  NOT NULL , 
-     DateOfBirth DATE  NOT NULL , 
+     DateOfBirth DATE ,
      Location                  VARCHAR (500)  NOT NULL , 
      Career_Summary            LONGTEXT  NOT NULL , 
      Career_Interest           LONGTEXT  NOT NULL , 
@@ -156,12 +156,14 @@ CREATE TABLE JOB_SEEKER
      LinkedIn_URL              VARCHAR (300) , 
      Portfolio_URL             VARCHAR (300) , 
      Nationality               VARCHAR (100)  NOT NULL , 
-     Current_Employ_Status     VARCHAR (50) , 
+     Current_Employ_Status     VARCHAR (50) ,
      Preferred_Location        VARCHAR (500) , 
      Preferred_Work_Mode       VARCHAR (50) , 
      Preferred_Employment_Type VARCHAR (50) , 
      Mailing_Address           VARCHAR (500) , 
-     Notice_Period_Days        DECIMAL(38,0) 
+     Notice_Period_Days        DECIMAL(38,0) ,
+     Profile_Skills_Text       VARCHAR (2000) ,
+     Profile_Skill_Evidence    TEXT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
 
 ALTER TABLE JOB_SEEKER 

@@ -350,6 +350,19 @@ Registration accepts role `J` (Job Seeker) or `R` (Recruiter). Send `phone` as a
 
 The Google endpoints return `503` when the backend has no Google client ID configured.
 
+### Job Seeker profile
+
+Use `GET /api/job-seekers/profile` to load the signed-in Job Seeker's profile and
+`PUT /api/job-seekers/profile` to save it. Both require a Job Seeker session.
+Fetch a fresh CSRF token before the PUT. Both return `200` with the profile.
+The **Job Seeker profile** folder in the Postman collection has example requests.
+
+On an existing database, apply pending migrations in order through
+[`006_job_seeker_profile.sql`](database/migrations/006_job_seeker_profile.sql) before
+starting the backend. In Workbench, select your local SkillBridge schema and
+execute each missing migration once. Fresh Docker volumes already have these
+changes in [`database/schema.sql`](database/schema.sql).
+
 ## Set up Google sign-in
 
 ### Teammate setup after pulling

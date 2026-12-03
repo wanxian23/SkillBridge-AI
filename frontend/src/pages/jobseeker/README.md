@@ -25,7 +25,21 @@ an ID, so editing one record leaves the others unchanged. `ProfileEntryDialog`
 provides the Figma add/edit dialogs. Save entry updates the form's draft; Save
 profile persists the full profile. Cancel in a dialog discards that entry's
 edits; Cancel on the edit page discards all changes since the last profile save.
-Older saved profiles inherit the sample records if these arrays are missing.
+Profile pages use the signed-in Job Seeker's database records. New accounts
+start with their account name, private visibility and empty history. Demo
+profiles previously held in browser storage are not imported automatically.
+
+The API uses `GET /api/job-seekers/profile` and `PUT /api/job-seekers/profile`
+with the login cookie and a fresh CSRF token for updates. Profile saves
+update education and experience by entry ID and keep omitted entries. Dates
+accept `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, with a required start date.
+
+For an existing schema, apply any pending migrations in order, including
+[`006_job_seeker_profile.sql`](../../../../database/migrations/006_job_seeker_profile.sql)
+after 005. In MySQL Workbench, open your local SkillBridge schema and run each
+missing migration once. Fresh Docker volumes load the updated schema directly.
+No sample data is required. Run the Job Seeker profile requests in the shared
+Postman collection using a verified local Job Seeker session.
 
 ## How it fits together
 
@@ -42,10 +56,8 @@ in `assets/jobseeker`; page assets do not depend on temporary Figma URLs.
 `data/jobseekerMockData.js` contains the Figma sample records. The pages use
 ordinary `useState`, input change handlers and array methods. The two functions
 in `utils/jobseekerStorage.js` read and save the demo data in browser localStorage.
-Profile edits, progress, saved resumes and submitted applications survive refresh.
+Progress, saved resumes and submitted applications still use browser storage.
 
-This is a frontend demonstration. Match percentages are the supplied sample
-values, not calculated from edits. Resume generation builds an HTML draft from
-the supplied fields; it does not call an AI service or export a PDF. Application
-submission and profile visibility are stored locally, not sent to an employer
-or enforced by a backend. Replace the mock records/storage with API calls later.
+Match percentages and application submission still use demo data. Resume
+generation builds an HTML draft from the supplied fields. The profile saves
+the visibility preference for future recruiter integration.

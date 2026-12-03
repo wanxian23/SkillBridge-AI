@@ -139,6 +139,48 @@
       }
     },
     {
+      "name": "Job Seeker profile",
+      "description": "Sign in with a verified local Job Seeker account (role J) and keep the cookie jar enabled. The update changes your own profile. Use a disposable local account for the fictional example.",
+      "item": [
+        {
+          "name": "Get Job Seeker profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/profile",
+            "description": "200 returns the saved profile, education and experience. An account with no profile yet gets its account name, private visibility and empty arrays. 401 without a valid session. 403 for a signed-in user with another role."
+          }
+        },
+        {
+          "name": "Update Job Seeker profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Casey Lim\",\n  \"location\": \"Melaka\",\n  \"interest\": \"Software development\",\n  \"summary\": \"Recent computing graduate.\",\n  \"skills\": \"Java, SQL\",\n  \"evidence\": \"Coursework database project\",\n  \"employment\": \"Not currently employed\",\n  \"visibility\": \"Private\",\n  \"education\": [\n    {\n      \"id\": \"2f0eae2d-cac0-4493-881a-1a2d3c4b5a60\",\n      \"institution\": \"Example College\",\n      \"qualification\": \"Diploma\",\n      \"fieldOfStudy\": \"Computing\",\n      \"startDate\": \"2022-01\",\n      \"endDate\": \"2025-06\",\n      \"result\": \"\"\n    }\n  ],\n  \"experience\": [\n    {\n      \"id\": \"3f0eae2d-cac0-4493-881a-1a2d3c4b5a61\",\n      \"jobTitle\": \"Software Intern\",\n      \"company\": \"Example Studio\",\n      \"employmentType\": \"Internship\",\n      \"location\": \"Melaka\",\n      \"startDate\": \"2024-01\",\n      \"endDate\": \"2024-06\",\n      \"responsibilities\": \"Documented a demo API.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/job-seekers/profile",
+            "description": "Run Get CSRF token after Sign in and before this request. 200 returns the updated profile with persistent entry IDs. 400 for invalid fields or dates, 401 for a missing session when CSRF is valid, 403 for invalid CSRF or a different role, 409 for a database constraint conflict. Existing entries omitted from the request are retained. Reusing the example entry UUIDs updates those rows without adding duplicates."
+          }
+        }
+      ]
+    },
+    {
       "name": "Google Identity Services",
       "description": "Fetch a fresh CSRF token before each request that follows a successful login or logout. Supply a short-lived Google ID token for this app's Web client ID as a local variable. Linking requires an existing signed-in session.",
       "item": [

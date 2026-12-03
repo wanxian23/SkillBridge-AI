@@ -9,7 +9,7 @@ import applicationsIcon from '../../assets/icons/pencil-square.svg'
 import personIcon from '../../assets/icons/person.svg'
 import SignOutButton from '../auth/SignOutButton'
 
-const JobSeekerSidebar = () => {
+const JobSeekerSidebar = ({ fullName }) => {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const menuItems = [
@@ -74,7 +74,7 @@ const JobSeekerSidebar = () => {
       <div className="logout-section">
         <h3>
           CURRENT LOGIN <br></br>
-          <span className="jobseeker-name">John Doe</span>
+          <span className="jobseeker-name">{fullName}</span>
         </h3>
         <SignOutButton className="logout-button" />
       </div>
