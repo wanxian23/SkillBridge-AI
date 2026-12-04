@@ -1,0 +1,81 @@
+export const candidates = [
+  {
+    name: 'Daniel Tan',
+    initials: 'DT',
+    role: 'Junior Software Developer',
+    score: 91,
+    state: 'In review',
+    skills: 'Java · SQL · Git · Docker',
+    degree: 'IT degree meets',
+    experience: 'IT Intern',
+    color: 'blue',
+  },
+  {
+    name: 'Farah Lee',
+    initials: 'FL',
+    role: 'Junior Software Developer',
+    score: 76,
+    state: 'Submitted',
+    skills: 'Java · Git · Unit testing',
+    degree: 'IT degree meets',
+    experience: '6 months',
+    color: 'pink',
+  },
+  {
+    name: 'Aina Rahman',
+    initials: 'AR',
+    role: 'Junior Software Developer',
+    score: 74,
+    state: 'In review',
+    skills: 'Java · MySQL · Git · Testing',
+    degree: 'IT degree meets',
+    experience: 'IT Intern',
+    color: 'mint',
+  },
+  {
+    name: 'Aina Rahman',
+    initials: 'AR',
+    role: 'Graduate QA Analyst',
+    score: 88,
+    state: 'Shortlisted',
+    skills: 'Testing · SQL · Jira',
+    degree: 'IT degree meets',
+    experience: 'Internship',
+    color: 'mint',
+  },
+]
+
+export const vacancies = [
+  {
+    title: 'Junior Software Developer',
+    place: 'Melaka',
+    type: 'Full-time',
+    closing: '30 Nov 2026',
+    status: 'Published',
+    count: 12,
+  },
+  {
+    title: 'Graduate QA Analyst',
+    place: 'Kuala Lumpur',
+    type: 'Full-time',
+    closing: '30 Nov 2026',
+    status: 'Published',
+    count: 6,
+  },
+  {
+    title: 'Junior Software Developer',
+    place: 'Selangor',
+    type: 'Full-time',
+    closing: 'Draft',
+    status: 'Draft',
+    count: 0,
+  },
+]
+
+export const nav = [
+  ['dashboard', 'Recruiter dashboard', 'home'],
+  ['vacancies', 'Vacancies', 'briefcase'],
+  ['applicants/all', 'Applicants', 'person'],
+  ['company', 'Company profile', 'building'],
+  ['verification/1', 'Verification status', 'shield'],
+]

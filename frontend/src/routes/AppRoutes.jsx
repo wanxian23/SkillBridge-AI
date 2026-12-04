@@ -41,12 +41,22 @@ import ResourceEditorPage from '../pages/admin/ResourceEditorPage'
 import SkillCategoriesPage from '../pages/admin/SkillCategoriesPage'
 import HrWorkspace from '../pages/hr/HrWorkspace'
 import RequireRole from '../components/auth/RequireRole'
+import RequireVerifiedRecruiter from '../components/auth/RequireVerifiedRecruiter'
 
 export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/hr/*" element={<RequireRole role="R"><HrWorkspace /></RequireRole>} />
+        <Route
+          path="/hr/*"
+          element={
+            <RequireRole role="R">
+              <RequireVerifiedRecruiter>
+                <HrWorkspace />
+              </RequireVerifiedRecruiter>
+            </RequireRole>
+          }
+        />
         <Route path="/" element={<WelcomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ResetPasswordPage />} />

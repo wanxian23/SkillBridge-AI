@@ -39,6 +39,66 @@
     {
       "key": "userId",
       "value": "UDEMO00001"
+    },
+    {
+      "key": "recruiterEmail",
+      "value": "hr-demo@example.com"
+    },
+    {
+      "key": "recruiterPhone",
+      "value": "0123456789"
+    },
+    {
+      "key": "companyName",
+      "value": "Example Digital"
+    },
+    {
+      "key": "registeredCompanyName",
+      "value": "Example Digital Sdn. Bhd."
+    },
+    {
+      "key": "companyRegistrationNumber",
+      "value": "202601012345"
+    },
+    {
+      "key": "companyAddress",
+      "value": "Melaka, Malaysia"
+    },
+    {
+      "key": "companyWebsite",
+      "value": "https://example.com"
+    },
+    {
+      "key": "jobPosition",
+      "value": "Talent Acquisition Executive"
+    },
+    {
+      "key": "companyDescription",
+      "value": "Software and digital services."
+    },
+    {
+      "key": "registrationEvidenceName",
+      "value": "company-profile.pdf"
+    },
+    {
+      "key": "registrationEvidenceType",
+      "value": "application/pdf"
+    },
+    {
+      "key": "registrationEvidenceData",
+      "value": ""
+    },
+    {
+      "key": "authorityEvidenceName",
+      "value": "authority-letter.pdf"
+    },
+    {
+      "key": "authorityEvidenceType",
+      "value": "application/pdf"
+    },
+    {
+      "key": "authorityEvidenceData",
+      "value": ""
     }
   ],
   "item": [
@@ -561,6 +621,84 @@
               }
             },
             "description": "Expected 200 with accountStatus ACTIVE and reviewReason null. 400 if the account is already active, is banned, is an administrator, or is your own account. 404 if not found."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter profile and verification",
+      "description": "Sign in with an active Recruiter account (role R) first and keep the cookie jar enabled. Set the recruiter variables. For Submit verification, set each evidence data variable to the Base64 content of a PDF, PNG or JPG file no larger than 5 MB.",
+      "item": [
+        {
+          "name": "Get recruiter profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/profile",
+            "description": "Expected 200 with the signed-in recruiter's profile values from USER and RECRUITER."
+          }
+        },
+        {
+          "name": "Update recruiter profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/recruiters/profile",
+            "description": "Fetch Get CSRF token first. Expected 200 with the saved profile. Email must be unique and phone must contain 10 or 11 digits.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Maya Lim\",\n  \"email\": \"{{recruiterEmail}}\",\n  \"phone\": \"{{recruiterPhone}}\",\n  \"companyDisplayName\": \"{{companyName}}\",\n  \"registeredCompanyName\": \"{{registeredCompanyName}}\",\n  \"companyRegistrationNumber\": \"{{companyRegistrationNumber}}\",\n  \"companyWebsite\": \"{{companyWebsite}}\",\n  \"companyAddress\": \"{{companyAddress}}\",\n  \"companyDescription\": \"{{companyDescription}}\",\n  \"jobPosition\": \"{{jobPosition}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get company verification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/verification",
+            "description": "Expected 200 with NOT_SUBMITTED, PENDING, REJECTED, or APPROVED and evidence file names only."
+          }
+        },
+        {
+          "name": "Submit company verification",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/recruiters/verification",
+            "description": "Fetch Get CSRF token first. Attach both evidence documents, confirm the declaration, and use a recruiter account. Expected PENDING. A request already pending cannot be submitted twice.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profile\": {\n    \"name\": \"Maya Lim\",\n    \"email\": \"{{recruiterEmail}}\",\n    \"phone\": \"{{recruiterPhone}}\",\n    \"companyDisplayName\": \"{{companyName}}\",\n    \"registeredCompanyName\": \"{{registeredCompanyName}}\",\n    \"companyRegistrationNumber\": \"{{companyRegistrationNumber}}\",\n    \"companyWebsite\": \"{{companyWebsite}}\",\n    \"companyAddress\": \"{{companyAddress}}\",\n    \"companyDescription\": \"{{companyDescription}}\",\n    \"jobPosition\": \"{{jobPosition}}\"\n  },\n  \"registrationEvidenceName\": \"{{registrationEvidenceName}}\",\n  \"registrationEvidenceType\": \"{{registrationEvidenceType}}\",\n  \"registrationEvidenceData\": \"{{registrationEvidenceData}}\",\n  \"authorityEvidenceName\": \"{{authorityEvidenceName}}\",\n  \"authorityEvidenceType\": \"{{authorityEvidenceType}}\",\n  \"authorityEvidenceData\": \"{{authorityEvidenceData}}\",\n  \"declarationConfirmed\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]

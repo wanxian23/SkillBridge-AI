@@ -357,11 +357,26 @@ Use `GET /api/job-seekers/profile` to load the signed-in Job Seeker's profile an
 Fetch a fresh CSRF token before the PUT. Both return `200` with the profile.
 The **Job Seeker profile** folder in the Postman collection has example requests.
 
+### Recruiter profile and company verification
+
+Recruiters can use `GET` and `PUT /api/recruiters/profile` to read and update their own
+company and recruiter details. `GET /api/recruiters/verification` returns the current
+verification state. `PUT /api/recruiters/verification` saves the registered company
+details, two supporting documents (PDF, PNG, or JPG, up to 5 MB each), and the recruiter
+declaration. Each request belongs to the signed-in recruiter. Write requests require a
+fresh CSRF token. The **Recruiter profile and verification** folder in the Postman
+collection contains request examples.
+
+Recruiter dashboard, vacancies, and applicants stay behind the company approval gate.
+Recruiters can still open their company profile and verification pages while approval is
+pending. Company verification remains separate from the recruiter account status.
+
 On an existing database, apply pending migrations in order through
-[`006_job_seeker_profile.sql`](database/migrations/006_job_seeker_profile.sql) before
-starting the backend. In Workbench, select your local SkillBridge schema and
-execute each missing migration once. Fresh Docker volumes already have these
-changes in [`database/schema.sql`](database/schema.sql).
+[`007_recruiter_company_verification.sql`](database/migrations/007_recruiter_company_verification.sql)
+before starting the backend. In Workbench, select your local SkillBridge schema and
+execute each missing migration once. The migration only adds columns and preserves
+existing rows. Fresh Docker volumes already have these changes in
+[`database/schema.sql`](database/schema.sql).
 
 ## Set up Google sign-in
 
@@ -560,10 +575,10 @@ At the current stage:
 
 - The `skillbridge_ai` database is created when the MySQL container initializes its data volume.
 - The backend has database connectivity configured.
-- The schema includes the `USER` table used by the authentication endpoints.
-- The Compose fallback is `ddl-auto=validate`. The example `.env` sets `update` for local development.
+- The schema includes the recruiter profile and company verification tables used by HR endpoints.
+- Keep `SPRING_JPA_DDL_AUTO=validate`; use the ordered SQL migration files for schema changes.
 
-As the application grows, database schema changes and migrations will need to be managed carefully to preserve data and support collaboration.
+Apply new schema changes through additive, ordered migration files to preserve existing data and support collaboration.
 
 The named Docker volume `mysql_data` stores the database data across ordinary container stops and removals.
 
