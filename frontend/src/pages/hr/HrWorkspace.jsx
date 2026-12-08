@@ -115,7 +115,7 @@ function VacancyPicker({
   )
 }
 
-export default function HrWorkspace() {
+export default function HrWorkspace({ isVerified, onVerificationChange }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [recruiterProfile, setRecruiterProfile] = useState(null)
@@ -161,8 +161,8 @@ export default function HrWorkspace() {
     return matchesTab && matchesSearch
   }), [tab, search])
 
-  function go(route) {
-    navigate(`/hr/${route}`)
+  function go(route, options) {
+    navigate(`/hr/${route}`, options)
   }
 
   function flash(message) {
@@ -172,6 +172,7 @@ export default function HrWorkspace() {
 
   function isActive(route) {
     return route === page
+      || (route === 'company' && page === 'company/edit')
       || (route === 'applicants/all' && page.startsWith('applicants'))
       || (route === 'applicants' && (page.startsWith('applicants') || page === 'shortlisted'))
       || (route === 'vacancy/new' && page.startsWith('vacancy'))
@@ -197,11 +198,13 @@ export default function HrWorkspace() {
 
       <div className="hr-nav-label">HR / RECRUITER</div>
 
-      <nav className={page.startsWith('verification') ? 'hr-verification-nav' : ''}>
+      <nav>
         {sidebarItems.map(([route, label, icon]) => (
           <button
             key={route}
+            type="button"
             className={`hr-nav-item ${isActive(route) ? 'active' : ''}`}
+            disabled={!isVerified && route !== 'company' && route !== 'verification/1'}
             onClick={() => go(route)}
           >
             <span className={`hr-nav-icon ${icon}`} aria-hidden="true">
@@ -273,8 +276,13 @@ export default function HrWorkspace() {
   } else if (page === 'applicants/shortlist') content = <ApplicantDecisionPage {...ctx} />
   else if (page === 'applicants/reject') content = <ApplicantDecisionPage {...ctx} reject />
   else if (page === 'shortlisted') content = <ShortlistedPage {...ctx} />
-  else if (page === 'company') content = <CompanyProfilePage {...ctx} />
-  else if (page.startsWith('verification')) content = <VerificationPage {...ctx} />
+  else if (page === 'company' || page === 'company/edit') {
+    content = <CompanyProfilePage key={page} go={go} editing={page === 'company/edit'} onSaved={setRecruiterProfile} />
+  }
+  else if (page.startsWith('verification')) {
+    content = <VerificationPage {...ctx} onVerificationChange={onVerificationChange}
+      editingAfterReview={location.state?.editingVerification === true} />
+  }
   else if (page === 'evidence') content = <ApplicantEvidencePage {...ctx} />
   else content = <DashboardPage {...ctx} />
 

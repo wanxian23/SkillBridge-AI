@@ -1,89 +1,92 @@
+import { useState } from 'react'
 import PageHeading from '../../components/admin/PageHeading'
-import Card from '../../components/admin/Card'
 import Button from '../../components/admin/Button'
-import HistoryEntries from '../../components/admin/HistoryEntries'
-import { useAdminData } from '../../hooks/useAdminData'
-import { plural } from '../../utils/plural'
+import LoadNotice from '../../components/admin/LoadNotice'
+import ManagementTable from '../../components/admin/ManagementTable'
+import SearchFilterBar from '../../components/admin/SearchFilterBar'
+import SectionHeading from '../../components/admin/SectionHeading'
+import useApiLoad from '../../hooks/useApiLoad'
+import { listCompanyVerifications } from '../../services/adminApi'
+import { companyVerificationDate, companyVerificationLabel } from '../../data/companyVerification'
 
-const CONTEXT = 'ADMINISTRATOR · Employer verification'
+const columns = [
+  { label: 'Company', width: 'minmax(0, 2fr)' },
+  { label: 'Company representative', width: 'minmax(0, 1.4fr)' },
+  { label: 'Last activity', width: 'minmax(0, 1.2fr)' },
+  { label: 'Status', width: 'var(--adm-verification-status-width)' },
+  { label: 'Action', width: '156px' },
+]
+
+const filters = [
+  { value: 'all', label: 'All submissions' },
+  { value: 'pending', label: 'Pending review' },
+  { value: 'reviewed', label: 'Reviewed submissions' },
+]
+
+function verificationRow(company) {
+  const pending = company.status === 'PENDING'
+  const reviewedAt = !pending && company.reviewedAt
+  return {
+    key: company.id,
+    cells: [
+      <div className="adm-verification-company">
+        <strong>{company.companyName}</strong>
+        <span>{company.id}</span>
+      </div>,
+      company.recruiter,
+      <div className="adm-verification-company">
+        {companyVerificationDate(reviewedAt || company.submittedAt)}
+        <span>{reviewedAt ? 'Reviewed' : 'Submitted'}</span>
+      </div>,
+      <span className="adm-verification-status" data-status={company.status}>
+        {companyVerificationLabel(company.status)}
+      </span>,
+      <div className="adm-table-actions">
+        <Button
+          to={`/admin/companies/${company.id}${pending ? '' : '/decision'}`}
+          variant={pending ? 'primary' : 'tint'}
+          icon={pending ? 'search' : 'arrow'}
+          iconPosition={pending ? 'start' : 'end'}
+        >
+          {pending ? 'Review' : 'View decision'}
+        </Button>
+      </div>,
+    ],
+  }
+}
 
 export default function CompanyVerificationPage() {
-  const { companies } = useAdminData()
-  const pending = companies.filter((company) => company.status === 'Awaiting review')
-  const history = companies.flatMap((company) => company.history)
-
-  if (pending.length === 0) {
-    return (
-      <>
-        <PageHeading
-          title="Company verification"
-          subtitle="No submissions are currently awaiting review."
-          context={CONTEXT}
-          showUser={false}
-        />
-        <Card title="✓  Review queue is clear" tone="tint" titleTone="accent" compact>
-          <p className="adm-ink">New submissions and resubmissions will appear here.</p>
-        </Card>
-        <Card title="Review history" compact>
-          <p>
-            Decisions are retained with the reviewer, time and reason. Company verification remains
-            separate from user account status.
-          </p>
-          {history.length > 0 && <HistoryEntries entries={history} />}
-        </Card>
-        <div>
-          <Button to="/admin/dashboard" style={{ width: 290 }}>
-            Return to admin overview
-          </Button>
-        </div>
-      </>
-    )
-  }
+  const [reload, setReload] = useState(0)
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('all')
+  const result = useApiLoad(listCompanyVerifications, undefined, reload)
+  const search = query.trim().toLowerCase()
+  const rows = (result.data ?? []).filter(company => {
+    const pending = company.status === 'PENDING'
+    const matchesFilter = filter === 'all' || (filter === 'pending' ? pending : !pending)
+    const matchesSearch = [company.companyName, company.recruiter, company.id, company.registration]
+      .some(value => value?.toLowerCase().includes(search))
+    return matchesFilter && matchesSearch
+  }).map(verificationRow)
 
   return (
     <>
-      <PageHeading
-        title="Company verification"
+      <PageHeading title="Company verification"
         subtitle="Review employer identity and authority before enabling recruitment."
-        context={CONTEXT}
-        showUser={false}
-      />
-      <Card
-        title={`${plural(pending.length, 'company', 'companies')} awaiting review`}
-        tone="tint"
-        titleTone="accent"
-        compact
-      >
-        <p className="adm-ink">
-          New employers cannot publish vacancies or access applicant information until approved.
-        </p>
-      </Card>
-
-      <Card title="Pending review" compact>
-        {pending.map((company) => (
-          <div key={company.id} className="adm-stack">
-            <p>
-              <strong className="adm-ink">{company.name}</strong>
-              <br />
-              Recruiter: {company.recruiter} · Submitted: {company.submitted} · Status:{' '}
-              {company.status}
-            </p>
-            <div>
-              <Button to={`/admin/companies/${company.id}`} variant="tint" style={{ width: 240 }}>
-                Review submission
-              </Button>
-            </div>
-          </div>
-        ))}
-      </Card>
-
-      <Card title="Review consistently" compact>
-        <p>
-          Compare company registration details with the appropriate official record. Confirm the
-          representative’s authority. Record your decision and a reason when requesting changes or
-          rejecting.
-        </p>
-      </Card>
+        context="ADMINISTRATOR · Employer verification" showUser={false} />
+      {result.status !== 'ready' ? (
+        <LoadNotice status={result.status} what="the verification queue" onRetry={() => setReload(value => value + 1)} />
+      ) : (
+        <section className="adm-verification-queue">
+          <SectionHeading title="Verification submissions"
+            subtitle={`${rows.length} of ${result.data.length} submissions shown`} />
+          <SearchFilterBar query={query} onQueryChange={setQuery}
+            searchPlaceholder="Company, representative, or reference"
+            filter={filter} onFilterChange={setFilter} filterOptions={filters} />
+          <ManagementTable columns={columns} rows={rows} divided
+            emptyMessage={result.data.length ? 'No submissions match your search or filter.' : 'No submissions yet.'} />
+        </section>
+      )}
     </>
   )
 }

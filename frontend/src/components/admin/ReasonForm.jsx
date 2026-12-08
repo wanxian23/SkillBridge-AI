@@ -28,6 +28,7 @@ export default function ReasonForm({
     <form className="adm-form" onSubmit={handleSubmit} noValidate>
       <Field
         as="textarea"
+        maxLength={5000}
         label={label}
         required
         placeholder={placeholder}

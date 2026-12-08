@@ -53,3 +53,12 @@ export const getUser = (id, signal) => read(`/admin/users/${encodeURIComponent(i
 // status: 'SUSPENDED' or 'ACTIVE' (restore)
 export const updateUserStatus = (id, status) =>
   write('put', `/admin/users/${encodeURIComponent(id)}/status`, { status })
+
+const companyVerifications = '/admin/company-verifications'
+export const listCompanyVerifications = (_arg, signal) => read(companyVerifications, signal)
+export const getCompanyVerificationReview = (id, signal) =>
+  read(`${companyVerifications}/${encodeURIComponent(id)}`, signal)
+export const saveCompanyVerificationDecision = (id, body) =>
+  write('put', `${companyVerifications}/${encodeURIComponent(id)}/decision`, body)
+export const companyEvidenceUrl = (id, kind) =>
+  api.getUri({ url: `${companyVerifications}/${encodeURIComponent(id)}/evidence/${kind}` })

@@ -791,6 +791,70 @@ textarea.adm-input {
   border-top: 1px solid var(--adm-line);
 }
 
+.adm-verification-queue {
+  --adm-verification-status-width: 120px;
+  display: grid;
+  gap: 20px;
+}
+
+.admin-shell .adm-verification-queue .adm-section-heading h2 {
+  margin-bottom: 4px;
+}
+
+.adm-verification-queue .adm-table-row {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.adm-verification-queue .adm-table-head > :nth-last-child(2) {
+  text-align: center;
+}
+
+.adm-verification-company {
+  display: grid;
+  gap: 4px;
+}
+
+.adm-verification-company strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.adm-verification-company span {
+  color: var(--adm-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.adm-verification-status {
+  display: inline-flex;
+  justify-content: center;
+  width: var(--adm-verification-status-width);
+  padding: 4px 3px;
+  border-radius: 6px;
+  background: #e8efff;
+  color: #234db0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.adm-verification-status[data-status='CHANGES_REQUESTED'] {
+  background: #fff3d6;
+  color: #865400;
+}
+
+.adm-verification-status[data-status='REJECTED'] {
+  background: var(--adm-rose);
+  color: var(--adm-danger);
+}
+
+.adm-verification-status[data-status='APPROVED'] {
+  background: var(--adm-mint);
+  color: #17624f;
+}
+
 .adm-table-head,
 .adm-table-row {
   display: grid;
@@ -865,22 +929,100 @@ textarea.adm-input {
   font-size: 16px;
 }
 
-.adm-evidence-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.adm-company-outcome-status {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--adm-tint);
+  color: var(--adm-accent);
+}
+
+.adm-company-outcome-status[data-status='APPROVED'] {
+  background: var(--adm-mint);
+  color: #17624f;
+}
+
+.adm-company-outcome-status[data-status='REJECTED'] {
+  background: var(--adm-rose);
+  color: var(--adm-danger);
+}
+
+.adm-company-outcome-status p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.adm-company-outcome-reason dt {
+  margin-bottom: 6px;
+}
+
+.adm-company-outcome-reason dd,
+.adm-company-history-reason {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.adm-company-decision-history {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.adm-evidence-list li {
-  padding: 4px 10px;
-  border-radius: 6px;
+.adm-company-decision-history li {
+  display: grid;
+  gap: 6px;
+}
+
+.adm-company-decision-history li + li {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--adm-line);
+}
+
+.adm-company-decision-history li > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.adm-company-decision-history time,
+.adm-company-decision-history p {
+  color: var(--adm-muted);
+  font-size: 14px;
+}
+
+.adm-evidence-file {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.adm-evidence-file-type {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 4px;
   background: var(--adm-tint);
   color: var(--adm-accent);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.adm-evidence-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--adm-line);
+}
+
+.adm-evidence-footer p {
+  flex: 1 1 300px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 /* ---------- Narrow screens ---------- */

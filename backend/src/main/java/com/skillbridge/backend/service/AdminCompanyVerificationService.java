@@ -1,0 +1,67 @@
+package com.skillbridge.backend.service;
+
+import com.skillbridge.backend.dto.AdminCompanyVerification.DecisionRequest;
+import com.skillbridge.backend.dto.AdminCompanyVerification.Review;
+import com.skillbridge.backend.dto.AdminCompanyVerification.Submission;
+import com.skillbridge.backend.repository.AdminCompanyVerificationRepository;
+import com.skillbridge.backend.repository.AdminCompanyVerificationRepository.Evidence;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Set;
+
+@Service
+public class AdminCompanyVerificationService {
+    private static final Set<String> DECISIONS = Set.of("APPROVED", "REJECTED", "CHANGES_REQUESTED");
+    private final AdminCompanyVerificationRepository submissions;
+
+    public AdminCompanyVerificationService(AdminCompanyVerificationRepository submissions) {
+        this.submissions = submissions;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Submission> list() {
+        return submissions.list();
+    }
+
+    @Transactional(readOnly = true)
+    public Review review(String id) {
+        return new Review(find(id), submissions.history(id));
+    }
+
+    @Transactional(readOnly = true)
+    public Evidence evidence(String id, String kind) {
+        boolean registration = switch (kind) {
+            case "registration" -> true;
+            case "authority" -> false;
+            default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Evidence file not found.");
+        };
+        return submissions.evidence(id, registration)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evidence file not found."));
+    }
+
+    @Transactional
+    public Review decide(String id, String reviewer, DecisionRequest input) {
+        if (input.status() == null || !DECISIONS.contains(input.status()) || input.submittedAt() == null) {
+            throw new IllegalArgumentException("Choose a valid decision and include the submission timestamp.");
+        }
+        String reason = input.reason() == null ? "" : input.reason().strip();
+        if (reason.length() > 5000 || (reason.isEmpty() && !"APPROVED".equals(input.status()))) {
+            throw new IllegalArgumentException("Enter a reason of up to 5,000 characters for this decision.");
+        }
+        find(id);
+        if (!submissions.decide(id, reviewer, input.status(), reason.isEmpty() ? null : reason, input.submittedAt())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This submission changed or is missing evidence required for approval. Reload the review before trying again.");
+        }
+        return review(id);
+    }
+
+    private Submission find(String id) {
+        return submissions.find(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Company submission not found."));
+    }
+}

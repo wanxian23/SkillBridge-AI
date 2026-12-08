@@ -54,35 +54,45 @@ public class RecruiterProfileService {
     @Transactional
     public CompanyVerificationResponse submitVerification(
             String userId, CompanyVerificationSubmission submission) {
+        if (!submission.declarationConfirmed()) {
+            throw new IllegalArgumentException("Confirm the declaration before submitting your verification.");
+        }
         RecruiterProfile profile = updateProfile(userId, submission.profile());
         if (profile.registeredCompanyName().isBlank()
                 || profile.companyRegistrationNumber().isBlank()) {
             throw new IllegalArgumentException(
                     "Registered company name and registration number are required for verification.");
         }
-        if (submission.registrationEvidenceData().length() > 7_000_000
-                || submission.authorityEvidenceData().length() > 7_000_000) {
-            throw new IllegalArgumentException("Each verification document must not exceed 5 MB.");
-        }
-        if (decodeSize(submission.registrationEvidenceData()) > 5 * 1024 * 1024
-                || decodeSize(submission.authorityEvidenceData()) > 5 * 1024 * 1024) {
-            throw new IllegalArgumentException("Each verification document must not exceed 5 MB.");
+        CompanyVerificationResponse existing = profiles.getVerification(userId);
+        String status = existing.status();
+        if ("PENDING".equals(status) || "APPROVED".equals(status)) {
+            throw new IllegalArgumentException("Your company verification is already awaiting review or has been approved.");
         }
 
-        String status = profiles.getVerification(userId).status();
-        if ("PENDING".equals(status)) {
-            throw new IllegalArgumentException("Your company verification is already awaiting review.");
-        }
-
-        profiles.saveVerification(userId, submission);
+        byte[] registrationEvidence = evidenceBytes(submission.registrationEvidenceName(),
+                submission.registrationEvidenceType(), submission.registrationEvidenceData(),
+                existing.registrationEvidenceAttached(), "company registration evidence");
+        byte[] authorityEvidence = evidenceBytes(submission.authorityEvidenceName(),
+                submission.authorityEvidenceType(), submission.authorityEvidenceData(),
+                existing.authorityEvidenceAttached(), "representative authorisation letter");
+        profiles.saveVerification(userId, profile, submission, registrationEvidence, authorityEvidence);
         return profiles.getVerification(userId);
     }
 
-    private static int decodeSize(String encoded) {
+    private static byte[] evidenceBytes(String name, String type, String encoded, boolean saved, String label) {
+        if (saved && name == null && type == null && encoded == null) return null;
+        if (name == null || name.isBlank() || type == null || encoded == null || encoded.isBlank()) {
+            throw new IllegalArgumentException("Upload your " + label + ".");
+        }
+        byte[] bytes;
         try {
-            return java.util.Base64.getDecoder().decode(encoded).length;
+            bytes = java.util.Base64.getDecoder().decode(encoded);
         } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException("Verification evidence must be valid Base64 data.");
         }
+        if (bytes.length == 0 || bytes.length > 5 * 1024 * 1024) {
+            throw new IllegalArgumentException("Each verification document must be non-empty and must not exceed 5 MB.");
+        }
+        return bytes;
     }
 }
