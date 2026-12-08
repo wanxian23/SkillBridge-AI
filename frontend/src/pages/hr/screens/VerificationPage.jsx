@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AuthMessage from '../../../components/auth/AuthMessage'
 import {
   fileToBase64,
   getCompanyVerification,
@@ -52,17 +53,32 @@ function readableDate(value) {
 }
 
 function FileCard({ title, detail, file, savedName, onChange }) {
-  const visibleName = file?.name || savedName || 'Maximum 5 MB · No file selected'
+  const visibleName = file?.name || savedName
+  const fileStatus = file ? 'Selected for submission' : 'Saved for resubmission'
+  const actionLabel = visibleName ? 'Replace file' : 'Choose file'
 
   return (
     <section className="hr-card hr-verification-doc">
       <strong>{title}</strong>
       <p>{detail}</p>
-      <span>{visibleName}</span>
+      <div className="hr-evidence-file-status" role="status">
+        {visibleName ? (
+          <>
+            <span className="hr-evidence-file-label">{fileStatus}</span>
+            <strong className="hr-evidence-file-name">{visibleName}</strong>
+            {file && savedName && file.name !== savedName && (
+              <span className="hr-evidence-file-previous">Replaces {savedName} when submitted</span>
+            )}
+          </>
+        ) : (
+          <span>No file selected · Maximum 5 MB</span>
+        )}
+      </div>
       <label className="hr-doc-button">
-        {file || savedName ? 'Change file' : 'Choose file'}
+        {actionLabel}
         <input
           type="file"
+          aria-label={`${actionLabel} for ${title}`}
           accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
           onChange={onChange}
         />
@@ -80,7 +96,20 @@ function PageHeading({ title, subtitle }) {
   )
 }
 
-export function VerificationPage({ page, go }) {
+function SubmissionFields({ fields }) {
+  return (
+    <dl className="hr-submission-fields">
+      {fields.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value || <span>Not provided</span>}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function VerificationPage({ page, go, onVerificationChange, editingAfterReview }) {
   const requestedStep = Math.max(1, Math.min(8, Number(page.split('/')[1]) || 1))
   const [profile, setProfile] = useState(emptyProfile)
   const [verification, setVerification] = useState(null)
@@ -88,8 +117,17 @@ export function VerificationPage({ page, go }) {
   const [authorityFile, setAuthorityFile] = useState(null)
   const [declarationConfirmed, setDeclarationConfirmed] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [refresh, setRefresh] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [submissionDialog, setSubmissionDialog] = useState(null)
+  const savedRegistrationName = verification?.registrationEvidenceAttached ? verification.registrationEvidenceName : null
+  const savedAuthorityName = verification?.authorityEvidenceAttached ? verification.authorityEvidenceName : null
+  const missingSubmissionItems = [
+    !registrationFile && !savedRegistrationName && 'Upload your company registration evidence.',
+    !authorityFile && !savedAuthorityName && 'Upload your company authorisation letter.',
+    !declarationConfirmed && 'Tick the declaration checkbox.',
+  ].filter(Boolean)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -102,6 +140,8 @@ export function VerificationPage({ page, go }) {
         if (controller.signal.aborted) return
         setProfile({ ...emptyProfile, ...savedProfile })
         setVerification(savedVerification)
+        setDeclarationConfirmed(savedVerification.declarationConfirmed === true)
+        onVerificationChange(savedVerification)
         setLoading(false)
       },
       () => {
@@ -113,10 +153,12 @@ export function VerificationPage({ page, go }) {
     )
 
     return () => controller.abort()
-  }, [])
+  }, [refresh, onVerificationChange])
 
-  function setStep(step) {
-    go(`verification/${step}`)
+  function setStep(step, edit = editingAfterReview) {
+    go(`verification/${step}`, {
+      state: edit && (step === 1 || step === 2) ? { editingVerification: true } : null,
+    })
   }
 
   function updateProfile(event) {
@@ -145,27 +187,28 @@ export function VerificationPage({ page, go }) {
     setFile(file)
   }
 
-  async function submit() {
+  function confirmSubmission() {
     setError('')
     if (!profile.registeredCompanyName.trim() || !profile.companyRegistrationNumber.trim()) {
       setError('Enter your registered company name and SSM registration number first.')
       setStep(1)
       return
     }
-    if (!registrationFile || !authorityFile) {
-      setError('Attach both company registration evidence and authority letter.')
-      return
-    }
-    if (!declarationConfirmed) {
-      setError('Confirm the declaration before submitting your verification.')
+    if (missingSubmissionItems.length) {
+      setSubmissionDialog('incomplete')
       return
     }
 
+    setSubmissionDialog('confirm')
+  }
+
+  async function submit() {
+    if (submitting) return
     setSubmitting(true)
     try {
       const [registrationData, authorityData] = await Promise.all([
-        fileToBase64(registrationFile),
-        fileToBase64(authorityFile),
+        registrationFile && fileToBase64(registrationFile),
+        authorityFile && fileToBase64(authorityFile),
       ])
       const saved = await submitCompanyVerification({
         profile: {
@@ -173,21 +216,34 @@ export function VerificationPage({ page, go }) {
           companyDisplayName: profile.companyDisplayName || profile.registeredCompanyName,
           phone: profile.phone.replace(/\D/g, ''),
         },
-        registrationEvidenceName: registrationFile.name,
-        registrationEvidenceType: evidenceType(registrationFile),
-        registrationEvidenceData: registrationData,
-        authorityEvidenceName: authorityFile.name,
-        authorityEvidenceType: evidenceType(authorityFile),
-        authorityEvidenceData: authorityData,
+        ...(registrationFile && {
+          registrationEvidenceName: registrationFile.name,
+          registrationEvidenceType: evidenceType(registrationFile),
+          registrationEvidenceData: registrationData,
+        }),
+        ...(authorityFile && {
+          authorityEvidenceName: authorityFile.name,
+          authorityEvidenceType: evidenceType(authorityFile),
+          authorityEvidenceData: authorityData,
+        }),
         declarationConfirmed,
       })
       setVerification(saved)
-      setStep(3)
+      setRegistrationFile(null)
+      setAuthorityFile(null)
+      onVerificationChange(saved)
+      setSubmissionDialog('success')
     } catch (requestError) {
+      setSubmissionDialog(null)
       setError(requestError.response?.data?.message || requestError.message || 'Could not submit verification.')
     } finally {
       setSubmitting(false)
     }
+  }
+
+  function viewSubmission() {
+    setSubmissionDialog(null)
+    setStep(3)
   }
 
   async function continueToDocuments() {
@@ -213,14 +269,17 @@ export function VerificationPage({ page, go }) {
   if (loading) return <p role="status">Loading verification status…</p>
 
   const status = verification?.status || 'NOT_SUBMITTED'
-  const canEdit = requestedStep === 1 || requestedStep === 2 || requestedStep === 7 || requestedStep === 8
+  const submittedProfile = verification?.submittedProfile ?? profile
+  const canEdit = editingAfterReview && [1, 2].includes(requestedStep)
   const step = status === 'PENDING'
     ? 3
     : status === 'APPROVED'
       ? 6
       : status === 'REJECTED' && !canEdit
         ? 5
-        : requestedStep
+        : status === 'CHANGES_REQUESTED' && !canEdit
+          ? 4
+          : requestedStep
 
   const summary = (
     <div className="hr-verification-summary">
@@ -280,14 +339,14 @@ export function VerificationPage({ page, go }) {
               title="Company registration evidence"
               detail="SSM company / business profile · PDF, JPG or PNG"
               file={registrationFile}
-              savedName={verification?.registrationEvidenceName}
+              savedName={savedRegistrationName}
               onChange={event => selectFile(setRegistrationFile, event)}
             />
             <FileCard
               title="Authority to represent this company"
               detail="Company authorisation letter · PDF, JPG or PNG"
               file={authorityFile}
-              savedName={verification?.authorityEvidenceName}
+              savedName={savedAuthorityName}
               onChange={event => selectFile(setAuthorityFile, event)}
             />
           </div>
@@ -302,7 +361,7 @@ export function VerificationPage({ page, go }) {
           </label>
           {submitTerms}
           <div className="hr-verify-actions">
-            <Button onClick={submit} disabled={submitting}>
+            <Button onClick={confirmSubmission} disabled={submitting}>
               {submitting ? 'Submitting…' : 'Submit for review'}
             </Button>
             <Button kind="secondary" onClick={() => setStep(1)}>Back to details</Button>
@@ -310,52 +369,107 @@ export function VerificationPage({ page, go }) {
         </>
       )}
 
+      {submissionDialog === 'incomplete' && (
+        <AuthMessage
+          tone="error"
+          label="Action required"
+          title="Complete your verification submission"
+          message={missingSubmissionItems.join(' ')}
+          action={{ label: 'Back to documents', run: () => setSubmissionDialog(null) }}
+          onDismiss={() => setSubmissionDialog(null)}
+        />
+      )}
+      {submissionDialog === 'confirm' && (
+        <AuthMessage
+          label="Confirm submission"
+          title="Submit company verification?"
+          message={`Your company details and both documents for “${profile.registeredCompanyName.trim()}” will be sent for administrator review.`}
+          action={{ label: submitting ? 'Submitting…' : 'Submit for review', run: submit, disabled: submitting, keepOpen: true }}
+          secondary={submitting ? undefined : { label: 'Cancel', run: () => setSubmissionDialog(null) }}
+          onDismiss={submitting ? undefined : () => setSubmissionDialog(null)}
+        />
+      )}
+      {submissionDialog === 'success' && (
+        <AuthMessage
+          label="Success"
+          title="Verification submitted"
+          message="Your company verification is awaiting administrator review."
+          detail={verification?.reference ? `Submission reference: ${verification.reference}` : undefined}
+          action={{ label: 'View submission status', run: viewSubmission }}
+          onDismiss={viewSubmission}
+        />
+      )}
+
       {step === 3 && (
         <>
           <PageHeading title="Verification submitted" subtitle="Your company details are awaiting administrator review." />
-          <div className="hr-verification-alert status">
-            <strong>◷ Awaiting review</strong>
-            <p>Submitted {readableDate(verification?.submittedAt)} · Reference {verification?.reference || '—'}<br />Vacancy publishing and applicant access are locked until approval.</p>
+          <div className="hr-verification-alert status hr-submission-status">
+            <strong>Awaiting review</strong>
+            <SubmissionFields fields={[
+              ['Submission reference', verification?.reference],
+              ['Submitted on', verification?.submittedAt && readableDate(verification.submittedAt)],
+            ]} />
           </div>
           <section className="hr-card hr-verification-info">
-            <strong>Submission summary</strong>
-            <p>{profile.registeredCompanyName} · Registration {profile.companyRegistrationNumber}<br />{profile.name} · {profile.jobPosition} · {profile.email}<br />Company registration evidence and authority letter attached.</p>
+            <h2 className="hr-submission-heading">Company details</h2>
+            <SubmissionFields fields={[
+              ['Registered company name', submittedProfile.registeredCompanyName],
+              ['SSM registration number', submittedProfile.companyRegistrationNumber],
+              ['Company address', submittedProfile.companyAddress],
+              ['Company website', submittedProfile.companyWebsite],
+            ]} />
           </section>
           <section className="hr-card hr-verification-info">
-            <strong>What happens next?</strong>
-            <p>An administrator will check your company and authority to recruit. You will see the decision here. If more information is needed, we will explain what to update.</p>
+            <h2 className="hr-submission-heading">Recruiter details</h2>
+            <SubmissionFields fields={[
+              ['Recruiter name', submittedProfile.name],
+              ['Job position', submittedProfile.jobPosition],
+              ['Contact email', submittedProfile.email],
+              ['Contact phone', submittedProfile.phone],
+            ]} />
+          </section>
+          <section className="hr-card hr-verification-info">
+            <h2 className="hr-submission-heading">Submitted documents</h2>
+            <SubmissionFields fields={[
+              ['Company registration evidence', verification?.registrationEvidenceName
+                || (verification?.registrationEvidenceAttached ? 'File attached' : null)],
+              ['Representative authority', verification?.authorityEvidenceName
+                || (verification?.authorityEvidenceAttached ? 'File attached' : null)],
+            ]} />
+          </section>
+          <section className="hr-card hr-verification-info">
+            <h2 className="hr-submission-heading">What happens next?</h2>
+            <p>Check back here for the administrator’s decision. Vacancy publishing and applicant access become available after approval.</p>
           </section>
           <p className="hr-review-wait">No action is needed while we review your submission.</p>
+          <Button type="button" kind="secondary" onClick={() => {
+            setError('')
+            setLoading(true)
+            setRefresh(value => value + 1)
+          }}>Refresh verification status</Button>
         </>
       )}
 
-      {step === 4 && (
+      {(step === 4 || step === 5) && (
         <>
-          <PageHeading title="Update your verification" subtitle="The administrator needs more information before making a decision." />
-          <div className="hr-verification-alert status">
-            <strong>! Changes requested</strong>
-            <p>{verification?.decisionReason || 'Review the administrator’s note and upload corrected company evidence.'}</p>
+          <PageHeading title={step === 5 ? 'Company verification rejected' : 'Changes requested'}
+            subtitle="Review the administrator’s decision before resubmitting." />
+          <div className={`hr-verification-alert ${step === 5 ? 'rejected' : 'changes-requested'}`}>
+            <strong>{step === 5 ? 'Rejected' : 'Changes requested'}</strong>
+            <p>{[submittedProfile.registeredCompanyName,
+              verification?.reviewedAt && `Reviewed ${readableDate(verification.reviewedAt)}`].filter(Boolean).join(' · ')}</p>
+            <dl className="hr-verification-decision-note">
+              <dt>Administrator’s note</dt>
+              <dd>{verification?.decisionReason || 'No reason was provided.'}</dd>
+            </dl>
           </div>
           <section className="hr-card hr-verification-info">
-            <strong>Submission {verification?.reference || ''}</strong>
-            <p>{profile.registeredCompanyName} · Reviewed {readableDate(verification?.reviewedAt)}<br />Your company details have been retained. Publishing and applicant access remain locked.</p>
+            <strong>{step === 5 ? 'Prepare a new submission' : 'Update your submission'}</strong>
+            <p>Correct your company details or evidence and submit them for review. Recruitment access becomes available after approval.</p>
           </section>
-          <Button onClick={() => setStep(2)}>Update and resubmit</Button>
-        </>
-      )}
-
-      {step === 5 && (
-        <>
-          <PageHeading title="Verification not approved" subtitle="Review the reason below before requesting another review." />
-          <div className="hr-verification-alert status">
-            <strong>× Rejected</strong>
-            <p>{verification?.decisionReason || 'The administrator has not provided a reason yet.'}</p>
+          <div className="hr-verify-actions">
+            <Button type="button" onClick={() => setStep(1, true)}>{step === 5 ? 'Correct company details' : 'Update submission'}</Button>
           </div>
-          <section className="hr-card hr-verification-info">
-            <strong>Your account remains available</strong>
-            <p>You can correct company details and submit supporting evidence. You cannot publish vacancies or access applicants until approval.</p>
-          </section>
-          <Button onClick={() => setStep(1)}>Correct company details</Button>
         </>
       )}
 
@@ -363,8 +477,9 @@ export function VerificationPage({ page, go }) {
         <>
           <PageHeading title="Company details verified" subtitle="Your recruiter workspace is ready." />
           <div className="hr-verification-alert approved">
-            <strong>✓ Approved</strong>
-            <p>{profile.registeredCompanyName} · Reviewed {readableDate(verification?.reviewedAt)}<br />Company details and representative authority checked. This does not endorse individual job advertisements.</p>
+            <strong>Approved</strong>
+            <p>{profile.registeredCompanyName} · Reviewed {readableDate(verification?.reviewedAt)}</p>
+            <p>Company details and representative authority checked. This does not endorse individual job advertisements.</p>
           </div>
           <section className="hr-card hr-verification-info">
             <strong>Start recruiting</strong>

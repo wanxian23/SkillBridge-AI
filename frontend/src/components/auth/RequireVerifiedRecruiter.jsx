@@ -4,6 +4,7 @@ import { getCompanyVerification } from '../../services/recruiter'
 
 function verificationStep(status) {
   if (status === 'PENDING') return '3'
+  if (status === 'CHANGES_REQUESTED') return '4'
   if (status === 'REJECTED') return '5'
   if (status === 'APPROVED') return '6'
   return '1'
@@ -15,7 +16,8 @@ export default function RequireVerifiedRecruiter({ children }) {
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
   const canOpenBeforeApproval =
-    location.pathname === '/hr/company' || location.pathname.startsWith('/hr/verification')
+    ['/hr/company', '/hr/company/edit'].includes(location.pathname)
+    || location.pathname.startsWith('/hr/verification')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -48,9 +50,11 @@ export default function RequireVerifiedRecruiter({ children }) {
 
   if (!verification) return <p role="status">Checking company verification…</p>
 
-  if (!canOpenBeforeApproval && verification.status !== 'APPROVED') {
+  const isVerified = verification.status === 'APPROVED'
+
+  if (!canOpenBeforeApproval && !isVerified) {
     return <Navigate to={`/hr/verification/${verificationStep(verification.status)}`} replace />
   }
 
-  return children
+  return children(isVerified, setVerification)
 }

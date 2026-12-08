@@ -1,6 +1,10 @@
 import { useId, useState } from 'react'
+import '../../styles/skillPicker.css'
 
-export default function ResourceSkillPicker({ options, selectedIds, error, onChange }) {
+export default function SkillPicker({
+  options, selectedIds, error, onChange, required = false,
+  emptyMessage = 'No skills are available.',
+}) {
   const id = useId()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -46,8 +50,8 @@ export default function ResourceSkillPicker({ options, selectedIds, error, onCha
   }
 
   return (
-    <div className="adm-field">
-      <label htmlFor={id}>Skills *</label>
+    <div className="adm-field skill-picker">
+      <label htmlFor={id}>Skills{required ? ' *' : ''}</label>
       <div className="adm-resource-skill-search">
         <input
           id={id}
@@ -96,7 +100,7 @@ export default function ResourceSkillPicker({ options, selectedIds, error, onCha
       </div>
       {(error || !options.length) && (
         <p id={`${id}-help`} className={error ? 'adm-field-error' : 'adm-note'}>
-          {error || 'Add skills from the Skills page before saving a resource.'}
+          {error || emptyMessage}
         </p>
       )}
       {selectedIds.length > 0 && (

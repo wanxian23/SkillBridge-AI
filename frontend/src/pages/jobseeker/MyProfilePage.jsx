@@ -1,14 +1,63 @@
+import { useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
 import useApiLoad from '../../hooks/useApiLoad'
 import { authError } from '../../services/auth'
-import { getJobSeekerProfile } from '../../services/jobSeekerProfile'
+import { getJobSeekerProfile, jobSeekerPhotoUrl } from '../../services/jobSeekerProfile'
+
+function formatDate(value) {
+  if (!value || value.length === 4) return value
+  const date = new Date(value.length === 7 ? `${value}-01` : value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString('en-MY', {
+    timeZone: 'UTC', year: 'numeric', month: 'short',
+    ...(value.length === 10 && { day: 'numeric' }),
+  })
+}
+
+function formatDateRange({ startDate, endDate, current }) {
+  return [formatDate(startDate), current ? 'Present' : formatDate(endDate)].filter(Boolean).join(' – ')
+}
+
+function profileLink(value, label) {
+  if (!/^https?:\/\//i.test(value || '')) return value
+  return <a href={value} target="_blank" rel="noopener noreferrer">{label}</a>
+}
+
+function formatPostalAddress(value) {
+  if (!value?.endsWith('\nCountry: Malaysia')) return value
+  const sections = value.split(/(?:^|\n)(Unit or house number|Street and building|City or town|Postcode|State|Country): /)
+  if (sections[0]) return value
+  const parts = {}
+  for (let index = 1; index < sections.length; index += 2) {
+    parts[sections[index]] = sections[index + 1].trim()
+  }
+  return [
+    [parts['Unit or house number'], parts['Street and building']].filter(Boolean).join(', '),
+    [parts.Postcode, parts['City or town']].filter(Boolean).join(' '),
+    [parts.State, parts.Country].filter(Boolean).join(', '),
+  ].filter(Boolean).join('\n')
+}
+
+function ProfileDetails({ fields, grid = false }) {
+  return (
+    <dl className={`js-profile-fields${grid ? ' js-profile-fields--grid' : ''}`}>
+      {fields.map(([label, value, fullWidth]) => (
+        <div key={label} className={fullWidth ? 'js-profile-field--full' : undefined}>
+          <dt>{label}</dt>
+          <dd>{value || <span className="js-profile-missing">Not provided</span>}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
 
 // Display saved information here; the separate edit page owns the form state.
 export default function MyProfilePage() {
   const result = useApiLoad(getJobSeekerProfile)
+  const photoDialog = useRef(null)
   const { state } = useLocation()
 
   if (result.status === 'loading') {
@@ -18,13 +67,36 @@ export default function MyProfilePage() {
     return <p className="js-page" role="alert">{authError(result.error)}</p>
   }
   const profile = result.data
+  const additional = profile.additionalProfile ?? {}
+  const photoUrl = jobSeekerPhotoUrl(additional.profilePhotoPath)
+  const preferences = [
+    ['Preferred work location', additional.preferredLocation],
+    ['Preferred work mode', additional.preferredWorkMode],
+    ['Preferred employment type', additional.preferredEmploymentType],
+    ['Notice period', additional.noticePeriodDays != null && additional.noticePeriodDays !== ''
+      ? `${additional.noticePeriodDays} days` : ''],
+  ].filter(([, value]) => value)
+  const links = [
+    ['LinkedIn', profileLink(additional.linkedInUrl, 'Open LinkedIn profile')],
+    ['Portfolio', profileLink(additional.portfolioUrl, 'Open portfolio')],
+    ['Profile photo', !photoUrl && profileLink(additional.profilePhotoPath, 'Open photo')],
+  ].filter(([, value]) => value)
+  const selectedSkills = profile.selectedSkills ?? []
   return (
     <div className="js-page js-profile-overview">
       <div className="js-profile-heading">
-        <PageHeading
-          title="My profile"
-          subtitle="View the career details used to personalise your job matches."
-        />
+        <div className="js-profile-heading-identity">
+          {photoUrl && (
+            <button type="button" className="js-profile-avatar-button" aria-label="View profile photo"
+              aria-haspopup="dialog" title="View profile photo" onClick={() => photoDialog.current.showModal()}>
+              <img className="js-profile-avatar" src={photoUrl} alt="" />
+            </button>
+          )}
+          <PageHeading
+            title="My profile"
+            subtitle="View the career details used to personalise your job matches."
+          />
+        </div>
         <Link
           className="js-button js-button--primary js-profile-edit-link"
           to="/jobseeker/profile/edit"
@@ -32,6 +104,17 @@ export default function MyProfilePage() {
           Edit profile
         </Link>
       </div>
+      {photoUrl && (
+        <dialog className="js-photo-viewer" ref={photoDialog} aria-labelledby="js-photo-viewer-title">
+          <div className="js-photo-viewer-heading">
+            <h2 id="js-photo-viewer-title">Profile photo</h2>
+            <form method="dialog">
+              <button type="submit" className="js-button js-button--tint">Close</button>
+            </form>
+          </div>
+          <img src={photoUrl} alt={`Profile photo of ${profile.name}`} />
+        </dialog>
+      )}
       {state?.profileSaved && (
         <p className="js-feedback" role="status">
           Profile saved.
@@ -40,117 +123,95 @@ export default function MyProfilePage() {
       <div className="js-columns js-profile-columns">
         <div className="js-stack">
           <Card title="Personal information">
-            <div className="js-form-grid">
-              <div className="js-profile-detail">
-                <h4>Full name</h4>
-                <p>{profile.name || 'Not provided'}</p>
-              </div>
-              <div className="js-profile-detail">
-                <h4>Location</h4>
-                <p>{profile.location || 'Not provided'}</p>
-              </div>
-            </div>
+            <ProfileDetails grid fields={[
+              ['Full name', profile.name],
+              ['Current location', profile.location],
+              ['Date of birth', formatDate(additional.dateOfBirth)],
+              ['Nationality', additional.nationality],
+              ['Postal address', formatPostalAddress(additional.mailingAddress), true],
+            ].filter(([, value]) => value)} />
           </Card>
           <Card title="Career direction">
-            <div className="js-profile-detail">
-              <h4>Career interest</h4>
-              <p>{profile.interest || 'Not provided'}</p>
-            </div>
-            <div className="js-profile-detail">
-              <h4>Career summary</h4>
-              <p>{profile.summary || 'Not provided'}</p>
-            </div>
+            <ProfileDetails fields={[['Career interest', profile.interest], ['Career summary', profile.summary]]} />
           </Card>
-          <Card title="Education & experience">
-            {profile.education.map((entry) => (
-              <div className="js-profile-detail" key={entry.id}>
-                <h3>
-                  {[entry.qualification, entry.fieldOfStudy]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </h3>
-                <p>{entry.institution}</p>
-                {(entry.startDate || entry.endDate) && (
-                  <p>
-                    {[entry.startDate, entry.endDate].filter(Boolean).join('–')}
-                  </p>
-                )}
-                {entry.result && <p>Result: {entry.result}</p>}
-              </div>
-            ))}
-            {profile.education.length === 0 && (
-              <p>No education records added.</p>
+          {preferences.length > 0 && (
+            <Card title="Job preferences">
+              <ProfileDetails grid fields={preferences} />
+            </Card>
+          )}
+          <Card title="Education" className="js-profile-records">
+            {(additional.educationLevel || additional.graduationYear) && (
+              <ProfileDetails grid fields={[
+                ['Highest education level', additional.educationLevel],
+                ['Graduation year', additional.graduationYear],
+              ].filter(([, value]) => value)} />
             )}
-            {profile.experience.map((entry) => (
-              <div className="js-profile-detail" key={entry.id}>
+            {profile.education.length === 0 && <p>No education entries yet.</p>}
+            {profile.education.map(entry => (
+              <article className="js-profile-detail" key={entry.id}>
+                <h3>{entry.qualification || entry.institution}</h3>
+                {entry.qualification && <p className="js-profile-detail-subtitle">{entry.institution}</p>}
+                <ProfileDetails fields={[
+                  ['Dates', formatDateRange(entry)],
+                  ['Result', entry.result],
+                  ['Field of study', entry.fieldOfStudy],
+                  ['Qualification level', entry.qualificationLevel],
+                  ['Location', entry.location],
+                ].filter(([, value]) => value)} />
+                {entry.additionalDetails && (
+                  <ProfileDetails fields={[['Additional details', entry.additionalDetails]]} />
+                )}
+              </article>
+            ))}
+          </Card>
+          <Card title="Work experience" className="js-profile-records">
+            {profile.experience.length === 0 && <p>No work experience entries yet.</p>}
+            {profile.experience.map(entry => (
+              <article className="js-profile-detail" key={entry.id}>
                 <h3>{entry.jobTitle}</h3>
-                {(entry.company || entry.employmentType) && (
-                  <p>
-                    {[entry.company, entry.employmentType]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
+                {entry.company && <p className="js-profile-detail-subtitle">{entry.company}</p>}
+                <ProfileDetails fields={[
+                  ['Employment type', entry.employmentType],
+                  ['Location', entry.location],
+                  ['Dates', formatDateRange(entry)],
+                ].filter(([, value]) => value)} />
+                {entry.responsibilities && (
+                  <ProfileDetails fields={ [['Responsibilities', entry.responsibilities]] } />
                 )}
-                {(entry.location || entry.startDate || entry.endDate) && (
-                  <p>
-                    {[
-                      entry.location,
-                      [entry.startDate, entry.endDate]
-                        .filter(Boolean)
-                        .join('–'),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                )}
-                {entry.responsibilities && <p>{entry.responsibilities}</p>}
-              </div>
+              </article>
             ))}
-            {profile.experience.length === 0 && (
-              <p>No work experience records added.</p>
-            )}
-            <p className="js-small">
-              Keep your employment dates and responsibilities accurate.
-            </p>
           </Card>
           <section id="skills" className="js-card">
             <h2>Skills &amp; evidence</h2>
-            <div className="js-profile-detail">
-              <h4>Skills</h4>
-              <p>{profile.skills || 'Not provided'}</p>
-            </div>
-            <div className="js-profile-detail">
-              <h4>Skill evidence</h4>
-              <p>{profile.evidence || 'Not provided'}</p>
-            </div>
+            {selectedSkills.length > 0 && (
+              <ul className="js-profile-skill-list" aria-label="Skills">
+                {selectedSkills.map(skill => <li key={skill.skillId}>{skill.skillName}</li>)}
+              </ul>
+            )}
+            {(profile.skills || profile.evidence) && (
+              <ProfileDetails fields={[
+                ['Previously entered skills', profile.skills],
+                ['Skill evidence', profile.evidence],
+              ].filter(([, value]) => value)} />
+            )}
+            {!selectedSkills.length && !profile.skills && !profile.evidence && <p>No skills or evidence added yet.</p>}
           </section>
+          {links.length > 0 && (
+            <Card title="Profile links">
+              <ProfileDetails fields={links} />
+            </Card>
+          )}
         </div>
         <div className="js-stack">
-          <Card title="Current employment" tint>
-            <div className="js-profile-detail">
-              <h4>Current employment status</h4>
-              <p>{profile.employment || 'Not provided'}</p>
-            </div>
-            <p>
-              You can explore new roles whether you are currently working or
-              not.
-            </p>
+          <Card title="Profile status" className="js-profile-status">
+            <ProfileDetails fields={[
+              ['Current employment', profile.employment],
+              ['Profile visibility', profile.visibility],
+            ]} />
           </Card>
-          <Card title="Profile visibility">
-            <div className="js-profile-detail">
-              <h4>Who can see your profile?</h4>
-              <p>{profile.visibility || 'Not provided'}</p>
-            </div>
-          </Card>
-          <Card title="Make your profile useful">
-            <p>
-              Describe what you have done, add relevant skills and keep your
-              education and work history current.
-            </p>
-            <Button to="/jobseeker/skill-gaps" variant="tint">
-              Review skill gaps
-            </Button>
-          </Card>
+          <Button to="/jobseeker/skill-gaps" variant="tint">
+            Review skill gaps
+          </Button>
         </div>
       </div>
     </div>

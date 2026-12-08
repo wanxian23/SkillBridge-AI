@@ -1,5 +1,6 @@
 import { Link, Navigate } from 'react-router-dom'
 import AuthHeader from '../../components/auth/AuthHeader'
+import Footer from '../../components/common/Footer'
 import useSessionCheck from '../../hooks/useSessionCheck'
 import { dashboardFor } from '../../services/auth'
 import '../../styles/auth.css'
@@ -50,6 +51,7 @@ export default function WelcomePage() {
           ))}
         </section>
       </main>
+      <Footer />
     </div>
   )
 }

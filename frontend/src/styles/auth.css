@@ -3,7 +3,8 @@
 @font-face { font-family: AuthInter; src: url('../assets/jobseeker/inter-semibold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
 @font-face { font-family: AuthInter; src: url('../assets/jobseeker/inter-bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
 
-.auth-shell { min-height: 100svh; background: #f1f7fa; color: #17212f; font: 16px/1.5 AuthInter, Arial, sans-serif; }
+.auth-shell { min-height: 100svh; display: flex; flex-direction: column; background: #f1f7fa; color: #17212f; font: 16px/1.5 AuthInter, Arial, sans-serif; }
+.auth-shell > .footer { margin-top: auto; }
 .auth-shell a { color: #234f63; text-decoration: none; }
 .auth-shell button, .auth-shell input { font: inherit; }
 .auth-shell button, .auth-shell a { -webkit-tap-highlight-color: transparent; }

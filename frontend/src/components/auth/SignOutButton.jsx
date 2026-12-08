@@ -4,7 +4,7 @@ import { authError, authPost, getCurrentUser } from '../../services/auth'
 import GoogleOption from './GoogleOption'
 import AuthMessage from './AuthMessage'
 
-export default function SignOutButton({ className }) {
+export default function SignOutButton({ className, messageClassName }) {
   const navigate = useNavigate()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -67,7 +67,7 @@ export default function SignOutButton({ className }) {
       </button>
       {error && <p role="alert">{error}</p>}
       {signedOut && (
-        <AuthMessage label="Success" title="Signed out successfully"
+        <AuthMessage className={messageClassName} label="Success" title="Signed out successfully"
           message="You’ve signed out of SkillBridge AI."
           detail="Sign in again whenever you’re ready to return to your workspace."
           action={{ label: 'Back to welcome', run: () => navigate('/', { replace: true }) }}

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import '../../styles/auth.css'
 
-export default function AuthMessage({ label, title, message, detail, action, secondary, onDismiss, tone }) {
+export default function AuthMessage({ label, title, message, detail, action, secondary, onDismiss, tone, className }) {
   const dialog = useRef(null)
   const titleId = useId()
   const messageId = useId()
@@ -20,7 +20,7 @@ export default function AuthMessage({ label, title, message, detail, action, sec
   }
 
   return createPortal(
-    <dialog ref={dialog} className="auth-message" aria-labelledby={titleId}
+    <dialog ref={dialog} className={['auth-message', className].filter(Boolean).join(' ')} aria-labelledby={titleId}
       aria-describedby={detail ? `${messageId} ${detailId}` : messageId}
       onCancel={event => {
         event.preventDefault()

@@ -1,12 +1,81 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
-import Button from '../../components/jobseeker/Button'
+import AuthMessage from '../../components/auth/AuthMessage'
 import ProfileEntryDialog from '../../components/jobseeker/ProfileEntryDialog'
+import ProfileLocationFields from '../../components/jobseeker/ProfileLocationFields'
+import MailingAddressFields from '../../components/jobseeker/MailingAddressFields'
+import { qualificationLevels } from '../../components/jobseeker/qualificationLevels'
+import SkillPicker from '../../components/common/SkillPicker'
+import TableAction from '../../components/admin/TableAction'
 import useApiLoad from '../../hooks/useApiLoad'
 import { authError } from '../../services/auth'
-import { getJobSeekerProfile, updateJobSeekerProfile } from '../../services/jobSeekerProfile'
+import { getJobSeekerProfile, jobSeekerPhotoUrl, listJobSeekerSkills, updateJobSeekerProfile } from '../../services/jobSeekerProfile'
+
+function AdditionalProfileFields({ fields, values, onChange }) {
+  return fields.map(({ name, label, options, ...inputProps }) => {
+    const value = values[name] ?? ''
+    const update = event => {
+      const value = event.target.value
+      onChange(name, inputProps.inputMode === 'numeric' ? value.replace(/[^0-9]/g, '') : value)
+    }
+    return (
+      <label key={name}>
+        {label}
+        {options ? (
+          <select value={value} onChange={update}>
+            <option value="">Select an option</option>
+            {value && !options.includes(value) && <option>{value}</option>}
+            {options.map(option => <option key={option}>{option}</option>)}
+          </select>
+        ) : <input {...inputProps} value={value} onChange={update} />}
+      </label>
+    )
+  })
+}
+
+const personalFields = [
+  { name: 'dateOfBirth', label: 'Date of birth', type: 'date' },
+  { name: 'nationality', label: 'Nationality', maxLength: 100 },
+]
+
+const backgroundFields = [
+  { name: 'educationLevel', label: 'Highest education level', options: qualificationLevels },
+  { name: 'graduationYear', label: 'Graduation year', inputMode: 'numeric', pattern: '[1-9][0-9]{3}', maxLength: 4 },
+]
+
+const linkFields = [
+  { name: 'linkedInUrl', label: 'LinkedIn URL', maxLength: 300 },
+  { name: 'portfolioUrl', label: 'Portfolio URL', maxLength: 300 },
+]
+
+const preferenceFields = [
+  { name: 'preferredLocation', label: 'Preferred work location', maxLength: 500 },
+  { name: 'preferredWorkMode', label: 'Preferred work mode', options: ['On-site', 'Hybrid', 'Remote'] },
+  { name: 'preferredEmploymentType', label: 'Preferred employment type', options: ['Full-time', 'Part-time', 'Contract', 'Internship', 'Temporary', 'Freelance'] },
+  { name: 'noticePeriodDays', label: 'Notice period (days)', inputMode: 'numeric', pattern: '[0-9]{1,38}', maxLength: 38 },
+]
+
+const initialCrop = { zoom: 1, x: 50, y: 50 }
+
+async function cropProfilePhoto(url, crop) {
+  const image = new Image()
+  image.src = url
+  await image.decode()
+  const size = Math.min(image.naturalWidth, image.naturalHeight) / crop.zoom
+  const left = (image.naturalWidth - size) * crop.x / 100
+  const top = (image.naturalHeight - size) * crop.y / 100
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 512
+  canvas.getContext('2d').drawImage(image, left, top, size, size, 0, 0, 512, 512)
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob)
+      else reject(new Error('The photo could not be cropped. Choose another image.'))
+    }, 'image/png')
+  })
+}
 
 export default function EditProfilePage() {
   const result = useApiLoad(getJobSeekerProfile)
@@ -19,24 +88,109 @@ export default function EditProfilePage() {
   return <ProfileForm initialProfile={result.data} />
 }
 
+function ProfileEntryList({ type, entries, onEdit, onRemove }) {
+  const isEducation = type === 'education'
+  const title = isEducation ? 'Education' : 'Work experience'
+  return (
+    <section className="js-profile-entries" aria-label={title}>
+      <div className="js-profile-entry-heading">
+        <h3>{title}</h3>
+        <button type="button" className="js-entry-button"
+          onClick={() => onEdit({ type })}>
+          + Add {title.toLowerCase()}
+        </button>
+      </div>
+      {entries.length === 0 && <p className="js-profile-entry-empty">No {title.toLowerCase()} entries yet.</p>}
+      {entries.map(entry => {
+        const entryTitle = isEducation ? entry.qualification || entry.institution : entry.jobTitle
+        const details = isEducation
+          ? [entry.fieldOfStudy, entry.qualification && entry.institution]
+          : [entry.company, entry.employmentType]
+        const dates = [entry.startDate, entry.endDate].filter(Boolean).join(' – ')
+        return (
+          <div className="js-profile-entry" key={entry.id}>
+            <div className="js-profile-entry-details">
+              <h4>{entryTitle}</h4>
+              <p>{[...details, dates].filter(Boolean).join(' · ')}</p>
+            </div>
+            <div className="adm-table-actions js-profile-entry-actions" role="group" aria-label={entryTitle}>
+              <TableAction label="Edit" onClick={() => onEdit({ type, entry })} />
+              <TableAction label="Remove" destructive onClick={() => onRemove({ type, entry })} />
+            </div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
 function ProfileForm({ initialProfile }) {
   const navigate = useNavigate()
   const [profile, setProfile] = useState(initialProfile)
+  const [additionalDraft, setAdditionalDraft] = useState(null)
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [crop, setCrop] = useState(initialCrop)
+  const [photoError, setPhotoError] = useState('')
+  const photoInput = useRef(null)
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+  }, [previewUrl])
+  const additional = additionalDraft ?? initialProfile.additionalProfile ?? {}
+  const mailingAddressTooLong = (additional.mailingAddress?.length ?? 0) > 500
+  const [skillIds, setSkillIds] = useState(null)
+  const skillCatalogue = useApiLoad(listJobSeekerSkills)
+  const skillOptions = (skillCatalogue.data || []).map(skill => ({
+    value: skill.skillId,
+    label: skill.skillCategory ? `${skill.skillName} (${skill.skillCategory})` : skill.skillName,
+  }))
   const [entryEditor, setEntryEditor] = useState(null)
+  const [removal, setRemoval] = useState(null)
+  const [removedIds, setRemovedIds] = useState({ education: [], experience: [] })
+  const [confirmSave, setConfirmSave] = useState(false)
+  const [feedback, setFeedback] = useState(null)
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
   function updateField(event) {
     setProfile({ ...profile, [event.target.name]: event.target.value })
     setMessage('')
   }
-  async function saveProfile(event) {
-    event.preventDefault()
+  function updateAdditionalField(name, value) {
+    setAdditionalDraft({ ...additional, [name]: value })
+    setMessage('')
+  }
+  function choosePhoto(event) {
+    const file = event.target.files[0]
+    if (!file) return
+    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      setPreviewUrl('')
+      setPhotoError('Choose a JPEG or PNG photo up to 2 MB.')
+      return
+    }
+    setPhotoError('')
+    setCrop(initialCrop)
+    setPreviewUrl(URL.createObjectURL(file))
+  }
+  async function saveProfile() {
     if (saving) return
+    setConfirmSave(false)
     setSaving(true)
     setMessage('')
     try {
-      await updateJobSeekerProfile(profile)
-      navigate('/jobseeker/profile', { state: { profileSaved: true } })
+      const croppedPhoto = previewUrl ? await cropProfilePhoto(previewUrl, crop) : null
+      await updateJobSeekerProfile({
+        ...profile,
+        additionalProfile: additionalDraft && Object.fromEntries(
+          Object.entries(additionalDraft).map(([name, value]) => [name, value?.trim() || null]),
+        ),
+        skillIds,
+        removedEducationIds: removedIds.education,
+        removedExperienceIds: removedIds.experience,
+      }, croppedPhoto)
+      setFeedback({
+        title: 'Profile updated',
+        message: 'Your changes have been saved.',
+        close: () => navigate('/jobseeker/profile'),
+      })
     } catch (error) {
       setMessage(authError(error))
     } finally {
@@ -52,9 +206,27 @@ function ProfileForm({ initialProfile }) {
     setProfile({ ...profile, [type]: updated })
     setEntryEditor(null)
     setMessage('')
+    setFeedback({
+      title: entryEditor.entry ? 'Entry updated' : 'Entry added',
+      message: 'Select Save profile to apply this change.',
+    })
   }
+  function removeEntry() {
+    const { type, entry } = removal
+    setProfile({ ...profile, [type]: profile[type].filter(record => record.id !== entry.id) })
+    if (initialProfile[type].some(record => record.id === entry.id)) {
+      setRemovedIds({ ...removedIds, [type]: [...removedIds[type], entry.id] })
+    }
+    setRemoval(null)
+    setMessage('')
+    setFeedback({ title: 'Entry removed', message: 'Select Save profile to apply this change.' })
+  }
+  const dismissFeedback = feedback?.close || (() => setFeedback(null))
   return (
-    <form className="js-page" onSubmit={saveProfile} aria-busy={saving}>
+    <form className="js-page" onSubmit={event => {
+      event.preventDefault()
+      if (!saving && !mailingAddressTooLong && !photoError) setConfirmSave(true)
+    }} aria-busy={saving}>
       <PageHeading
         title="Edit profile"
         subtitle="Keep your career information up to date for clearer job comparisons."
@@ -62,9 +234,10 @@ function ProfileForm({ initialProfile }) {
       <div className="js-columns js-profile-columns">
         <div className="js-stack">
           <Card title="Personal information">
+            <p>Use the name you want shown on your profile. Date of birth and nationality are optional.</p>
             <div className="js-form-grid">
               <label>
-                Full name
+                <span>Full name <span className="js-required-mark" aria-hidden="true">*</span></span>
                 <input
                   name="name"
                   value={profile.name}
@@ -73,18 +246,26 @@ function ProfileForm({ initialProfile }) {
                   required
                 />
               </label>
-              <label>
-                Location
-                <input
-                  name="location"
-                  value={profile.location}
-                  onChange={updateField}
-                  maxLength={500}
-                />
-              </label>
+              <AdditionalProfileFields fields={personalFields} values={additional} onChange={updateAdditionalField} />
             </div>
           </Card>
+          <Card title="Current location">
+            <p>Select the state or federal territory where you live.</p>
+            <div className="js-form-grid">
+              <ProfileLocationFields location={profile.location}
+                onChange={location => setProfile({ ...profile, location })} />
+            </div>
+          </Card>
+          <Card title="Postal address (optional)">
+            <p>Enter this only if you want to save an address where you receive physical mail.</p>
+            <MailingAddressFields value={additional.mailingAddress}
+              onChange={value => updateAdditionalField('mailingAddress', value)} />
+            {mailingAddressTooLong && (
+              <p className="js-feedback" role="alert">Shorten the mailing address to 500 characters or fewer.</p>
+            )}
+          </Card>
           <Card title="Career direction">
+            <p>Name the roles you’re interested in and summarise the experience you bring.</p>
             <label>
               Career interest
               <input
@@ -96,126 +277,62 @@ function ProfileForm({ initialProfile }) {
             </label>
             <label>
               Career summary
-              <input
+              <textarea
                 name="summary"
                 value={profile.summary}
                 onChange={updateField}
                 maxLength={5000}
+                rows={4}
               />
             </label>
           </Card>
+          <Card title="Job preferences">
+            <p>Set where and how you’d like to work, and how much notice you need before starting.</p>
+            <div className="js-form-grid">
+              <AdditionalProfileFields fields={preferenceFields} values={additional} onChange={updateAdditionalField} />
+            </div>
+          </Card>
           <Card title="Education & experience">
-            <section
-              className="js-profile-entries"
-              aria-label="Education entries"
-            >
-              <h3>Education</h3>
-              {profile.education.map((entry, index) => (
-                <div className="js-profile-entry" key={entry.id}>
-                  <p>
-                    {[
-                      entry.qualification,
-                      entry.fieldOfStudy,
-                      entry.institution,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                  <div className="js-entry-actions">
-                    <button
-                      type="button"
-                      className="js-entry-button"
-                      onClick={() =>
-                        setEntryEditor({ type: 'education', entry })
-                      }
-                    >
-                      Edit entry
-                    </button>
-                    {index === profile.education.length - 1 && (
-                      <button
-                        type="button"
-                        className="js-entry-button"
-                        onClick={() => setEntryEditor({ type: 'education' })}
-                      >
-                        + Add education
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {profile.education.length === 0 && (
-                <>
-                  <p>No education records added.</p>
-                  <button
-                    type="button"
-                    className="js-entry-button"
-                    onClick={() => setEntryEditor({ type: 'education' })}
-                  >
-                    + Add education
-                  </button>
-                </>
-              )}
-            </section>
-            <section
-              className="js-profile-entries"
-              aria-label="Work experience entries"
-            >
-              <h3>Work experience</h3>
-              {profile.experience.map((entry, index) => (
-                <div className="js-profile-entry" key={entry.id}>
-                  <p>
-                    {entry.jobTitle}
-                    {entry.startDate || entry.endDate
-                      ? ` · ${[entry.startDate, entry.endDate].filter(Boolean).join('–')}`
-                      : ''}
-                  </p>
-                  <div className="js-entry-actions">
-                    <button
-                      type="button"
-                      className="js-entry-button"
-                      onClick={() =>
-                        setEntryEditor({ type: 'experience', entry })
-                      }
-                    >
-                      Edit entry
-                    </button>
-                    {index === profile.experience.length - 1 && (
-                      <button
-                        type="button"
-                        className="js-entry-button"
-                        onClick={() => setEntryEditor({ type: 'experience' })}
-                      >
-                        + Add work experience
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {profile.experience.length === 0 && (
-                <>
-                  <p>No work experience records added.</p>
-                  <button
-                    type="button"
-                    className="js-entry-button"
-                    onClick={() => setEntryEditor({ type: 'experience' })}
-                  >
-                    + Add work experience
-                  </button>
-                </>
-              )}
-            </section>
+            <p>Add each qualification or role separately, starting with your most recent entries.</p>
+            <div className="js-form-grid">
+              <AdditionalProfileFields fields={backgroundFields} values={additional} onChange={updateAdditionalField} />
+            </div>
+            <ProfileEntryList
+              type="education"
+              entries={profile.education}
+              onEdit={setEntryEditor}
+              onRemove={setRemoval}
+            />
+            <ProfileEntryList
+              type="experience"
+              entries={profile.experience}
+              onEdit={setEntryEditor}
+              onRemove={setRemoval}
+            />
           </Card>
           <section id="skills" className="js-card">
             <h2>Skills &amp; evidence</h2>
-            <label>
-              Skills
-              <input
-                name="skills"
-                value={profile.skills}
-                onChange={updateField}
-                maxLength={2000}
+            <p>Choose skills from the catalogue and describe a project or task where you used them.</p>
+            {skillCatalogue.status === 'ready' && (
+              <SkillPicker
+                options={skillOptions}
+                selectedIds={skillIds ?? (initialProfile.selectedSkills || []).map(skill => skill.skillId)}
+                onChange={setSkillIds}
               />
-            </label>
+            )}
+            {skillCatalogue.status === 'loading' && <p role="status">Loading skills…</p>}
+            {skillCatalogue.status === 'error' && (
+              <p role="alert">The skills catalogue could not be loaded.</p>
+            )}
+            {profile.skills && (
+              <div>
+                <p>Previously entered skills: {profile.skills}</p>
+                <button type="button" className="js-entry-button"
+                  onClick={() => setProfile({ ...profile, skills: '' })}>
+                  Clear previously entered skills
+                </button>
+              </div>
+            )}
             <label htmlFor="profile-skill-evidence">Skill evidence</label>
             <textarea
               id="profile-skill-evidence"
@@ -226,9 +343,63 @@ function ProfileForm({ initialProfile }) {
               rows="2"
             />
           </section>
+          <Card title="Profile links">
+            <p>Add links to your professional profile or portfolio.</p>
+            <div className="js-form-grid">
+              <AdditionalProfileFields fields={linkFields} values={additional} onChange={updateAdditionalField} />
+            </div>
+          </Card>
         </div>
         <div className="js-stack">
+          <Card title="Profile photo">
+            <p>Choose a JPEG or PNG up to 2 MB. Adjust the square preview before saving.</p>
+            {previewUrl ? (
+              <div className="js-photo-crop-preview">
+                <img src={previewUrl} alt="Square crop preview" style={{
+                  objectPosition: `${crop.x}% ${crop.y}%`,
+                  transformOrigin: `${crop.x}% ${crop.y}%`,
+                  transform: `scale(${crop.zoom})`,
+                }} />
+              </div>
+            ) : jobSeekerPhotoUrl(additional.profilePhotoPath) && (
+              <img className="js-profile-photo" src={jobSeekerPhotoUrl(additional.profilePhotoPath)}
+                alt="Saved profile photo" />
+            )}
+            <label>
+              Choose photo
+              <input ref={photoInput} type="file" accept="image/jpeg,image/png" onChange={choosePhoto} />
+            </label>
+            {previewUrl && (
+              <fieldset className="js-photo-crop-controls">
+                <legend>Crop photo</legend>
+                <label>
+                  Zoom
+                  <input type="range" min="1" max="3" step="0.05" value={crop.zoom}
+                    onChange={event => setCrop({ ...crop, zoom: Number(event.target.value) })} />
+                </label>
+                <label>
+                  Horizontal position
+                  <input type="range" min="0" max="100" value={crop.x}
+                    onChange={event => setCrop({ ...crop, x: Number(event.target.value) })} />
+                </label>
+                <label>
+                  Vertical position
+                  <input type="range" min="0" max="100" value={crop.y}
+                    onChange={event => setCrop({ ...crop, y: Number(event.target.value) })} />
+                </label>
+              </fieldset>
+            )}
+            {(previewUrl || photoError) && (
+              <button type="button" className="js-entry-button" onClick={() => {
+                setPreviewUrl('')
+                setPhotoError('')
+                photoInput.current.value = ''
+              }}>Clear selection</button>
+            )}
+            {photoError && <p className="js-feedback" role="alert">{photoError}</p>}
+          </Card>
           <Card title="Current employment" tint>
+            <p>Choose the option that best describes your current work situation.</p>
             <label>
               Current employment status
               <select
@@ -243,16 +414,14 @@ function ProfileForm({ initialProfile }) {
                 <option>Prefer not to say</option>
               </select>
             </label>
-            <p>
-              You can explore new roles whether you are currently working or
-              not.
-            </p>
           </Card>
           <Card title="Profile visibility">
+            <p>Choose whether recruiters can see your profile or whether to keep it private.</p>
             <label>
-              Who can see your profile?
+              <span>Who can see your profile? <span className="js-required-mark" aria-hidden="true">*</span></span>
               <select
                 name="visibility"
+                required
                 value={profile.visibility}
                 onChange={updateField}
               >
@@ -260,15 +429,6 @@ function ProfileForm({ initialProfile }) {
                 <option>Private</option>
               </select>
             </label>
-          </Card>
-          <Card title="Make your profile useful">
-            <p>
-              Describe what you have done, add relevant skills and keep your
-              education and work history current.
-            </p>
-            <Button to="/jobseeker/skill-gaps" variant="tint">
-              Review skill gaps
-            </Button>
           </Card>
         </div>
       </div>
@@ -292,6 +452,24 @@ function ProfileForm({ initialProfile }) {
           onSave={saveEntry}
           onCancel={() => setEntryEditor(null)}
         />
+      )}
+      {confirmSave && (
+        <AuthMessage className="auth-message--jobseeker" label="Confirmation" title="Save profile changes?"
+          message="This will apply your profile changes, including any education and work experience changes."
+          action={{ label: 'Save profile', run: saveProfile }}
+          secondary={{ label: 'Cancel', run: () => setConfirmSave(false) }}
+          onDismiss={() => setConfirmSave(false)} />
+      )}
+      {removal && (
+        <AuthMessage className="auth-message--jobseeker" label="Confirmation" title="Remove this entry?"
+          message={`Remove ${removal.entry.institution || removal.entry.jobTitle} from your profile?`}
+          action={{ label: 'Remove entry', run: removeEntry, danger: true }}
+          secondary={{ label: 'Cancel', run: () => setRemoval(null) }}
+          onDismiss={() => setRemoval(null)} />
+      )}
+      {feedback && (
+        <AuthMessage className="auth-message--jobseeker" label="Success" title={feedback.title} message={feedback.message}
+          action={{ label: 'OK', run: dismissFeedback }} onDismiss={dismissFeedback} />
       )}
     </form>
   )

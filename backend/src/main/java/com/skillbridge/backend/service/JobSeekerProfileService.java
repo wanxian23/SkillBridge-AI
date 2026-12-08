@@ -8,17 +8,28 @@ import com.skillbridge.backend.repository.JobSeekerProfileRepository.ProfileDate
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.imageio.ImageIO;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.Year;
 import java.time.YearMonth;
+import java.util.Base64;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class JobSeekerProfileService {
+    private static final String PHOTO_URL = "/api/job-seekers/profile/photo";
+    private static final int MAX_PHOTO_BYTES = 2 * 1024 * 1024;
     private static final Map<String, String> EMPLOYMENT_LABELS = Map.of(
             "EMPLOYED", "Employed",
             "SELF_EMPLOYED", "Self-employed",
@@ -38,6 +49,11 @@ public class JobSeekerProfileService {
         return readProfile(userId);
     }
 
+    @Transactional(readOnly = true)
+    public byte[] getPhoto(String userId) {
+        return profiles.getPhoto(userId);
+    }
+
     @Transactional
     public JobSeekerProfile updateProfile(String userId, JobSeekerProfile profile) {
         if (!profiles.lockAccount(userId)) {
@@ -48,6 +64,12 @@ public class JobSeekerProfileService {
                 text(profile.interest()), text(profile.summary()), text(profile.skills()), text(profile.evidence()),
                 employment.isEmpty() ? null : optionCode(EMPLOYMENT_LABELS, employment, "employment status"),
                 optionCode(VISIBILITY_LABELS, profile.visibility(), "profile visibility")));
+        if (profile.additionalProfile() != null) {
+            profiles.saveAdditionalProfile(userId, profile.additionalProfile());
+        }
+        if (profile.photoData() != null) {
+            profiles.savePhoto(userId, PHOTO_URL, decodePhoto(profile.photoData()));
+        }
         for (var entry : profile.education()) {
             ProfileDate start = parseDate(entry.startDate());
             ProfileDate end = parseEndDate(entry.endDate(), start);
@@ -58,7 +80,74 @@ public class JobSeekerProfileService {
             ProfileDate end = parseEndDate(entry.endDate(), start);
             profiles.saveExperience(userId, entryId(entry.id()), entry, start, end);
         }
+        if (profile.removedEducationIds() != null) {
+            for (String id : profile.removedEducationIds()) {
+                profiles.removeEducation(userId, entryId(id));
+            }
+        }
+        if (profile.removedExperienceIds() != null) {
+            for (String id : profile.removedExperienceIds()) {
+                profiles.removeExperience(userId, entryId(id));
+            }
+        }
+        if (profile.skillIds() != null) {
+            updateSkills(userId, Set.copyOf(profile.skillIds()));
+        }
         return readProfile(userId);
+    }
+
+    private static byte[] decodePhoto(String encoded) {
+        byte[] bytes = Base64.getDecoder().decode(encoded);
+        if (bytes.length > MAX_PHOTO_BYTES) throw new IllegalArgumentException("Choose a photo up to 2 MB.");
+        try (var input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            var readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) throw new IllegalArgumentException("Choose a JPEG or PNG photo.");
+            var reader = readers.next();
+            try {
+                String format = reader.getFormatName();
+                if (!"JPEG".equalsIgnoreCase(format) && !"PNG".equalsIgnoreCase(format)) {
+                    throw new IllegalArgumentException("Choose a JPEG or PNG photo.");
+                }
+                reader.setInput(input, true, true);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width > 4096 || height > 4096) {
+                    throw new IllegalArgumentException("Choose a photo no larger than 4096 × 4096 pixels.");
+                }
+                double scale = Math.min(1, 512.0 / Math.max(width, height));
+                int outputWidth = Math.max(1, (int) Math.round(width * scale));
+                int outputHeight = Math.max(1, (int) Math.round(height * scale));
+                var photo = new BufferedImage(outputWidth, outputHeight, BufferedImage.TYPE_INT_ARGB);
+                var graphics = photo.createGraphics();
+                try {
+                    graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    graphics.drawImage(reader.read(0), 0, 0, outputWidth, outputHeight, null);
+                } finally {
+                    graphics.dispose();
+                }
+                var output = new ByteArrayOutputStream();
+                ImageIO.write(photo, "png", output);
+                return output.toByteArray();
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException ex) {
+            throw new IllegalArgumentException("The photo could not be read. Choose a different JPEG or PNG.");
+        }
+    }
+
+    private void updateSkills(String userId, Set<String> requested) {
+        Set<String> existing = profiles.listSkills(userId).stream()
+                .map(JobSeekerProfile.SelectedSkill::skillId)
+                .collect(Collectors.toSet());
+        for (String skillId : requested) {
+            if (!existing.contains(skillId) && !profiles.addSkill(userId, skillId)) {
+                throw new IllegalArgumentException("A selected skill is no longer available. Reload your profile and try again.");
+            }
+        }
+        for (String skillId : existing) {
+            if (!requested.contains(skillId)) profiles.removeSkill(userId, skillId);
+        }
     }
 
     private JobSeekerProfile readProfile(String userId) {
@@ -67,7 +156,8 @@ public class JobSeekerProfileService {
                 text(details.summary()), text(details.skills()), text(details.evidence()),
                 EMPLOYMENT_LABELS.getOrDefault(text(details.employment()), ""),
                 VISIBILITY_LABELS.get(details.visibility()), profiles.listEducation(userId),
-                profiles.listExperience(userId));
+                profiles.listExperience(userId), null, null, null, profiles.listSkills(userId),
+                profiles.getAdditionalProfile(userId), null);
     }
 
     private static String text(String value) {

@@ -1,6 +1,7 @@
 package com.skillbridge.backend.repository;
 
 import com.skillbridge.backend.dto.CompanyVerificationResponse;
+import com.skillbridge.backend.dto.CompanyVerificationResponse.SubmittedProfile;
 import com.skillbridge.backend.dto.CompanyVerificationSubmission;
 import com.skillbridge.backend.dto.RecruiterProfile;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -8,7 +9,6 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -71,7 +71,20 @@ public class RecruiterProfileRepository {
     public CompanyVerificationResponse getVerification(String userId) {
         List<CompanyVerificationResponse> rows = jdbc.query("""
                 SELECT VerificationID, Status, Submitted_At, Reviewed_At, Decision_Reason,
-                       Registration_Evidence_Name, Authority_Evidence_Name
+                       Registration_Evidence_Name, Authority_Evidence_Name, Declaration_Confirmed,
+                       Registration_Evidence_Name IS NOT NULL AND Registration_Evidence_Type IS NOT NULL
+                           AND OCTET_LENGTH(Registration_Evidence_Data) > 0 AS Has_Registration_Evidence,
+                       Authority_Evidence_Name IS NOT NULL AND Authority_Evidence_Type IS NOT NULL
+                           AND OCTET_LENGTH(Authority_Evidence_Data) > 0 AS Has_Authority_Evidence,
+                       Submission_Profile IS NOT NULL AS Has_Snapshot,
+                       Submission_Profile->>'$.companyName' AS Submitted_Company,
+                       Submission_Profile->>'$.registration' AS Submitted_Registration,
+                       Submission_Profile->>'$.address' AS Submitted_Address,
+                       Submission_Profile->>'$.website' AS Submitted_Website,
+                       Submission_Profile->>'$.recruiter' AS Submitted_Recruiter,
+                       Submission_Profile->>'$.recruiterTitle' AS Submitted_Position,
+                       Submission_Profile->>'$.email' AS Submitted_Email,
+                       Submission_Profile->>'$.phone' AS Submitted_Phone
                 FROM COMPANY_VERIFICATION
                 WHERE RECRUITER_UserID = ?
                 """, (rs, row) -> mapVerification(rs), userId);
@@ -79,12 +92,13 @@ public class RecruiterProfileRepository {
         if (rows.isEmpty()) {
             return new CompanyVerificationResponse(
                     "NOT_SUBMITTED", null, null, null, null,
-                    false, null, false, null);
+                    false, null, false, null, false, null);
         }
         return rows.get(0);
     }
 
-    public void saveVerification(String userId, CompanyVerificationSubmission submission) {
+    public void saveVerification(String userId, RecruiterProfile profile, CompanyVerificationSubmission submission,
+                                 byte[] registrationEvidence, byte[] authorityEvidence) {
         String verificationId = jdbc.query("""
                 SELECT VerificationID
                 FROM COMPANY_VERIFICATION
@@ -103,23 +117,27 @@ public class RecruiterProfileRepository {
                     RECRUITER_UserID, USER_UserID,
                     Registration_Evidence_Name, Registration_Evidence_Type, Registration_Evidence_Data,
                     Authority_Evidence_Name, Authority_Evidence_Type, Authority_Evidence_Data,
-                    Declaration_Confirmed
-                ) VALUES (?, 'PENDING', ?, NULL, NULL, ?, NULL, ?, ?, ?, ?, ?, ?, TRUE) AS incoming
+                    Declaration_Confirmed, Submission_Profile
+                ) VALUES (?, 'PENDING', CURRENT_TIMESTAMP(6), NULL, NULL, ?, NULL, ?, ?, ?, ?, ?, ?, TRUE,
+                    JSON_OBJECT('companyName', ?, 'registration', ?, 'address', ?, 'website', ?,
+                                'recruiter', ?, 'recruiterTitle', ?, 'email', ?, 'phone', ?)) AS incoming
                 ON DUPLICATE KEY UPDATE
                     Status = 'PENDING', Submitted_At = incoming.Submitted_At,
                     Reviewed_At = NULL, Decision_Reason = NULL, USER_UserID = NULL,
-                    Registration_Evidence_Name = incoming.Registration_Evidence_Name,
-                    Registration_Evidence_Type = incoming.Registration_Evidence_Type,
-                    Registration_Evidence_Data = incoming.Registration_Evidence_Data,
-                    Authority_Evidence_Name = incoming.Authority_Evidence_Name,
-                    Authority_Evidence_Type = incoming.Authority_Evidence_Type,
-                    Authority_Evidence_Data = incoming.Authority_Evidence_Data,
-                    Declaration_Confirmed = TRUE
-                """, verificationId, LocalDateTime.now(), userId,
+                    Registration_Evidence_Name = COALESCE(incoming.Registration_Evidence_Name, COMPANY_VERIFICATION.Registration_Evidence_Name),
+                    Registration_Evidence_Type = COALESCE(incoming.Registration_Evidence_Type, COMPANY_VERIFICATION.Registration_Evidence_Type),
+                    Registration_Evidence_Data = COALESCE(incoming.Registration_Evidence_Data, COMPANY_VERIFICATION.Registration_Evidence_Data),
+                    Authority_Evidence_Name = COALESCE(incoming.Authority_Evidence_Name, COMPANY_VERIFICATION.Authority_Evidence_Name),
+                    Authority_Evidence_Type = COALESCE(incoming.Authority_Evidence_Type, COMPANY_VERIFICATION.Authority_Evidence_Type),
+                    Authority_Evidence_Data = COALESCE(incoming.Authority_Evidence_Data, COMPANY_VERIFICATION.Authority_Evidence_Data),
+                    Declaration_Confirmed = TRUE, Submission_Profile = incoming.Submission_Profile
+                """, verificationId, userId,
                 submission.registrationEvidenceName(), submission.registrationEvidenceType(),
-                decode(submission.registrationEvidenceData()),
+                registrationEvidence,
                 submission.authorityEvidenceName(), submission.authorityEvidenceType(),
-                decode(submission.authorityEvidenceData()));
+                authorityEvidence, profile.registeredCompanyName(),
+                profile.companyRegistrationNumber(), profile.companyAddress(), profile.companyWebsite(),
+                profile.name(), profile.jobPosition(), profile.email(), profile.phone());
     }
 
     private static CompanyVerificationResponse mapVerification(ResultSet rs) throws SQLException {
@@ -129,10 +147,16 @@ public class RecruiterProfileRepository {
                 rs.getTimestamp("Reviewed_At") == null
                         ? null : rs.getTimestamp("Reviewed_At").toLocalDateTime(),
                 rs.getString("Decision_Reason"),
-                rs.getString("Registration_Evidence_Name") != null,
+                rs.getBoolean("Has_Registration_Evidence"),
                 rs.getString("Registration_Evidence_Name"),
-                rs.getString("Authority_Evidence_Name") != null,
-                rs.getString("Authority_Evidence_Name"));
+                rs.getBoolean("Has_Authority_Evidence"),
+                rs.getString("Authority_Evidence_Name"),
+                rs.getBoolean("Declaration_Confirmed"),
+                rs.getBoolean("Has_Snapshot") ? new SubmittedProfile(
+                        rs.getString("Submitted_Company"), rs.getString("Submitted_Registration"),
+                        rs.getString("Submitted_Address"), rs.getString("Submitted_Website"),
+                        rs.getString("Submitted_Recruiter"), rs.getString("Submitted_Position"),
+                        rs.getString("Submitted_Email"), rs.getString("Submitted_Phone")) : null);
     }
 
     private static String value(ResultSet rs, String column) throws SQLException {
@@ -144,11 +168,4 @@ public class RecruiterProfileRepository {
         return value == null ? "" : value.strip();
     }
 
-    private static byte[] decode(String encoded) {
-        try {
-            return java.util.Base64.getDecoder().decode(encoded);
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Verification evidence must be valid Base64 data.");
-        }
-    }
 }

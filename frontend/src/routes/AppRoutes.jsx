@@ -52,7 +52,9 @@ export default function AppRoutes() {
           element={
             <RequireRole role="R">
               <RequireVerifiedRecruiter>
-                <HrWorkspace />
+                {(isVerified, onVerificationChange) => (
+                  <HrWorkspace isVerified={isVerified} onVerificationChange={onVerificationChange} />
+                )}
               </RequireVerifiedRecruiter>
             </RequireRole>
           }

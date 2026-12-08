@@ -1,89 +1,108 @@
-import { useNavigate, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
 import Button from '../../components/admin/Button'
-import NotFoundNotice from '../../components/admin/NotFoundNotice'
-import { useAdminData } from '../../hooks/useAdminData'
+import DetailCard from '../../components/admin/DetailCard'
+import FeedbackDialog from '../../components/admin/FeedbackDialog'
+import CompanySubmission from '../../components/admin/CompanySubmission'
+import { errorMessage, saveCompanyVerificationDecision } from '../../services/adminApi'
+import { companyVerificationLabel } from '../../data/companyVerification'
 
-const CONTEXT = 'ADMINISTRATOR · Employer verification'
+function EvidenceFilename({ filename }) {
+  if (!filename) return 'Not provided'
+  if (!/\.pdf$/i.test(filename)) return filename
+  return (
+    <span className="adm-evidence-file">
+      <span className="adm-evidence-file-type">PDF</span>
+      <span>{filename}</span>
+    </span>
+  )
+}
 
-export default function CompanyReviewPage() {
-  const { id } = useParams()
+function CompanyReview({ company }) {
   const navigate = useNavigate()
-  const { companies, decideCompany } = useAdminData()
-  const company = companies.find((item) => item.id === id)
-
-  if (!company) {
-    return (
-      <NotFoundNotice
-        title="Review company submission"
-        backTo="/admin/companies"
-        backLabel="Back to verification queue"
-      />
-    )
-  }
-
+  const [confirming, setConfirming] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const base = `/admin/companies/${company.id}`
-  const open = company.status === 'Awaiting review'
+  const pending = company.status === 'PENDING'
+  const hasEvidence = Boolean(company.registrationEvidenceName && company.authorityEvidenceName && company.declarationConfirmed)
 
-  function approve() {
-    decideCompany(company.id, 'Approved')
-    navigate(`${base}/decision`)
+  async function approve() {
+    setSaving(true)
+    try {
+      await saveCompanyVerificationDecision(company.id, { status: 'APPROVED', submittedAt: company.submittedAt })
+      navigate(`${base}/decision`)
+    } catch (failure) {
+      setError(errorMessage(failure))
+    } finally {
+      setSaving(false)
+      setConfirming(false)
+    }
   }
 
   return (
     <>
-      <PageHeading
-        title="Review company submission"
-        subtitle={`${company.id} · ${company.name} · ${company.status}`}
-        context={CONTEXT}
-        showUser={false}
-      />
-
-      <Card title="Company and representative" compact>
-        <div className="adm-lines">
-          <p>
-            Registration: {company.registration} (sample) · Address: {company.address}
-          </p>
-          <p>
-            {company.recruiter} · {company.recruiterTitle} · {company.email} · {company.phone}
-          </p>
-        </div>
-      </Card>
-
-      <Card title="Evidence provided" compact>
-        <ul className="adm-evidence-list">
-          {company.evidence.map((file) => (
-            <li key={file}>{file}</li>
-          ))}
-        </ul>
-        <p>Sample documents for the prototype. No live SSM verification has been performed.</p>
-        <div>
-          <Button to={`${base}/evidence`} variant="tint" style={{ width: 220 }}>
-            Inspect evidence
-          </Button>
-        </div>
-      </Card>
-
-      <Card title="Review checklist" compact>
-        <div className="adm-lines">
-          <p>✓ Company name and registration match (demo check)</p>
-          <p>✓ Company status checked (demo check)</p>
-          <p>✓ Representative authority confirmed (demo check)</p>
-        </div>
-      </Card>
-
-      <div className="adm-actions">
-        <Button onClick={approve} disabled={!open}>
-          Approve company
-        </Button>
-        <Button variant="tint" to={`${base}/request-changes`} disabled={!open}>
-          Request changes
-        </Button>
-        <Button variant="danger" to={`${base}/reject`} disabled={!open}>
-          Reject submission
-        </Button>
+      <PageHeading title="Review company submission"
+        subtitle={`${company.id} · ${company.companyName} · ${companyVerificationLabel(company.status)}`}
+        context="ADMINISTRATOR · Employer verification" showUser={false} />
+      {error && <p role="alert" className="adm-field-error">{error}</p>}
+      <div className="adm-account-details">
+        <DetailCard title="Company and representative" items={[
+          { label: 'Registered company', value: company.companyName },
+          { label: 'SSM registration number', value: company.registration },
+          { label: 'Address', value: company.address },
+          { label: 'Website', value: company.website || 'Not provided' },
+          { label: 'Company representative (PIC)', value: company.recruiter },
+          { label: 'Job position', value: company.recruiterTitle },
+          { label: 'Contact email', value: company.email },
+          { label: 'Contact phone', value: company.phone },
+        ]} />
       </div>
+      <Card title="Submitted evidence" className="adm-account-details" compact>
+        <dl className="adm-detail">
+          <div>
+            <dt>Company registration document</dt>
+            <dd><EvidenceFilename filename={company.registrationEvidenceName} /></dd>
+          </div>
+          <div>
+            <dt>Representative authorisation letter</dt>
+            <dd><EvidenceFilename filename={company.authorityEvidenceName} /></dd>
+          </div>
+          <div>
+            <dt>Recruiter declaration</dt>
+            <dd>{company.declarationConfirmed ? 'Confirmed' : 'Not confirmed'}</dd>
+          </div>
+        </dl>
+        <div className="adm-evidence-footer">
+          <p>Check the registration against the official record and verify the representative’s authority before approving.</p>
+          <Button to={`${base}/evidence`} variant="tint">Inspect evidence</Button>
+        </div>
+      </Card>
+      <div className="adm-actions">
+        {pending ? (
+          <>
+            <Button onClick={() => setConfirming(true)} disabled={!hasEvidence || saving}>Approve company</Button>
+            <Button variant="tint" to={`${base}/request-changes`}>Request changes</Button>
+            <Button variant="danger" to={`${base}/reject`}>Reject submission</Button>
+          </>
+        ) : <Button to={`${base}/decision`}>View decision</Button>}
+        <Button variant="tint" to="/admin/companies">Back to queue</Button>
+      </div>
+      {confirming && (
+        <FeedbackDialog status="Confirmation" title="Approve company?"
+          message={`${company.companyName} will gain access to recruiter features.`}
+          primary={{ label: saving ? 'Saving…' : 'Approve company', onClick: approve, disabled: saving, keepOpen: true }}
+          secondary={saving ? undefined : { label: 'Cancel', onClick: () => setConfirming(false) }}
+          onClose={saving ? undefined : () => setConfirming(false)} />
+      )}
     </>
   )
+}
+
+export default function CompanyReviewPage() {
+  return <CompanySubmission title="Review company submission">{({ submission }) =>
+    <CompanyReview key={submission.id} company={submission} />
+  }</CompanySubmission>
 }

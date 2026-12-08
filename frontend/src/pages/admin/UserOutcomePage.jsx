@@ -39,23 +39,25 @@ export default function UserOutcomePage() {
         title="Account status updated"
         subtitle={`${user.fullName} · ${roleLabel(user.role)}`}
       />
-      <DetailCard
-        title={restored ? 'Account restored' : 'Suspension confirmed'}
-        items={[
-          { label: 'Account', value: `${user.fullName} · ${roleLabel(user.role)}` },
-          { label: 'New status', value: userStatusLabel(user.accountStatus) },
-          {
-            label: 'Effect',
-            value: restored
-              ? 'This account can sign in to SkillBridge AI again.'
-              : 'This account can no longer sign in to SkillBridge AI.',
-          },
-        ]}
-      />
-      <div>
-        <Button to="/admin/users" style={{ width: 220 }}>
-          Back to accounts
-        </Button>
+      <div className="adm-stack adm-account-details">
+        <DetailCard
+          title={restored ? 'Account restored' : 'Suspension confirmed'}
+          items={[
+            { label: 'Account', value: `${user.fullName} · ${roleLabel(user.role)}` },
+            { label: 'New status', value: userStatusLabel(user.accountStatus) },
+            {
+              label: 'Effect',
+              value: restored
+                ? 'This account can sign in to SkillBridge AI again.'
+                : 'This account can no longer sign in to SkillBridge AI.',
+            },
+          ]}
+        />
+        <div>
+          <Button to="/admin/users" style={{ width: 220 }}>
+            Back to accounts
+          </Button>
+        </div>
       </div>
     </>
   )

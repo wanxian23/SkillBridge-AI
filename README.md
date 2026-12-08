@@ -371,11 +371,16 @@ Recruiter dashboard, vacancies, and applicants stay behind the company approval 
 Recruiters can still open their company profile and verification pages while approval is
 pending. Company verification remains separate from the recruiter account status.
 
+Administrators use **Company verification** to open a submission, download its
+evidence, and approve, reject, or request changes. Rejections and change requests
+require a reason that the recruiter can see. Each decision stores the reviewer and
+timestamp in the submission's review history. The **Admin company verification**
+folder in Postman covers review, evidence downloads, and all three decisions.
+
 On an existing database, apply pending migrations in order through
-[`007_recruiter_company_verification.sql`](database/migrations/007_recruiter_company_verification.sql)
+[`009_admin_company_verification.sql`](database/migrations/009_admin_company_verification.sql)
 before starting the backend. In Workbench, select your local SkillBridge schema and
-execute each missing migration once. The migration only adds columns and preserves
-existing rows. Fresh Docker volumes already have these changes in
+execute each missing migration once. Fresh Docker volumes already have these changes in
 [`database/schema.sql`](database/schema.sql).
 
 ## Set up Google sign-in
