@@ -9,6 +9,34 @@
   },
   "variable": [
     {
+      "key": "verificationReviewId",
+      "value": ""
+    },
+    {
+      "key": "verificationSubmittedAt",
+      "value": ""
+    },
+    {
+      "key": "verificationNewEmail",
+      "value": ""
+    },
+    {
+      "key": "verificationPin",
+      "value": ""
+    },
+    {
+      "key": "resetEmail",
+      "value": ""
+    },
+    {
+      "key": "resetPin",
+      "value": ""
+    },
+    {
+      "key": "resetNewPassword",
+      "value": ""
+    },
+    {
       "key": "baseUrl",
       "value": "http://localhost:8080"
     },
@@ -30,6 +58,10 @@
     },
     {
       "key": "skillId",
+      "value": ""
+    },
+    {
+      "key": "jobSeekerSkillIds",
       "value": ""
     },
     {
@@ -98,18 +130,6 @@
     },
     {
       "key": "authorityEvidenceData",
-      "value": ""
-    },
-    {
-      "key": "jobSeekerSkillIds",
-      "value": ""
-    },
-    {
-      "key": "verificationReviewId",
-      "value": ""
-    },
-    {
-      "key": "verificationSubmittedAt",
       "value": ""
     }
   ],
@@ -211,6 +231,221 @@
       }
     },
     {
+      "name": "Email verification",
+      "description": "Register a disposable account with an inbox you control. Keep the cookie jar enabled and refresh CSRF after registration and before POST requests. Use the latest PIN received by email.",
+      "item": [
+        {
+          "name": "Get email verification status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Email verification is still pending', () => pm.expect(pm.response.json().verificationRequired).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/email-verification",
+            "description": "Run after registration or signing in with an unverified email."
+          }
+        },
+        {
+          "name": "Resend email verification PIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Email verification is still pending', () => pm.expect(pm.response.json().verificationRequired).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/email-verification/resend",
+            "description": "Use a pending verification session and wait for the resend cooldown if applicable."
+          }
+        },
+        {
+          "name": "Change pending verification email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Email verification is still pending', () => pm.expect(pm.response.json().verificationRequired).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/email-verification/change-email",
+            "description": "Supply an unused email address for an inbox you control in verificationNewEmail.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{verificationNewEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Confirm email verification PIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Email verification is complete', () => pm.expect(pm.response.json().verificationRequired).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/email-verification/confirm",
+            "description": "Set verificationPin to the latest emailed PIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{verificationPin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Password reset",
+      "description": "Use a disposable verified account and configured SMTP. Keep the cookie jar enabled and fetch CSRF before the POST requests. Set email, PIN, and new password locally.",
+      "item": [
+        {
+          "name": "Request or resend password reset PIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 202', () => pm.response.to.have.status(202));",
+                  "pm.test('Response includes a message', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/password-reset/request",
+            "description": "Set resetEmail to the disposable verified account. Use this same request for a new PIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{resetEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Confirm password reset PIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response includes a message', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/password-reset/confirm",
+            "description": "Use the latest reset PIN and choose a new password for the disposable account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{resetEmail}}\",\n  \"pin\": \"{{resetPin}}\",\n  \"newPassword\": \"{{resetNewPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Admin count and cleanup",
       "description": "Sign in as Admin and refresh CSRF before DELETE. Use only IDs from disposable records created for testing. Delete the resource before deleting a skill it references.",
       "item": [
@@ -283,6 +518,248 @@
             ],
             "url": "{{baseUrl}}/api/admin/skills/{{skillId}}",
             "description": "Set skillId to the ID of an unused disposable skill. A skill linked to existing records is rejected."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin company verification",
+      "description": "Submit a disposable recruiter verification first. Sign in as Admin using the same Postman cookie jar, then fetch CSRF before making a decision. Approve, reject and request changes are mutually exclusive for a pending submission.",
+      "item": [
+        {
+          "name": "List company verification submissions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns a queue of stored submissions', () => {",
+                  "  const rows = pm.response.json();",
+                  "  pm.expect(rows).to.be.an('array');",
+                  "  rows.forEach(row => pm.expect(row.status).to.be.oneOf(['PENDING', 'CHANGES_REQUESTED', 'APPROVED', 'REJECTED']));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/company-verifications",
+            "description": "Copy a pending verification ID into verificationReviewId."
+          }
+        },
+        {
+          "name": "Get company verification review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const review = pm.response.json();",
+                  "  pm.collectionVariables.set('verificationSubmittedAt', review.submission.submittedAt);",
+                  "  pm.test('Returns the requested submission and review history', () => {",
+                  "    pm.expect(review.submission.id).to.eql(pm.variables.get('verificationReviewId'));",
+                  "    pm.expect(review.history).to.be.an('array');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}",
+            "description": "Fetch the pending submission before making a decision. This saves the submission timestamp for stale-review protection."
+          }
+        },
+        {
+          "name": "Download registration evidence",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Receives an evidence attachment', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment');",
+                  "  pm.expect(pm.response.size().body).to.be.greaterThan(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/evidence/registration",
+            "description": "Use a submission with both documents attached."
+          }
+        },
+        {
+          "name": "Download authority evidence",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Receives an evidence attachment', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment');",
+                  "  pm.expect(pm.response.size().body).to.be.greaterThan(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/evidence/authority",
+            "description": "Use a submission with both documents attached."
+          }
+        },
+        {
+          "name": "Record approval",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Decision and review history are saved', () => {",
+                  "  const review = pm.response.json();",
+                  "  const status = JSON.parse(pm.request.body.raw).status;",
+                  "  pm.expect(review.submission.status).to.eql(status);",
+                  "  pm.expect(review.history[0].status).to.eql(status);",
+                  "  pm.expect(review.history[0].reviewer).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/decision",
+            "description": "Use a disposable pending submission. Fetch Get company verification review and a fresh CSRF token first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\",\n  \"submittedAt\": \"{{verificationSubmittedAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Record change request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Decision and review history are saved', () => {",
+                  "  const review = pm.response.json();",
+                  "  const status = JSON.parse(pm.request.body.raw).status;",
+                  "  pm.expect(review.submission.status).to.eql(status);",
+                  "  pm.expect(review.history[0].status).to.eql(status);",
+                  "  pm.expect(review.history[0].reviewer).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/decision",
+            "description": "Use a disposable pending submission. Fetch Get company verification review and a fresh CSRF token first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CHANGES_REQUESTED\",\n  \"submittedAt\": \"{{verificationSubmittedAt}}\",\n  \"reason\": \"Please provide a current letter naming the company representative.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Record rejection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Decision and review history are saved', () => {",
+                  "  const review = pm.response.json();",
+                  "  const status = JSON.parse(pm.request.body.raw).status;",
+                  "  pm.expect(review.submission.status).to.eql(status);",
+                  "  pm.expect(review.history[0].status).to.eql(status);",
+                  "  pm.expect(review.history[0].reviewer).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/decision",
+            "description": "Use a disposable pending submission. Fetch Get company verification review and a fresh CSRF token first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\",\n  \"submittedAt\": \"{{verificationSubmittedAt}}\",\n  \"reason\": \"Please provide a current letter naming the company representative.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
@@ -829,248 +1306,6 @@
               }
             },
             "description": "Expected 200 with accountStatus ACTIVE and reviewReason null. 400 if the account is already active, is banned, is an administrator, or is your own account. 404 if not found."
-          }
-        }
-      ]
-    },
-    {
-      "name": "Admin company verification",
-      "description": "Submit a disposable recruiter verification first. Sign in as Admin using the same Postman cookie jar, then fetch CSRF before making a decision. Approve, reject and request changes are mutually exclusive for a pending submission.",
-      "item": [
-        {
-          "name": "List company verification submissions",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Returns a queue of stored submissions', () => {",
-                  "  const rows = pm.response.json();",
-                  "  pm.expect(rows).to.be.an('array');",
-                  "  rows.forEach(row => pm.expect(row.status).to.be.oneOf(['PENDING', 'CHANGES_REQUESTED', 'APPROVED', 'REJECTED']));",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/api/admin/company-verifications",
-            "description": "Copy a pending verification ID into verificationReviewId."
-          }
-        },
-        {
-          "name": "Get company verification review",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) {",
-                  "  const review = pm.response.json();",
-                  "  pm.collectionVariables.set('verificationSubmittedAt', review.submission.submittedAt);",
-                  "  pm.test('Returns the requested submission and review history', () => {",
-                  "    pm.expect(review.submission.id).to.eql(pm.variables.get('verificationReviewId'));",
-                  "    pm.expect(review.history).to.be.an('array');",
-                  "  });",
-                  "}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}",
-            "description": "Fetch the pending submission before making a decision. This saves the submission timestamp for stale-review protection."
-          }
-        },
-        {
-          "name": "Download registration evidence",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Receives an evidence attachment', () => {",
-                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment');",
-                  "  pm.expect(pm.response.size().body).to.be.greaterThan(0);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/evidence/registration",
-            "description": "Use a submission with both documents attached."
-          }
-        },
-        {
-          "name": "Download authority evidence",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Receives an evidence attachment', () => {",
-                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment');",
-                  "  pm.expect(pm.response.size().body).to.be.greaterThan(0);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/evidence/authority",
-            "description": "Use a submission with both documents attached."
-          }
-        },
-        {
-          "name": "Record approval",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Decision and review history are saved', () => {",
-                  "  const review = pm.response.json();",
-                  "  const status = JSON.parse(pm.request.body.raw).status;",
-                  "  pm.expect(review.submission.status).to.eql(status);",
-                  "  pm.expect(review.history[0].status).to.eql(status);",
-                  "  pm.expect(review.history[0].reviewer).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "X-XSRF-TOKEN",
-                "value": "{{csrfToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/decision",
-            "description": "Use a disposable pending submission. Fetch Get company verification review and a fresh CSRF token first.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"APPROVED\",\n  \"submittedAt\": \"{{verificationSubmittedAt}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Record change request",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Decision and review history are saved', () => {",
-                  "  const review = pm.response.json();",
-                  "  const status = JSON.parse(pm.request.body.raw).status;",
-                  "  pm.expect(review.submission.status).to.eql(status);",
-                  "  pm.expect(review.history[0].status).to.eql(status);",
-                  "  pm.expect(review.history[0].reviewer).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "X-XSRF-TOKEN",
-                "value": "{{csrfToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/decision",
-            "description": "Use a disposable pending submission. Fetch Get company verification review and a fresh CSRF token first.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"CHANGES_REQUESTED\",\n  \"submittedAt\": \"{{verificationSubmittedAt}}\",\n  \"reason\": \"Please provide a current letter naming the company representative.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Record rejection",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Decision and review history are saved', () => {",
-                  "  const review = pm.response.json();",
-                  "  const status = JSON.parse(pm.request.body.raw).status;",
-                  "  pm.expect(review.submission.status).to.eql(status);",
-                  "  pm.expect(review.history[0].status).to.eql(status);",
-                  "  pm.expect(review.history[0].reviewer).to.be.a('string').and.not.empty;",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "X-XSRF-TOKEN",
-                "value": "{{csrfToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/admin/company-verifications/{{verificationReviewId}}/decision",
-            "description": "Use a disposable pending submission. Fetch Get company verification review and a fresh CSRF token first.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"REJECTED\",\n  \"submittedAt\": \"{{verificationSubmittedAt}}\",\n  \"reason\": \"Please provide a current letter naming the company representative.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
           }
         }
       ]

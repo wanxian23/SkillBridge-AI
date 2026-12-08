@@ -1,4 +1,5 @@
 import AuthHeader from '../components/auth/AuthHeader'
+import Footer from '../components/common/Footer'
 import '../styles/auth.css'
 
 export default function AuthLayout({ title, description, children }) {
@@ -16,6 +17,7 @@ export default function AuthLayout({ title, description, children }) {
         </aside>
         <section className="auth-panel" aria-labelledby="auth-title">{children}</section>
       </main>
+      <Footer />
     </div>
   )
 }
