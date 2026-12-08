@@ -16,20 +16,24 @@
   text-align: left;
 }
 
+.admin-shell,
+.js-profile-entry-actions {
+  --adm-tint: #f0e9fc;
+  --adm-accent: #65419d;
+  --adm-ink: #14263b;
+  --adm-danger: #9a3446;
+  --adm-rose: #fbe7e8;
+  --adm-paper: #ffffff;
+}
+
 .admin-shell {
   --adm-canvas: #f1f5f7;
   --adm-shell: #35244f;
   --adm-soft: #dcc7ff;
-  --adm-tint: #f0e9fc;
-  --adm-accent: #65419d;
   --adm-surface: #f7f4fb;
-  --adm-ink: #14263b;
   --adm-muted: #4c6076;
   --adm-line: #dfe7ec;
-  --adm-danger: #9a3446;
-  --adm-rose: #fbe7e8;
   --adm-mint: #dcf5ed;
-  --adm-paper: #ffffff;
   /* Active nav icon tint: sampled from the prototype, not a named Figma token. */
   --adm-teal: #17806f;
 
@@ -634,81 +638,6 @@ textarea.adm-input {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.adm-resource-skill-search {
-  position: relative;
-}
-
-.adm-resource-skill-menu {
-  position: absolute;
-  z-index: 2;
-  inset-inline: 0;
-  top: calc(100% + 4px);
-  max-height: 15rem;
-  overflow-y: auto;
-  border: 1px solid var(--adm-line);
-  border-radius: 8px;
-  background: var(--adm-paper);
-  box-shadow: 0 8px 20px rgb(20 38 59 / 12%);
-}
-
-.adm-resource-skill-menu ul,
-.adm-resource-selected-skills {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.adm-resource-skill-menu li,
-.adm-resource-skill-menu p {
-  margin: 0;
-  padding: 10px 12px;
-}
-
-.adm-resource-skill-menu li {
-  cursor: pointer;
-}
-
-.adm-resource-skill-menu li:hover,
-.adm-resource-skill-menu li[aria-selected='true'] {
-  background: var(--adm-tint);
-}
-
-.adm-resource-selected-skills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.adm-resource-selected-skills li {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding-inline-start: 10px;
-  border-radius: 8px;
-  background: var(--adm-tint);
-  color: var(--adm-accent);
-  overflow-wrap: anywhere;
-}
-
-.adm-resource-selected-skills button {
-  flex: 0 0 auto;
-  width: 32px;
-  min-height: 32px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 18px;
-  cursor: pointer;
-}
-
-.adm-resource-selected-skills button:hover {
-  background: var(--adm-accent);
-  color: var(--adm-paper);
 }
 
 .adm-table-actions {

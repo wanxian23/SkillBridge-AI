@@ -1,0 +1,80 @@
+.js-page .skill-picker {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.adm-resource-skill-search {
+  position: relative;
+}
+
+.adm-resource-skill-menu {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: 15rem;
+  overflow-y: auto;
+  border: 1px solid var(--adm-line, #d9e3f0);
+  border-radius: 8px;
+  background: var(--adm-paper, #fff);
+  box-shadow: 0 8px 20px rgb(20 38 59 / 12%);
+}
+
+.adm-resource-skill-menu ul,
+.adm-resource-selected-skills {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-resource-skill-menu li,
+.adm-resource-skill-menu p {
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.adm-resource-skill-menu li {
+  cursor: pointer;
+}
+
+.adm-resource-skill-menu li:hover,
+.adm-resource-skill-menu li[aria-selected='true'] {
+  background: var(--adm-tint, #eef3ff);
+}
+
+.adm-resource-selected-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-resource-selected-skills li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-start: 10px;
+  border-radius: 8px;
+  background: var(--adm-tint, #eef3ff);
+  color: var(--adm-accent, #273968);
+  overflow-wrap: anywhere;
+}
+
+.adm-resource-selected-skills button {
+  flex: 0 0 auto;
+  width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.adm-resource-selected-skills button:hover {
+  background: var(--adm-accent, #273968);
+  color: var(--adm-paper, #fff);
+}

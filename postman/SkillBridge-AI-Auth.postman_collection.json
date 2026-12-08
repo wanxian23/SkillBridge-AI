@@ -99,6 +99,10 @@
     {
       "key": "authorityEvidenceData",
       "value": ""
+    },
+    {
+      "key": "jobSeekerSkillIds",
+      "value": ""
     }
   ],
   "item": [
@@ -203,6 +207,77 @@
       "description": "Sign in with a verified local Job Seeker account (role J) and keep the cookie jar enabled. The update changes your own profile. Use a disposable local account for the fictional example.",
       "item": [
         {
+          "name": "List catalogue skills for Job Seeker",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Catalogue returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Catalogue returns skills with IDs and names', () => {",
+                  "  const skills = pm.response.json();",
+                  "  pm.expect(skills).to.be.an('array');",
+                  "  skills.forEach(skill => {",
+                  "    pm.expect(skill.skillId).to.be.a('string').and.not.empty;",
+                  "    pm.expect(skill.skillName).to.be.a('string').and.not.empty;",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/profile/skills",
+            "description": "Sign in as a verified Job Seeker. Copy two IDs from this response for the save test. If the array is empty, add skills through the admin catalogue first."
+          }
+        },
+        {
+          "name": "Save Job Seeker skill selections",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Skill selections save successfully', () => pm.response.to.have.status(200));",
+                  "pm.test('Saved IDs match the requested selections', () => {",
+                  "  const requested = JSON.parse(pm.variables.get('jobSeekerSkillIds'));",
+                  "  const saved = pm.response.json().selectedSkills.map(skill => skill.skillId);",
+                  "  pm.expect(saved).to.have.members([...new Set(requested)]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/job-seekers/profile",
+            "description": "Use a disposable local Job Seeker account. This updates its profile details and replaces its skill selections. Run Get CSRF token after signing in. Set jobSeekerSkillIds to a JSON array with two IDs from List catalogue skills for Job Seeker, send, then repeat with one ID or [] to test removal. Use Get Job Seeker profile to check persistence.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Casey Lim\",\n  \"location\": \"Melaka, Malaysia\",\n  \"summary\": \"Test profile for catalogue skill selection.\",\n  \"skills\": \"\",\n  \"evidence\": \"\",\n  \"visibility\": \"Private\",\n  \"education\": [],\n  \"experience\": [],\n  \"skillIds\": {{jobSeekerSkillIds}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Get Job Seeker profile",
           "request": {
             "method": "GET",
@@ -213,6 +288,30 @@
         },
         {
           "name": "Update Job Seeker profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Profile update succeeds', () => pm.response.to.have.status(200));",
+                  "pm.test('New entry fields round-trip', () => {",
+                  "  const profile = pm.response.json();",
+                  "  const education = profile.education.find(entry => entry.institution === 'Example College' && entry.qualificationLevel === 'Diploma');",
+                  "  pm.expect(education).to.include({location: 'Melaka, Malaysia', additionalDetails: 'Completed a database design capstone.', current: false});",
+                  "  const experience = profile.experience.find(entry => entry.company === 'Example Studio' && entry.current);",
+                  "  pm.expect(experience).to.include({current: true, endDate: ''});",
+                  "});",
+                  "pm.test('Additional profile fields round-trip', () => {",
+                  "  const sent = JSON.parse(pm.request.body.raw).additionalProfile;",
+                  "  const { profilePhotoPath, ...details } = pm.response.json().additionalProfile;",
+                  "  pm.expect(details).to.deep.equal(sent);",
+                  "  pm.expect(profilePhotoPath).to.eql('/api/job-seekers/profile/photo');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -227,7 +326,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Casey Lim\",\n  \"location\": \"Melaka\",\n  \"interest\": \"Software development\",\n  \"summary\": \"Recent computing graduate.\",\n  \"skills\": \"Java, SQL\",\n  \"evidence\": \"Coursework database project\",\n  \"employment\": \"Not currently employed\",\n  \"visibility\": \"Private\",\n  \"education\": [\n    {\n      \"id\": \"2f0eae2d-cac0-4493-881a-1a2d3c4b5a60\",\n      \"institution\": \"Example College\",\n      \"qualification\": \"Diploma\",\n      \"fieldOfStudy\": \"Computing\",\n      \"startDate\": \"2022-01\",\n      \"endDate\": \"2025-06\",\n      \"result\": \"\"\n    }\n  ],\n  \"experience\": [\n    {\n      \"id\": \"3f0eae2d-cac0-4493-881a-1a2d3c4b5a61\",\n      \"jobTitle\": \"Software Intern\",\n      \"company\": \"Example Studio\",\n      \"employmentType\": \"Internship\",\n      \"location\": \"Melaka\",\n      \"startDate\": \"2024-01\",\n      \"endDate\": \"2024-06\",\n      \"responsibilities\": \"Documented a demo API.\"\n    }\n  ]\n}",
+              "raw": "{\n  \"name\": \"Casey Lim\",\n  \"location\": \"Melaka\",\n  \"interest\": \"Software development\",\n  \"summary\": \"Recent computing graduate.\",\n  \"skills\": \"Java, SQL\",\n  \"evidence\": \"Coursework database project\",\n  \"employment\": \"Not currently employed\",\n  \"visibility\": \"Private\",\n  \"education\": [\n    {\n      \"id\": \"2f0eae2d-cac0-4493-881a-1a2d3c4b5a60\",\n      \"institution\": \"Example College\",\n      \"qualification\": \"Diploma\",\n      \"fieldOfStudy\": \"Computing\",\n      \"startDate\": \"2022-01\",\n      \"endDate\": \"2025-06\",\n      \"result\": \"\",\n      \"location\": \"Melaka, Malaysia\",\n      \"qualificationLevel\": \"Diploma\",\n      \"additionalDetails\": \"Completed a database design capstone.\",\n      \"current\": false\n    }\n  ],\n  \"experience\": [\n    {\n      \"id\": \"3f0eae2d-cac0-4493-881a-1a2d3c4b5a61\",\n      \"jobTitle\": \"Software Intern\",\n      \"company\": \"Example Studio\",\n      \"employmentType\": \"Internship\",\n      \"location\": \"Melaka\",\n      \"startDate\": \"2024-01\",\n      \"endDate\": \"\",\n      \"responsibilities\": \"Documented a demo API.\",\n      \"current\": true\n    }\n  ],\n  \"additionalProfile\": {\n    \"dateOfBirth\": \"2001-09-15\",\n    \"nationality\": \"Malaysian\",\n    \"mailingAddress\": \"12 Jalan Contoh, Melaka\",\n    \"educationLevel\": \"Diploma\",\n    \"graduationYear\": \"2025\",\n    \"linkedInUrl\": \"https://www.linkedin.com/in/casey-example\",\n    \"portfolioUrl\": \"https://example.com/portfolio\",\n    \"preferredLocation\": \"Melaka\",\n    \"preferredWorkMode\": \"Hybrid\",\n    \"preferredEmploymentType\": \"Full-time\",\n    \"noticePeriodDays\": \"30\"\n  },\n  \"photoData\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -235,7 +334,31 @@
               }
             },
             "url": "{{baseUrl}}/api/job-seekers/profile",
-            "description": "Run Get CSRF token after Sign in and before this request. 200 returns the updated profile with persistent entry IDs. 400 for invalid fields or dates, 401 for a missing session when CSRF is valid, 403 for invalid CSRF or a different role, 409 for a database constraint conflict. Existing entries omitted from the request are retained. Reusing the example entry UUIDs updates those rows without adding duplicates."
+            "description": "Use a disposable Job Seeker account and fetch CSRF after sign-in. Updates the profile and uploads a small PNG fixture. Existing entries omitted from the request are retained. Run Get saved Job Seeker photo afterward."
+          }
+        },
+        {
+          "name": "Get saved Job Seeker photo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Signed-in Job Seeker receives a PNG', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png');",
+                  "  pm.expect(pm.response.size().body).to.be.greaterThan(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/profile/photo",
+            "description": "Run Update Job Seeker profile first. Uses the signed-in account's cookie and returns 404 if that account has no uploaded photo."
           }
         }
       ]

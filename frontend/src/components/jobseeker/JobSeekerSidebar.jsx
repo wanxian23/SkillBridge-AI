@@ -76,7 +76,7 @@ const JobSeekerSidebar = ({ fullName }) => {
           CURRENT LOGIN <br></br>
           <span className="jobseeker-name">{fullName}</span>
         </h3>
-        <SignOutButton className="logout-button" />
+        <SignOutButton className="logout-button" messageClassName="auth-message--jobseeker" />
       </div>
     </div>
   )

@@ -160,6 +160,7 @@ CREATE TABLE JOB_SEEKER
      Graduation_Year           DECIMAL(4,0) , 
      Profile_Visibility        CHAR (1)  NOT NULL , 
      Profile_Photo_Path        VARCHAR (255) , 
+     Profile_Photo_Data        MEDIUMBLOB ,
      LinkedIn_URL              VARCHAR (300) , 
      Portfolio_URL             VARCHAR (300) , 
      Nationality               VARCHAR (100)  NOT NULL , 

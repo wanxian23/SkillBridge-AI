@@ -7,7 +7,7 @@ import Button from '../../components/admin/Button'
 import NotFoundNotice from '../../components/admin/NotFoundNotice'
 import FeedbackDialog from '../../components/admin/FeedbackDialog'
 import LoadNotice from '../../components/admin/LoadNotice'
-import ResourceSkillPicker from '../../components/admin/ResourceSkillPicker'
+import SkillPicker from '../../components/common/SkillPicker'
 import useApiLoad from '../../hooks/useApiLoad'
 import {
   createResource,
@@ -164,7 +164,9 @@ function ResourceForm({ resource, skills }) {
             <Field label="Resource title" required {...bind('title')} />
             <Field label="Description" required {...bind('description')} />
             <Field label="Resource URL" required type="url" inputMode="url" {...bind('url')} />
-            <ResourceSkillPicker
+            <SkillPicker
+              required
+              emptyMessage="Add skills from the Skills page before saving a resource."
               options={skillOptions}
               selectedIds={values.skillIds}
               error={errors.skillIds}
