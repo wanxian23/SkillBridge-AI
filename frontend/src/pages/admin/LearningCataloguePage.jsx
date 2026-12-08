@@ -119,7 +119,7 @@ export default function LearningCataloguePage() {
         onFilterChange={setFilter}
         filterOptions={filterOptions}
       />
-      <ManagementTable columns={COLUMNS} rows={rows} />
+      <ManagementTable columns={COLUMNS} rows={rows} divided />
       {deletion?.succeeded && (
         <FeedbackDialog
           status="Success"

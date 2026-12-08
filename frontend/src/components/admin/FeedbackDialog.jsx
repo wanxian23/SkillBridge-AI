@@ -3,6 +3,7 @@ import AuthMessage from '../auth/AuthMessage'
 export default function FeedbackDialog({ tone, status, title, message, details, primary, secondary, onClose }) {
   return (
     <AuthMessage
+      className="auth-message--admin"
       tone={tone}
       label={status}
       title={title}

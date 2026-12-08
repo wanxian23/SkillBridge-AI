@@ -17,6 +17,10 @@ const COLUMNS = [
   { label: 'ACTION', width: '204fr' },
 ]
 
+const STATUS_ORDER = ['UNDER_REVIEW', 'SUSPENDED', 'ACTIVE', 'BANNED']
+const statusOrder = new Map(STATUS_ORDER.map((status, index) => [status, index]))
+const nameOrder = new Intl.Collator('en-MY', { sensitivity: 'base' })
+
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All roles and statuses' },
   {
@@ -67,6 +71,11 @@ export default function UserAccountsPage() {
       (!text ||
         user.fullName.toLowerCase().includes(text) ||
         user.email.toLowerCase().includes(text)),
+  ).sort((a, b) =>
+    (statusOrder.get(a.accountStatus) ?? STATUS_ORDER.length)
+      - (statusOrder.get(b.accountStatus) ?? STATUS_ORDER.length)
+    || nameOrder.compare(a.fullName, b.fullName)
+    || nameOrder.compare(a.email, b.email),
   )
 
   const awaiting = shown.filter((user) => user.accountStatus === 'UNDER_REVIEW').length
@@ -89,11 +98,11 @@ export default function UserAccountsPage() {
       roleLabel(user.role),
       userStatusLabel(user.accountStatus),
       user.role === 'A' ? null : user.accountStatus === 'UNDER_REVIEW' ? (
-        <Button to={`/admin/users/${user.userId}/review`} variant="tint">
+        <Button to={`/admin/users/${user.userId}/review`} variant="tint" icon="search" iconPosition="start">
           Review account
         </Button>
       ) : user.accountStatus === 'SUSPENDED' ? (
-        <Button to={`/admin/users/${user.userId}/review`} variant="tint">
+        <Button to={`/admin/users/${user.userId}/review`} variant="tint" icon="restore" iconPosition="start">
           Restore account
         </Button>
       ) : null,
@@ -115,7 +124,7 @@ export default function UserAccountsPage() {
         onFilterChange={setFilter}
         filterOptions={FILTER_OPTIONS}
       />
-      <ManagementTable columns={COLUMNS} rows={rows} />
+      <ManagementTable columns={COLUMNS} rows={rows} divided />
       <Card title="Review before changing access" tone="tint" compact>
         <p>
           Account status controls access to SkillBridge AI. Company verification is reviewed

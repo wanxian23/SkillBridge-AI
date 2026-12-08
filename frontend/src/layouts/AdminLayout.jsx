@@ -45,7 +45,7 @@ function AdminShell() {
         <div className="adm-sidebar-footer">
           <p className="adm-demo-label">CURRENT LOGIN</p>
           <p className="adm-demo-user">{profile?.fullName ?? 'Administrator'}</p>
-          <SignOutButton className="adm-signout" />
+          <SignOutButton className="adm-signout" messageClassName="auth-message--admin" />
         </div>
       </aside>
 

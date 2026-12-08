@@ -87,37 +87,26 @@ function ProfileForm({ profile }) {
         title="Edit my profile"
         subtitle="Manage the account details used to identify your administrative actions."
       />
-      <div className="adm-columns">
-        <form onSubmit={handleSubmit} noValidate className="adm-form">
-          <Card title="Account details">
-            <Field label="Full name" required autoComplete="name" {...bind('fullName')} />
-            <Field
-              label="Email address"
-              required
-              type="email"
-              autoComplete="email"
-              {...bind('email')}
-            />
-            <div className="adm-actions adm-actions--stack">
-              <Button type="submit" disabled={saving} style={{ width: 200 }}>
-                {saving ? 'Saving…' : 'Save changes'}
-              </Button>
-              <Button to="/admin/profile" variant="tint" style={{ width: 200 }}>
-                Cancel
-              </Button>
-            </div>
-          </Card>
-        </form>
-
-        <Card title="Your administrator identity" tone="tint" className="adm-identity">
-          <p className="adm-eyebrow-muted">ADMINISTRATOR ID</p>
-          <p className="adm-identity-id">{profile.userId}</p>
-          <p className="adm-ink adm-identity-line">Role: Administrator</p>
-          <p className="adm-ink adm-identity-line">Account status: Active</p>
-          <p>Company verification decisions are recorded against your administrator account.</p>
-          <p className="adm-note">Your administrator ID and role cannot be edited here.</p>
+      <form onSubmit={handleSubmit} noValidate className="adm-form adm-profile-edit">
+        <Card title="Account details">
+          <Field label="Full name" required autoComplete="name" {...bind('fullName')} />
+          <Field
+            label="Email address"
+            required
+            type="email"
+            autoComplete="email"
+            {...bind('email')}
+          />
+          <div className="adm-actions adm-actions--stack">
+            <Button type="submit" disabled={saving} style={{ width: 200 }}>
+              {saving ? 'Saving…' : 'Save changes'}
+            </Button>
+            <Button to="/admin/profile" variant="tint" style={{ width: 200 }}>
+              Cancel
+            </Button>
+          </div>
         </Card>
-      </div>
+      </form>
 
       {dialog?.kind === 'saved' && (
         <FeedbackDialog
