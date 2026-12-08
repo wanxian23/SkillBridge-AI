@@ -19,47 +19,38 @@ export default function ProfilePage() {
       <PageHeading
         title="My profile"
         subtitle="Manage the account details used to identify your administrative actions."
-        action={profile && <Button to="/admin/profile/edit" style={{ width: 200 }}>Edit profile</Button>}
       />
       {!profile ? (
         <LoadNotice status={status} onRetry={reload} what="your profile" />
       ) : (
-        <div className="adm-columns adm-account-details">
+        <div className="adm-columns">
           <Card title="Account details">
-            <dl className="adm-detail">
+            <dl className="adm-detail adm-profile-details">
               <div>
                 <dt>Full name</dt>
-                <dd>{profile.fullName}</dd>
+                <dd className="adm-profile-name">{profile.fullName}</dd>
               </div>
               <div>
                 <dt>Email address</dt>
                 <dd>{profile.email}</dd>
               </div>
             </dl>
+            <div>
+              <Button to="/admin/profile/edit" style={{ width: 200 }}>
+                Edit profile
+              </Button>
+            </div>
           </Card>
 
-          <Card title="Administrator identity" className="adm-identity">
-            <dl className="adm-detail">
-              <div>
-                <dt>Administrator ID</dt>
-                <dd>{profile.userId}</dd>
-              </div>
-              <div>
-                <dt>Role</dt>
-                <dd>Administrator</dd>
-              </div>
-              <div>
-                <dt>Account status</dt>
-                <dd>
-                  <span className={profile.accountStatus === 'ACTIVE' ? 'adm-identity-active' : undefined}>
-                    {STATUS_LABELS[profile.accountStatus] ?? profile.accountStatus}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-            <p className="adm-identity-help">
-              Company verification decisions are recorded against this account.
+          <Card title="Your administrator identity" tone="tint" className="adm-identity">
+            <p className="adm-eyebrow-muted">ADMINISTRATOR ID</p>
+            <p className="adm-identity-id">{profile.userId}</p>
+            <p className="adm-ink adm-identity-line">Role: Administrator</p>
+            <p className="adm-ink adm-identity-line">
+              Account status: {STATUS_LABELS[profile.accountStatus] ?? profile.accountStatus}
             </p>
+            <p>Company verification decisions are recorded against your administrator account.</p>
+            <p className="adm-note">Your administrator ID and role cannot be edited here.</p>
           </Card>
         </div>
       )}

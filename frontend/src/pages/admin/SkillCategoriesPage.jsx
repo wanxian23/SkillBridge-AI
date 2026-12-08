@@ -173,7 +173,7 @@ export default function SkillCategoriesPage() {
         onFilterChange={setFilter}
         filterOptions={[{ value: '', label: 'All categories' }, ...categories]}
       />
-      <ManagementTable columns={COLUMNS} rows={rows} divided emptyMessage={skills.length ? undefined : 'No skills yet.'} />
+      <ManagementTable columns={COLUMNS} rows={rows} emptyMessage={skills.length ? undefined : 'No skills yet.'} />
       {saveDialog?.kind === 'confirm' && (
         <FeedbackDialog
           status="Confirm changes"

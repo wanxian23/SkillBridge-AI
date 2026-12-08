@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import Icon from './Icon'
 
-// variant: primary | tint | outline | danger | danger-solid
+// variant: primary | tint | outline | danger
 // Pass `to` to render a router link, otherwise a real <button> is rendered.
 export default function Button({
   to,
