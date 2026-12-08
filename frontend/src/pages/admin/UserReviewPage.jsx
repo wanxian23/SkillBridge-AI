@@ -14,22 +14,30 @@ function UserReview({ user }) {
   const navigate = useNavigate()
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState(null)
+  const [confirmation, setConfirmation] = useState(null)
+  const [completed, setCompleted] = useState(null)
 
   const underReview = user.accountStatus === 'UNDER_REVIEW'
   const suspended = user.accountStatus === 'SUSPENDED'
+  const confirmingSuspension = confirmation === 'SUSPENDED'
+  const completedSuspension = completed === 'SUSPENDED'
+  const dismissConfirmation = () => setConfirmation(null)
+  const viewOutcome = () => navigate(`/admin/users/${user.userId}/outcome`)
 
   async function change(status) {
     if (saving) return
     setSaving(true)
     try {
       await updateUserStatus(user.userId, status)
-      navigate(`/admin/users/${user.userId}/outcome`)
+      setCompleted(status)
     } catch (error) {
       setFailure(
         errorStatus(error) === 400 || errorStatus(error) === 404
           ? errorMessage(error)
           : 'The account status was not changed. Please try again.',
       )
+    } finally {
+      dismissConfirmation()
       setSaving(false)
     }
   }
@@ -41,7 +49,7 @@ function UserReview({ user }) {
         subtitle={`${user.fullName} · ${roleLabel(user.role)}`}
       />
       <div className="adm-columns">
-        <div className="adm-stack">
+        <div className="adm-stack adm-account-details">
           <DetailCard
             title="Account information"
             items={[
@@ -70,13 +78,16 @@ function UserReview({ user }) {
           <DecisionPanel
             title="Suspend this account?"
             description="Suspension prevents this user from signing in. If the account has no problem, restore it to Active instead."
-            confirmLabel="Confirm suspension"
-            onConfirm={() => change('SUSPENDED')}
+            confirmLabel="Suspend account"
+            confirmVariant="danger-solid"
+            onConfirm={() => setConfirmation('SUSPENDED')}
             confirmDisabled={saving}
             altLabel="Restore to Active"
-            onAlt={() => change('ACTIVE')}
+            altVariant="primary"
+            onAlt={() => setConfirmation('ACTIVE')}
             altDisabled={saving}
             cancelLabel="Cancel review"
+            cancelVariant="outline"
             cancelTo="/admin/users"
           />
         )}
@@ -84,9 +95,9 @@ function UserReview({ user }) {
           <DecisionPanel
             title="Restore this account?"
             description="Restoring sets the account back to Active, so the user can sign in again."
-            altLabel="Restore to Active"
-            onAlt={() => change('ACTIVE')}
-            altDisabled={saving}
+            confirmLabel="Restore to Active"
+            onConfirm={() => setConfirmation('ACTIVE')}
+            confirmDisabled={saving}
             cancelLabel="Back to accounts"
             cancelTo="/admin/users"
           />
@@ -101,6 +112,36 @@ function UserReview({ user }) {
         )}
       </div>
 
+      {confirmation && (
+        <FeedbackDialog
+          tone={confirmingSuspension ? 'error' : undefined}
+          status="Confirm status change"
+          title={confirmingSuspension ? 'Suspend this account?' : 'Restore this account to Active?'}
+          message={confirmingSuspension
+            ? `${user.fullName} will be signed out and unable to sign in while the account is suspended.`
+            : `${user.fullName}’s account will return to Active and can sign in again.`}
+          primary={{
+            label: saving ? 'Updating…' : confirmingSuspension ? 'Confirm suspension' : 'Restore to Active',
+            onClick: () => change(confirmation),
+            danger: confirmingSuspension,
+            disabled: saving,
+            keepOpen: true,
+          }}
+          secondary={saving ? undefined : { label: 'Cancel', onClick: dismissConfirmation }}
+          onClose={saving ? undefined : dismissConfirmation}
+        />
+      )}
+      {completed && (
+        <FeedbackDialog
+          status="Success"
+          title={completedSuspension ? 'Account suspended' : 'Account restored'}
+          message={completedSuspension
+            ? `${user.fullName}’s account has been suspended.`
+            : `${user.fullName}’s account has been restored to Active.`}
+          primary={{ label: 'View outcome', onClick: viewOutcome }}
+          onClose={viewOutcome}
+        />
+      )}
       {failure && (
         <FeedbackDialog
           tone="error"

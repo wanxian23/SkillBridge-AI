@@ -214,6 +214,10 @@
   padding: 24px 40px 10px;
 }
 
+.adm-main:has(> .adm-account-details > .adm-identity) > .footer {
+  margin-top: auto;
+}
+
 .adm-context {
   display: flex;
   align-items: center;
@@ -240,10 +244,18 @@
   line-height: 18px;
 }
 
-.adm-heading {
+.adm-heading,
+.adm-heading-copy {
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.adm-heading--with-action {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
 }
 
 .admin-shell .adm-heading h1 {
@@ -357,6 +369,28 @@
 
 .adm-detail {
   margin: 0;
+}
+
+.adm-account-details .adm-detail > div {
+  display: grid;
+  gap: 8px;
+}
+
+.adm-account-details .adm-detail > div + div {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--adm-line);
+}
+
+.adm-account-details .adm-detail dt,
+.adm-account-details .adm-detail dd {
+  margin: 0;
+}
+
+.adm-account-details .adm-detail dd {
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .adm-lines p {
@@ -573,6 +607,15 @@
   background: #f6d5d8;
 }
 
+.adm-btn--danger-solid {
+  background: #a61b29;
+  color: #fff;
+}
+
+.adm-btn--danger-solid:hover:not(:disabled) {
+  background: #871623;
+}
+
 .adm-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -701,6 +744,30 @@ textarea.adm-input {
   flex-direction: column;
   gap: 16px;
   min-width: 720px;
+}
+
+.adm-table-inner--divided {
+  gap: 0;
+}
+
+.adm-table-inner--divided .adm-table-head {
+  border-radius: 8px;
+}
+
+.adm-table-inner--divided .adm-table-head > :last-child {
+  text-align: center;
+}
+
+.adm-table-inner--divided .adm-table-row {
+  align-items: center;
+}
+
+.adm-table-inner--divided .adm-table-actions {
+  justify-content: center;
+}
+
+.adm-table-inner--divided .adm-table-row + .adm-table-row {
+  border-top: 1px solid var(--adm-line);
 }
 
 .adm-table-head,
@@ -835,22 +902,6 @@ textarea.adm-input {
 
 /* ---------- Profile ---------- */
 
-.adm-profile-details {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.adm-profile-details dt {
-  margin-bottom: 8px;
-}
-
-.adm-profile-name {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 35px;
-}
-
 .adm-actions--stack {
   flex-direction: column;
   gap: 16px;
@@ -858,6 +909,36 @@ textarea.adm-input {
 
 .adm-identity {
   align-self: start;
+  min-width: 0;
+}
+
+.adm-account-details .adm-identity .adm-detail > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px 16px;
+}
+
+.adm-account-details .adm-identity .adm-detail > div + div {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.adm-account-details .adm-identity .adm-detail dd {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.adm-identity-active {
+  color: #17624f;
+}
+
+.adm-identity .adm-identity-help {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--adm-surface);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .adm-eyebrow-muted {
