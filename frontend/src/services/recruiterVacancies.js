@@ -1,0 +1,45 @@
+import api from './api'
+
+const withCookies = { withCredentials: true }
+
+async function csrfHeaders() {
+  const { data } = await api.get('/users/csrf', withCookies)
+  return { [data.headerName]: data.token }
+}
+
+export async function getRecruiterVacancies(signal) {
+  const { data } = await api.get('/recruiters/vacancies', {
+    ...withCookies,
+    signal,
+  })
+  return data
+}
+
+export async function getRecruiterVacancy(id, signal) {
+  const { data } = await api.get(`/recruiters/vacancies/${id}`, {
+    ...withCookies,
+    signal,
+  })
+  return data
+}
+
+export async function saveRecruiterVacancy(vacancy, id) {
+  const headers = await csrfHeaders()
+  const options = { ...withCookies, headers }
+  const { data } = id
+    ? await api.put(`/recruiters/vacancies/${id}`, vacancy, options)
+    : await api.post('/recruiters/vacancies', vacancy, options)
+  return data
+}
+
+export async function deleteRecruiterVacancy(id) {
+  const headers = await csrfHeaders()
+  await api.delete(`/recruiters/vacancies/${id}`, {
+    ...withCookies,
+    headers,
+  })
+}
+
+export function vacancyApiError(error) {
+  return error.response?.data?.message || 'Could not save the vacancy. Please try again.'
+}
