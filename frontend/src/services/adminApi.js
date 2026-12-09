@@ -62,3 +62,10 @@ export const saveCompanyVerificationDecision = (id, body) =>
   write('put', `${companyVerifications}/${encodeURIComponent(id)}/decision`, body)
 export const companyEvidenceUrl = (id, kind) =>
   api.getUri({ url: `${companyVerifications}/${encodeURIComponent(id)}/evidence/${kind}` })
+
+const profileChanges = '/admin/company-profile-changes'
+export const listCompanyProfileChanges = (_arg, signal) => read(profileChanges, signal)
+export const saveCompanyProfileChangeDecision = (id, body) =>
+  write('put', `${profileChanges}/${encodeURIComponent(id)}/decision`, body)
+export const companyProfileChangeEvidenceUrl = (id, kind) =>
+  api.getUri({ url: `${profileChanges}/${encodeURIComponent(id)}/evidence/${kind}` })

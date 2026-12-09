@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Admin overview', icon: 'home' },
   { to: '/admin/users', label: 'User accounts', icon: 'user' },
   { to: '/admin/companies', label: 'Company verification', icon: 'user' },
+  { to: '/admin/company-profile-changes', label: 'Profile change requests', icon: 'user' },
   { to: '/admin/vacancies', label: 'Vacancy moderation', icon: 'job' },
   { to: '/admin/learning', label: 'Learning catalogue', icon: 'map' },
   { to: '/admin/skills', label: 'Skills', icon: 'map' },

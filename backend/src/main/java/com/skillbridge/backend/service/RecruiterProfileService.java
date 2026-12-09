@@ -30,18 +30,14 @@ public class RecruiterProfileService {
     @Transactional
     public RecruiterProfile updateProfile(String userId, RecruiterProfile profile) {
         String email = profile.email().strip().toLowerCase(Locale.ROOT);
-        users.findByEmail(email)
-                .filter(existing -> !existing.getUserId().equals(userId))
-                .ifPresent(existing -> {
-                    throw new DuplicateEmailException("Email is already registered.");
-                });
-
-        RecruiterProfile normalized = new RecruiterProfile(
-                profile.name(), email, profile.phone(), profile.companyDisplayName(),
-                profile.registeredCompanyName(), profile.companyRegistrationNumber(),
-                profile.companyWebsite(), profile.companyAddress(), profile.companyDescription(),
-                profile.jobPosition());
-        profiles.saveProfile(userId, normalized);
+        assertEmailAvailable(userId, email);
+        RecruiterProfile current = profiles.getProfile(userId);
+        if (!current.name().strip().equals(profile.name().strip())
+                || !current.companyAddress().strip().equals(profile.companyAddress().strip())) {
+            throw new IllegalArgumentException(
+                    "Changes to the company representative or address must be submitted for Admin review.");
+        }
+        profiles.savePublicProfile(userId, normalize(profile, email));
         return profiles.getProfile(userId);
     }
 
@@ -57,7 +53,10 @@ public class RecruiterProfileService {
         if (!submission.declarationConfirmed()) {
             throw new IllegalArgumentException("Confirm the declaration before submitting your verification.");
         }
-        RecruiterProfile profile = updateProfile(userId, submission.profile());
+        String email = submission.profile().email().strip().toLowerCase(Locale.ROOT);
+        assertEmailAvailable(userId, email);
+        RecruiterProfile profile = normalize(submission.profile(), email);
+        profiles.saveProfile(userId, profile);
         if (profile.registeredCompanyName().isBlank()
                 || profile.companyRegistrationNumber().isBlank()) {
             throw new IllegalArgumentException(
@@ -94,5 +93,21 @@ public class RecruiterProfileService {
             throw new IllegalArgumentException("Each verification document must be non-empty and must not exceed 5 MB.");
         }
         return bytes;
+    }
+
+    private void assertEmailAvailable(String userId, String email) {
+        users.findByEmail(email)
+                .filter(existing -> !existing.getUserId().equals(userId))
+                .ifPresent(existing -> {
+                    throw new DuplicateEmailException("Email is already registered.");
+                });
+    }
+
+    private static RecruiterProfile normalize(RecruiterProfile profile, String email) {
+        return new RecruiterProfile(
+                profile.name().strip(), email, profile.phone().strip(), profile.companyDisplayName().strip(),
+                profile.registeredCompanyName(), profile.companyRegistrationNumber(),
+                profile.companyWebsite(), profile.companyAddress().strip(), profile.companyDescription().strip(),
+                profile.jobPosition().strip());
     }
 }
