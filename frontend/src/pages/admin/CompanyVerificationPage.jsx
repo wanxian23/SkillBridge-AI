@@ -73,7 +73,8 @@ export default function CompanyVerificationPage() {
     <>
       <PageHeading title="Company verification"
         subtitle="Review employer identity and authority before enabling recruitment."
-        context="ADMINISTRATOR · Employer verification" showUser={false} />
+        context="ADMINISTRATOR · Employer verification" showUser={false}
+        action={<Button to="/admin/company-profile-changes" variant="outline">Profile change requests</Button>} />
       {result.status !== 'ready' ? (
         <LoadNotice status={result.status} what="the verification queue" onRetry={() => setReload(value => value + 1)} />
       ) : (

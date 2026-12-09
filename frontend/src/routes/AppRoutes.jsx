@@ -26,6 +26,7 @@ import UserAccountsPage from '../pages/admin/UserAccountsPage'
 import UserReviewPage from '../pages/admin/UserReviewPage'
 import UserOutcomePage from '../pages/admin/UserOutcomePage'
 import CompanyVerificationPage from '../pages/admin/CompanyVerificationPage'
+import CompanyProfileChangesPage from '../pages/admin/CompanyProfileChangesPage'
 import CompanyReviewPage from '../pages/admin/CompanyReviewPage'
 import CompanyEvidencePage from '../pages/admin/CompanyEvidencePage'
 import CompanyRequestChangesPage from '../pages/admin/CompanyRequestChangesPage'
@@ -101,6 +102,7 @@ export default function AppRoutes() {
           <Route path="users/:id/outcome" element={<UserOutcomePage />} />
 
           <Route path="companies" element={<CompanyVerificationPage />} />
+          <Route path="company-profile-changes" element={<CompanyProfileChangesPage />} />
           <Route path="companies/:id" element={<CompanyReviewPage />} />
           <Route path="companies/:id/evidence" element={<CompanyEvidencePage />} />
           <Route path="companies/:id/request-changes" element={<CompanyRequestChangesPage />} />
