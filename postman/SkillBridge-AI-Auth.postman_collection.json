@@ -1315,6 +1315,31 @@
       "description": "Sign in with an active Recruiter account (role R) first and keep the cookie jar enabled. Set the recruiter variables. For Submit verification, set each evidence data variable to the Base64 content of a PDF, PNG or JPG file no larger than 5 MB.",
       "item": [
         {
+          "name": "List existing skills for vacancy suggestions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns the skill catalogue for a recruiter', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const skills = pm.response.json();",
+                  "  pm.expect(skills).to.be.an('array');",
+                  "  skills.forEach(skill => pm.expect(skill.skillName).to.be.a('string').and.not.empty);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/vacancies/skills",
+            "description": "Sign in as a recruiter with the Postman cookie jar enabled. Returns the existing skill names suggested in the vacancy editor."
+          }
+        },
+        {
           "name": "Get recruiter profile",
           "request": {
             "method": "GET",

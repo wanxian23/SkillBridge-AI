@@ -1,41 +1,41 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Button } from '../HrShared'
+import AuthMessage from '../../../components/auth/AuthMessage'
+import trashIcon from '../../../assets/icons/trash.svg'
+import editIcon from '../../../assets/icons/pencil-square.svg'
+import applicantsIcon from '../../../assets/icons/person.svg'
+import useApiLoad from '../../../hooks/useApiLoad'
+import '../../../styles/skillPicker.css'
 import {
   getRecruiterVacancies,
   getRecruiterVacancy,
+  listVacancySkills,
   saveRecruiterVacancy,
   deleteRecruiterVacancy,
   vacancyApiError,
 } from '../../../services/recruiterVacancies'
 
 const initialVacancy = {
-  title: 'Junior Web Developer',
-  category: 'Software development',
-  description: (
-    'Assist the team to build and maintain web applications. Work with designers '
-    + 'and developers to deliver user-friendly features.'
-  ),
-  location: 'Melaka',
-  employmentType: 'Full-time',
-  salaryMin: '3000',
-  salaryMax: '4000',
-  qualificationRequirement: 'Diploma or degree in Computer Science, Software Engineering, or a related field.',
+  title: '',
+  category: '',
+  description: '',
+  location: '',
+  employmentType: '',
+  salaryMin: '',
+  salaryMax: '',
+  qualificationRequirement: '',
   experienceType: 'NONE',
-  experienceRequirement: 'Fresh graduates are welcome.',
-  careerLevel: 'Junior',
+  experienceRequirement: '',
+  careerLevel: '',
   minimumExperienceMonths: '',
   acceptsInternshipExperience: true,
-  minimumQualificationLevel: 'DIPLOMA',
-  acceptedFields: 'Computer Science, Software Engineering, Information Technology, or related fields',
+  minimumQualificationLevel: '',
+  acceptedFields: '',
   acceptsEquivalentQualification: true,
   acceptsProjectEvidence: true,
-  closingDate: '2027-06-30',
+  closingDate: '',
   status: 'DRAFT',
-  skills: [
-    { name: 'JavaScript', proficiency: 'INTERMEDIATE', mandatory: true },
-    { name: 'React', proficiency: 'BEGINNER', mandatory: true },
-    { name: 'Git', proficiency: 'BEGINNER', mandatory: false },
-  ],
+  skills: [],
 }
 
 function errorMessage(error) {
@@ -76,10 +76,27 @@ function vacancyFromApi(vacancy) {
   }
 }
 
+function VacancyAction({ label, icon, onClick, disabled, disabledHint, destructive }) {
+  return (
+    <span className="hr-vacancy-action">
+      <button type="button" className={destructive ? 'hr-delete-vacancy' : undefined}
+        aria-label={label} disabled={disabled} onClick={onClick}>
+        <span className="hr-remove-skill-icon" aria-hidden="true" style={{ '--icon-url': `url("${icon}")` }} />
+      </button>
+      <span className="hr-remove-skill-hint" aria-hidden="true">
+        {disabled && disabledHint ? disabledHint : label}
+      </span>
+    </span>
+  )
+}
+
 export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacancyFilter }) {
   const [vacancies, setVacancies] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [vacancyToDelete, setVacancyToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteResult, setDeleteResult] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -109,20 +126,20 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
   const publishedCount = vacancies.filter(vacancy => vacancy.status === 'PUBLISHED').length
   const draftCount = vacancies.filter(vacancy => vacancy.status === 'DRAFT').length
 
-  async function handleDelete(vacancy) {
-    const hasApplications = vacancy.applicationCount > 0
-    const confirmation = hasApplications
-      ? 'This vacancy has applications and cannot be deleted.'
-      : `Delete “${vacancy.title}”? This action cannot be undone.`
+  async function handleDelete() {
+    const vacancy = vacancyToDelete
+    if (!vacancy || vacancy.applicationCount > 0 || deleting) return
 
-    if (hasApplications || !window.confirm(confirmation)) return
-
-    setError('')
+    setDeleting(true)
     try {
       await deleteRecruiterVacancy(vacancy.id)
       setVacancies(current => current.filter(item => item.id !== vacancy.id))
+      setDeleteResult({ message: `“${vacancy.title}” was deleted.` })
     } catch (deleteError) {
-      setError(vacancyApiError(deleteError))
+      setDeleteResult({ message: vacancyApiError(deleteError), failed: true })
+    } finally {
+      setVacancyToDelete(null)
+      setDeleting(false)
     }
   }
 
@@ -193,21 +210,15 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
               {vacancy.status === 'DRAFT' ? 'Not published' : `${vacancy.applicationCount} applicants`}
             </strong>
             <div className="hr-vacancy-actions">
-              <button onClick={() => go(`vacancy/edit/${vacancy.id}`)}>
-                {vacancy.status === 'DRAFT' ? 'Continue draft' : 'Edit vacancy'}
-              </button>
+              <VacancyAction icon={editIcon} label={vacancy.status === 'DRAFT' ? 'Continue draft' : 'Edit vacancy'}
+                onClick={() => go(`vacancy/edit/${vacancy.id}`)} />
               {vacancy.status === 'PUBLISHED' && (
-                <button onClick={() => go('applicants/all')}>View applicants</button>
+                <VacancyAction icon={applicantsIcon} label="View applicants" onClick={() => go('applicants/all')} />
               )}
-              <button
-                className="hr-delete-vacancy"
+              <VacancyAction icon={trashIcon} label="Delete vacancy" destructive
                 disabled={vacancy.applicationCount > 0}
-                title={vacancy.applicationCount > 0
-                  ? 'Vacancies with applications cannot be deleted'
-                  : undefined}
-                onClick={() => handleDelete(vacancy)}>
-                Delete vacancy
-              </button>
+                disabledHint="Vacancies with applications cannot be deleted"
+                onClick={() => setVacancyToDelete(vacancy)} />
             </div>
           </div>
         ))}
@@ -220,14 +231,44 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
           requirements. Your company must be verified before publishing.
         </p>
       </aside>
+      {vacancyToDelete && (
+        <AuthMessage
+          label="Confirmation"
+          title="Delete vacancy?"
+          message={`Delete “${vacancyToDelete.title}”? This action cannot be undone.`}
+          action={{
+            label: deleting ? 'Deleting…' : 'Delete vacancy',
+            run: handleDelete,
+            danger: true,
+            disabled: deleting,
+            keepOpen: true,
+          }}
+          secondary={deleting ? undefined : { label: 'Cancel', run: () => setVacancyToDelete(null) }}
+          onDismiss={deleting ? undefined : () => setVacancyToDelete(null)}
+        />
+      )}
+      {deleteResult && (
+        <AuthMessage
+          label={deleteResult.failed ? 'Error' : 'Success'}
+          title={deleteResult.failed ? 'Could not delete vacancy' : 'Vacancy deleted'}
+          message={deleteResult.message}
+          tone={deleteResult.failed ? 'error' : undefined}
+          action={{ label: 'OK', run: () => setDeleteResult(null) }}
+          onDismiss={() => setDeleteResult(null)}
+        />
+      )}
     </>
   )
+}
+
+function RequiredMark() {
+  return <span className="hr-vacancy-required" aria-hidden="true"> *</span>
 }
 
 function VacancyField({ label, value, onChange, type = 'text', required = false, ...props }) {
   return (
     <label className="hr-field">
-      <span>{label}</span>
+      <span>{label}{required && <RequiredMark />}</span>
       <input
         type={type}
         value={value}
@@ -239,13 +280,78 @@ function VacancyField({ label, value, onChange, type = 'text', required = false,
   )
 }
 
-export function VacancyEditorPage({ page, experience, setExperience, flash, go }) {
+function VacancySkillInput({ label, value, onChange, names }) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+  const query = value.trim().toLowerCase()
+  const matches = names.filter(name => name.toLowerCase().includes(query))
+  const expanded = open && matches.length > 0
+
+  function close() {
+    setOpen(false)
+    setActive(-1)
+  }
+
+  function select(name) {
+    onChange(name)
+    close()
+  }
+
+  return (
+    <div className="adm-resource-skill-search hr-vacancy-skill-search">
+      <input role="combobox" aria-label={label} aria-autocomplete="list"
+        aria-expanded={expanded} aria-controls={`${id}-options`}
+        aria-activedescendant={expanded && matches[active] ? `${id}-${active}` : undefined}
+        autoComplete="off" value={value} placeholder="Search or enter a skill"
+        onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={close}
+        onChange={event => {
+          onChange(event.target.value)
+          setOpen(true)
+          setActive(-1)
+        }}
+        onKeyDown={event => {
+          if (event.key === 'Escape') close()
+          if (matches.length && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+            event.preventDefault()
+            setOpen(true)
+            setActive(event.key === 'ArrowDown'
+              ? Math.min(active + 1, matches.length - 1)
+              : active < 0 ? matches.length - 1 : Math.max(active - 1, 0))
+          }
+          if (event.key === 'Enter' && expanded && matches[active]) {
+            event.preventDefault()
+            select(matches[active])
+          }
+        }}
+      />
+      <div className="adm-resource-skill-menu" hidden={!expanded}>
+        <ul id={`${id}-options`} role="listbox" aria-label="Existing skills">
+          {expanded && matches.map((name, index) => (
+            <li id={`${id}-${index}`} key={name} role="option" aria-selected={index === active}
+              ref={index === active ? element => element?.scrollIntoView({ block: 'nearest' }) : undefined}
+              onMouseDown={event => event.preventDefault()} onClick={() => select(name)}>
+              {name}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+export function VacancyEditorPage({ page, flash, go }) {
+  const skillCatalogue = useApiLoad(listVacancySkills)
+  const skillNames = [...new Set(skillCatalogue.data?.map(skill => skill.skillName))]
   const vacancyId = page.startsWith('vacancy/edit/') ? page.slice('vacancy/edit/'.length) : null
   const [vacancy, setVacancy] = useState(initialVacancy)
   const [loading, setLoading] = useState(Boolean(vacancyId))
   const [saving, setSaving] = useState(false)
+  const [publishDialog, setPublishDialog] = useState(null)
   const [error, setError] = useState('')
   const isEditing = Boolean(vacancyId)
+  const isUpdatingPublished = isEditing && vacancy.status === 'PUBLISHED'
+  const publishActionLabel = isUpdatingPublished ? 'Update vacancy' : 'Publish vacancy'
 
   useEffect(() => {
     if (!vacancyId) return undefined
@@ -254,11 +360,6 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
       .then(
         existing => {
           setVacancy(vacancyFromApi(existing))
-          const experienceLabel = existing.experienceType === 'NONE'
-            ? 'Not required'
-            : existing.experienceType[0]
-              + existing.experienceType.slice(1).toLowerCase()
-          setExperience(experienceLabel)
         },
         loadError => {
           if (!controller.signal.aborted) {
@@ -270,7 +371,7 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [vacancyId, setExperience])
+  }, [vacancyId])
 
   function updateField(name, value) {
     setVacancy(current => ({ ...current, [name]: value }))
@@ -285,14 +386,23 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
     }))
   }
 
+  function confirmPublish() {
+    if (vacancy.salaryMin === '' || vacancy.salaryMax === '') {
+      setError('Enter both the minimum and maximum monthly salary before saving a published vacancy.')
+      return
+    }
+    setError('')
+    setPublishDialog('confirm')
+  }
+
   async function save(status) {
+    if (saving) return
     setSaving(true)
     setError('')
     const request = {
       ...vacancy,
       salaryMin: Number(vacancy.salaryMin),
       salaryMax: Number(vacancy.salaryMax),
-      experienceType: experience === 'Not required' ? 'NONE' : experience.toUpperCase(),
       minimumExperienceMonths: vacancy.minimumExperienceMonths === ''
         ? null : Number(vacancy.minimumExperienceMonths),
       status,
@@ -300,9 +410,14 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
 
     try {
       await saveRecruiterVacancy(request, vacancyId)
-      flash(status === 'PUBLISHED' ? 'Vacancy published successfully.' : 'Draft saved successfully.')
-      go('vacancies')
+      if (status === 'PUBLISHED') {
+        setPublishDialog('success')
+      } else {
+        flash('Draft saved successfully.')
+        go('vacancies')
+      }
     } catch (saveError) {
+      setPublishDialog(null)
       setError(vacancyApiError(saveError))
     } finally {
       setSaving(false)
@@ -334,29 +449,34 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
             <h2 className="hr-editor-section-title">01 Role details</h2>
             <div className="hr-form-grid">
               <VacancyField
-                label="Job title *"
+                label="Job title"
+                placeholder="e.g. Junior Web Developer"
                 value={vacancy.title}
                 onChange={value => updateField('title', value)}
                 required
               />
               <VacancyField
-                label="Job category *"
+                label="Job category"
+                placeholder="e.g. Software development"
                 value={vacancy.category}
                 onChange={value => updateField('category', value)}
                 required
               />
               <VacancyField
-                label="Location *"
+                label="Location"
+                placeholder="e.g. Melaka"
                 value={vacancy.location}
                 onChange={value => updateField('location', value)}
                 required
               />
               <label className="hr-field">
-                <span>Employment type *</span>
+                <span>Employment type<RequiredMark /></span>
                 <select
+                  required
                   value={vacancy.employmentType}
                   onChange={event => updateField('employmentType', event.target.value)}
                 >
+                  <option value="" disabled>Select employment type</option>
                   <option>Full-time</option>
                   <option>Part-time</option>
                   <option>Contract</option>
@@ -365,6 +485,8 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
               </label>
               <VacancyField
                 label="Minimum monthly salary (RM)"
+                required
+                placeholder="e.g. 3000"
                 type="number"
                 min="0"
                 value={vacancy.salaryMin}
@@ -372,19 +494,22 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
               />
               <VacancyField
                 label="Maximum monthly salary (RM)"
+                required
+                placeholder="e.g. 4000"
                 type="number"
                 min="0"
                 value={vacancy.salaryMax}
                 onChange={value => updateField('salaryMax', value)}
               />
               <VacancyField
-                label="Career level *"
+                label="Career level"
+                placeholder="e.g. Junior"
                 value={vacancy.careerLevel}
                 onChange={value => updateField('careerLevel', value)}
                 required
               />
               <VacancyField
-                label="Closing date *"
+                label="Closing date"
                 type="date"
                 value={vacancy.closingDate}
                 onChange={value => updateField('closingDate', value)}
@@ -396,9 +521,10 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
           <section className="hr-card hr-form-card">
             <h2 className="hr-editor-section-title">02 What will this person do?</h2>
             <label className="hr-field">
-              <span>Job description / responsibilities *</span>
+              <span>Job description / responsibilities<RequiredMark /></span>
               <textarea
                 value={vacancy.description}
+                placeholder="Describe the role and its main responsibilities."
                 onChange={event => updateField('description', event.target.value)}
                 required
               />
@@ -407,14 +533,32 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
 
           <section className="hr-card hr-form-card">
             <h2 className="hr-editor-section-title">03 Education requirements</h2>
+            <label className="hr-field">
+              <span>Minimum qualification level<RequiredMark /></span>
+              <select required value={vacancy.minimumQualificationLevel}
+                onChange={event => updateField('minimumQualificationLevel', event.target.value)}>
+                <option value="" disabled>Select a qualification level</option>
+                {!['', 'CERTIFICATE', 'DIPLOMA', 'DEGREE', 'MASTERS', 'DOCTORATE', 'NONE'].includes(vacancy.minimumQualificationLevel) && (
+                  <option value={vacancy.minimumQualificationLevel}>{vacancy.minimumQualificationLevel}</option>
+                )}
+                <option value="NONE">No minimum</option>
+                <option value="CERTIFICATE">Certificate</option>
+                <option value="DIPLOMA">Diploma</option>
+                <option value="DEGREE">Bachelor’s degree</option>
+                <option value="MASTERS">Master’s degree</option>
+                <option value="DOCTORATE">Doctorate</option>
+              </select>
+            </label>
             <VacancyField
-              label="Qualification requirement *"
+              label="Qualification requirement"
+              placeholder="e.g. Diploma or degree in a related field"
               value={vacancy.qualificationRequirement}
               onChange={value => updateField('qualificationRequirement', value)}
               required
             />
             <VacancyField
-              label="Accepted fields of study *"
+              label="Accepted fields of study"
+              placeholder="e.g. Computer Science or Software Engineering"
               value={vacancy.acceptedFields}
               onChange={value => updateField('acceptedFields', value)}
               required
@@ -424,28 +568,25 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
           <section className="hr-card hr-form-card">
             <h2 className="hr-editor-section-title">04 Experience requirements</h2>
             <div className="hr-field">
-              <span>Experience policy</span>
+              <span>Experience policy<RequiredMark /></span>
               <div className="hr-choice-row">
-                {['Not required', 'Preferred', 'Required'].map(option => (
+                {[['NONE', 'Not required'], ['PREFERRED', 'Preferred'], ['REQUIRED', 'Required']].map(([code, option]) => (
                   <button
                     type="button"
                     key={option}
-                    className={experience === option ? 'chosen' : ''}
-                    onClick={() => {
-                      setExperience(option)
-                      updateField('experienceType', option === 'Not required' ? 'NONE' : option.toUpperCase())
-                    }}
+                    className={vacancy.experienceType === code ? 'chosen' : ''}
+                    onClick={() => updateField('experienceType', code)}
                   >
-                    <i>{experience === option ? '●' : '○'}</i>
+                    <i>{vacancy.experienceType === code ? '●' : '○'}</i>
                     <strong>{option}</strong>
                   </button>
                 ))}
               </div>
             </div>
-            {experience !== 'Not required' && (
+            {vacancy.experienceType !== 'NONE' && (
               <div className="hr-form-grid">
                 <VacancyField
-                  label="Minimum relevant experience (months) *"
+                  label="Minimum relevant experience (months)"
                   type="number"
                   min="1"
                   value={vacancy.minimumExperienceMonths}
@@ -467,21 +608,25 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
               <span>Relevant experience description</span>
               <textarea
                 value={vacancy.experienceRequirement}
+                placeholder="e.g. Fresh graduates are welcome."
                 onChange={event => updateField('experienceRequirement', event.target.value)}
               />
             </label>
           </section>
 
           <section className="hr-card hr-form-card">
-            <h2 className="hr-editor-section-title">05 Required skills</h2>
-            <p>Set a proficiency level and indicate whether each skill is mandatory.</p>
+            <h2 className="hr-editor-section-title">05 Required skills<RequiredMark /></h2>
+            <p>Add at least one skill before publishing. Type to find existing skills or enter a new skill name.</p>
+            {skillCatalogue.status === 'error' && (
+              <p role="status">Skill suggestions are unavailable. You can still type a skill name.</p>
+            )}
             {vacancy.skills.map((skill, index) => (
-              <div className="hr-skill-edit" key={`${skill.name}-${index}`}>
-                <input
-                  aria-label={`Required skill ${index + 1}`}
+              <div className="hr-skill-edit" key={index}>
+                <VacancySkillInput
+                  label={`Required skill ${index + 1}`}
+                  names={skillNames}
                   value={skill.name}
-                  onChange={event => updateSkill(index, 'name', event.target.value)}
-                  placeholder="Skill name"
+                  onChange={value => updateSkill(index, 'name', value)}
                 />
                 <select
                   aria-label={`${skill.name || 'Skill'} proficiency`}
@@ -502,12 +647,15 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
                 </label>
                 <button
                   type="button"
+                  className="hr-remove-skill"
+                  aria-label={`Remove ${skill.name || `skill ${index + 1}`}`}
                   onClick={() => updateField(
                     'skills',
                     vacancy.skills.filter((_, skillIndex) => skillIndex !== index),
                   )}
                 >
-                  Remove
+                  <span className="hr-remove-skill-icon" aria-hidden="true" style={{ '--icon-url': `url("${trashIcon}")` }} />
+                  <span className="hr-remove-skill-hint" aria-hidden="true">Remove</span>
                 </button>
               </div>
             ))}
@@ -525,8 +673,8 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
           </section>
 
           <div className="hr-editor-submit">
-            <Button disabled={saving} onClick={() => save('PUBLISHED')}>
-              {saving ? 'Saving…' : 'Publish vacancy →'}
+            <Button disabled={saving} onClick={confirmPublish}>
+              {saving ? 'Saving…' : `${publishActionLabel} →`}
             </Button>
             <Button kind="secondary" disabled={saving} onClick={() => save('DRAFT')}>
               Save as draft
@@ -547,6 +695,27 @@ export function VacancyEditorPage({ page, experience, setExperience, flash, go }
           </section>
         </aside>
       </div>
+      {publishDialog === 'confirm' && (
+        <AuthMessage
+          label="Confirmation"
+          title={`${publishActionLabel}?`}
+          message={isUpdatingPublished ? 'Your changes will be applied to the published vacancy.' : vacancy.title.trim()
+            ? `“${vacancy.title.trim()}” will be visible to job seekers.`
+            : 'This vacancy will be visible to job seekers.'}
+          action={{ label: saving ? 'Saving…' : publishActionLabel, run: () => save('PUBLISHED'), disabled: saving, keepOpen: true }}
+          secondary={saving ? undefined : { label: 'Cancel', run: () => setPublishDialog(null) }}
+          onDismiss={saving ? undefined : () => setPublishDialog(null)}
+        />
+      )}
+      {publishDialog === 'success' && (
+        <AuthMessage
+          label="Success"
+          title={isUpdatingPublished ? 'Vacancy updated' : 'Vacancy published'}
+          message={isUpdatingPublished ? 'Your changes to the published vacancy have been saved.' : 'Your vacancy is now visible to job seekers.'}
+          action={{ label: 'View vacancies', run: () => go('vacancies') }}
+          onDismiss={() => go('vacancies')}
+        />
+      )}
     </>
   )
 }

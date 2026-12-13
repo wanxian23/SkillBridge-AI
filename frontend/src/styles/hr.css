@@ -3315,7 +3315,7 @@
   border-radius: 12px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0;
 }
 
 .hr-vacancies-head,.hr-vacancy-row {
@@ -3330,6 +3330,7 @@
   align-items: center;
   padding: 12px;
   background: #e8efff;
+  border-radius: 8px;
   color: #4c6076;
   font-size: 14px;
   line-height: 20px;
@@ -3338,9 +3339,13 @@
 
 .hr-vacancy-row {
   min-height: 88px;
-  align-items: start;
-  padding: 16px 0;
+  align-items: center;
+  padding: 16px 12px;
   color: #14263b;
+}
+
+.hr-vacancy-row + .hr-vacancy-row {
+  border-top: 1px solid var(--hr-line);
 }
 
 .hr-vacancy-role strong,.hr-vacancy-role span,.hr-vacancy-role small {
@@ -3365,24 +3370,42 @@
   line-height: 21px;
   color: #234db0;
   font-weight: 600;
-  padding-top: 1px;
 }
 
 .hr-vacancy-apps {
-  font-size: 16px;
   color: #14263b;
 }
 
 .hr-vacancy-actions {
   display: flex;
-  flex-direction: column;
+  justify-self: center;
+  max-width: 100%;
+  flex-wrap: wrap;
   gap: 8px;
-  align-items: flex-start;
+  justify-content: center;
+  align-items: center;
+}
+
+.hr-vacancies-head > :not(:first-child),
+.hr-vacancy-status,
+.hr-vacancy-apps {
+  text-align: center;
+}
+
+.hr-vacancy-action {
+  position: relative;
+}
+
+.hr-vacancy-action:hover .hr-remove-skill-hint,
+.hr-vacancy-action:focus-within .hr-remove-skill-hint {
+  visibility: visible;
 }
 
 .hr-vacancy-actions button {
-  height: 48px;
-  width: 220px;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
   border: 0;
   border-radius: 8px;
   background: #e8efff;
@@ -3643,28 +3666,77 @@
   color: #234db0;
 }
 
-.hr-editor-figma .hr-skill-edit>input,.hr-editor-figma .hr-skill-edit>select {
+.hr-editor-figma .hr-vacancy-skill-search input,.hr-editor-figma .hr-skill-edit>select {
   width: 100%;
-  height: 42px;
+  height: 48px;
   min-width: 0;
-  padding: 9px 10px;
+  padding: 12px;
   border: 1px solid #dbe4ef;
-  border-radius: 7px;
+  border-radius: 8px;
   background: white;
   color: #14263b;
+  font-size: 16px;
+}
+
+.hr-vacancy-skill-search {
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .hr-editor-figma .hr-skill-edit>label {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
-.hr-editor-figma .hr-skill-edit>button {
+.hr-editor-figma .hr-skill-edit>label input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--hr-accent);
+}
+
+.hr-editor-figma .hr-skill-edit>.hr-remove-skill {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
   border: 0;
-  background: transparent;
-  color: #234db0;
+  border-radius: 8px;
+  background: #fff0f0;
+  color: #9f2424;
+  font-size: 14px;
   font-weight: 600;
+}
+
+.hr-remove-skill-icon {
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: var(--icon-url) center / contain no-repeat;
+}
+
+.hr-remove-skill-hint {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--hr-ink);
+  color: white;
+  font-size: 12px;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hr-remove-skill:hover .hr-remove-skill-hint,
+.hr-remove-skill:focus-visible .hr-remove-skill-hint {
+  visibility: visible;
 }
 
 .hr-editor-figma .hr-add-skill:disabled {
@@ -3689,7 +3761,7 @@
 
 @media (max-width:620px) {
   .hr-editor-figma .hr-skill-edit {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 }
@@ -4467,7 +4539,7 @@
   gap: 12px;
 }
 
-.hr-company-public h2,.hr-company-recruiter h2,.hr-company-verification h2 {
+.hr-company-public h2,.hr-company-recruiter h2,.hr-company-verification h2,.hr-profile-change-form h2 {
   font-size: 20px;
   line-height: 29px;
   color: #14263b;
@@ -4475,17 +4547,17 @@
   font-weight: 600;
 }
 
-.hr-company-public .hr-field,.hr-company-recruiter .hr-field {
+.hr-company-public .hr-field,.hr-company-recruiter .hr-field,.hr-profile-change-form .hr-field {
   gap: 8px;
   margin: 0;
 }
 
-.hr-company-public .hr-field>span,.hr-company-recruiter .hr-field>span {
+.hr-company-public .hr-field>span,.hr-company-recruiter .hr-field>span,.hr-profile-change-form .hr-field>span {
   font-size: 14px;
   color: #14263b;
 }
 
-.hr-company-public .hr-field input,.hr-company-recruiter .hr-field input {
+.hr-company-public .hr-field input,.hr-company-recruiter .hr-field input,.hr-profile-change-form .hr-field input {
   height: 48px;
   padding: 12px;
   font-size: 16px;
@@ -4512,8 +4584,7 @@
   padding-right: 58px;
 }
 
-.hr-profile-change-status strong,
-.hr-profile-change-form h2 {
+.hr-profile-change-status strong {
   display: block;
   margin: 0 0 5px;
   color: #234db0;
@@ -4625,16 +4696,32 @@
 
 .hr-profile-change-form {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   margin-top: 16px;
-  background: white;
-  border: 1px solid #dbe4ef;
+  padding: 24px;
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.hr-profile-change-form p {
+  margin: 0;
+  color: var(--hr-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.hr-company-edit > .hr-profile-change-declaration {
+  margin-top: 16px;
 }
 
 .hr-profile-change-form .hr-field input[type=file] {
   height: auto;
   padding: 10px;
   background: #f8faff;
+}
+
+.hr-profile-change-form input[type=file]::file-selector-button {
+  font: inherit;
 }
 
 .hr-profile-change-declaration {
@@ -5610,6 +5697,10 @@
 .hr-verification-doc .hr-doc-button:focus-within {
   outline: 2px solid var(--hr-accent);
   outline-offset: 2px;
+}
+
+.hr-vacancy-required {
+  color: #a61b29;
 }
 
 .hr-button:disabled {

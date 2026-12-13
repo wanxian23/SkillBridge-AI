@@ -2,6 +2,11 @@ import api from './api'
 
 const withCookies = { withCredentials: true }
 
+export async function listVacancySkills(_arg, signal) {
+  const { data } = await api.get('/recruiters/vacancies/skills', { ...withCookies, signal })
+  return data
+}
+
 async function csrfHeaders() {
   const { data } = await api.get('/users/csrf', withCookies)
   return { [data.headerName]: data.token }

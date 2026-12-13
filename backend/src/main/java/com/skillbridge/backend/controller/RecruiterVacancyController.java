@@ -2,7 +2,9 @@ package com.skillbridge.backend.controller;
 
 import com.skillbridge.backend.dto.VacancyRequest;
 import com.skillbridge.backend.dto.VacancyResponse;
+import com.skillbridge.backend.dto.SkillResponse;
 import com.skillbridge.backend.service.RecruiterVacancyService;
+import com.skillbridge.backend.service.SkillService;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -22,9 +24,16 @@ import java.util.List;
 @RequestMapping("/api/recruiters/vacancies")
 public class RecruiterVacancyController {
     private final RecruiterVacancyService vacancies;
+    private final SkillService skills;
 
-    public RecruiterVacancyController(RecruiterVacancyService vacancies) {
+    public RecruiterVacancyController(RecruiterVacancyService vacancies, SkillService skills) {
         this.vacancies = vacancies;
+        this.skills = skills;
+    }
+
+    @GetMapping("/skills")
+    public ResponseEntity<List<SkillResponse>> listSkills() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(skills.list(null, null));
     }
 
     @GetMapping

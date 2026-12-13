@@ -123,7 +123,6 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState('Aina Rahman')
   const [selectedRole, setSelectedRole] = useState('Junior Software Developer')
-  const [experience, setExperience] = useState('Not required')
   const [assistant, setAssistant] = useState('Home')
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [notice, setNotice] = useState('')
@@ -235,8 +234,6 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
     setSelected,
     selectedRole,
     setSelectedRole,
-    experience,
-    setExperience,
     assistant,
     setAssistant,
     assistantOpen,
@@ -267,7 +264,7 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
   if (page === 'dashboard') content = <DashboardPage {...ctx} />
   else if (page === 'vacancies') content = <VacancyListPage {...ctx} />
   else if (page.startsWith('vacancy/new') || page.startsWith('vacancy/edit')) {
-    content = <VacancyEditorPage {...ctx} />
+    content = <VacancyEditorPage key={page} {...ctx} />
   } else if (page === 'applicants/all') content = <AllApplicantsPage {...ctx} />
   else if (['applicants', 'applicants/graduate', 'applicants/after-shortlist'].includes(page)) {
     content = <ApplicantsPage {...ctx} />
