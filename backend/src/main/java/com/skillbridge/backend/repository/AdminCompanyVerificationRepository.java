@@ -13,7 +13,13 @@ import java.util.Optional;
 @Repository
 public class AdminCompanyVerificationRepository {
     private static final String SUBMISSIONS = """
-            SELECT v.VerificationID, v.Status, v.Submitted_At, v.Reviewed_At, v.Decision_Reason,
+            SELECT v.VerificationID, v.Status, v.Submitted_At,
+                   CASE
+                       WHEN profile_change.Latest_Approved_At > v.Reviewed_At
+                           THEN profile_change.Latest_Approved_At
+                       ELSE v.Reviewed_At
+                   END AS Reviewed_At,
+                   v.Decision_Reason,
                    COALESCE(v.Submission_Profile->>'$.companyName', NULLIF(r.Registered_Company_Name, ''), r.Company_Name) AS companyName,
                    COALESCE(v.Submission_Profile->>'$.registration', r.Company_Reg_No) AS registration,
                    COALESCE(v.Submission_Profile->>'$.address', r.Company_Address) AS address,
@@ -26,6 +32,12 @@ public class AdminCompanyVerificationRepository {
             FROM COMPANY_VERIFICATION v
             JOIN RECRUITER r ON r.UserID = v.RECRUITER_UserID
             JOIN `USER` u ON u.UserID = r.UserID
+            LEFT JOIN (
+                SELECT RECRUITER_UserID, MAX(Reviewed_At) AS Latest_Approved_At
+                FROM COMPANY_PROFILE_CHANGE_REQUEST
+                WHERE Status = 'APPROVED'
+                GROUP BY RECRUITER_UserID
+            ) profile_change ON profile_change.RECRUITER_UserID = v.RECRUITER_UserID
             """;
 
     private static final RowMapper<Submission> MAP_SUBMISSION = (rs, row) -> new Submission(

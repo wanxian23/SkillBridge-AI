@@ -3,6 +3,7 @@ import AuthMessage from '../../../components/auth/AuthMessage'
 import {
   fileToBase64,
   getCompanyVerification,
+  getLatestRecruiterProfileChangeRequest,
   getRecruiterProfile,
   submitCompanyVerification,
   updateRecruiterProfile,
@@ -113,6 +114,7 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
   const requestedStep = Math.max(1, Math.min(8, Number(page.split('/')[1]) || 1))
   const [profile, setProfile] = useState(emptyProfile)
   const [verification, setVerification] = useState(null)
+  const [latestProfileChange, setLatestProfileChange] = useState(null)
   const [registrationFile, setRegistrationFile] = useState(null)
   const [authorityFile, setAuthorityFile] = useState(null)
   const [declarationConfirmed, setDeclarationConfirmed] = useState(false)
@@ -135,11 +137,13 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
     Promise.all([
       getRecruiterProfile(controller.signal),
       getCompanyVerification(controller.signal),
+      getLatestRecruiterProfileChangeRequest(controller.signal).catch(() => null),
     ]).then(
-      ([savedProfile, savedVerification]) => {
+      ([savedProfile, savedVerification, savedProfileChange]) => {
         if (controller.signal.aborted) return
         setProfile({ ...emptyProfile, ...savedProfile })
         setVerification(savedVerification)
+        setLatestProfileChange(savedProfileChange)
         setDeclarationConfirmed(savedVerification.declarationConfirmed === true)
         onVerificationChange(savedVerification)
         setLoading(false)
@@ -270,6 +274,10 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
 
   const status = verification?.status || 'NOT_SUBMITTED'
   const submittedProfile = verification?.submittedProfile ?? profile
+  const approvedSsmReviewDate = latestProfileChange?.requestType === 'SSM_DOCUMENT_UPDATE'
+    && latestProfileChange.status === 'APPROVED'
+    ? latestProfileChange.reviewedAt
+    : null
   const canEdit = editingAfterReview && [1, 2].includes(requestedStep)
   const step = status === 'PENDING'
     ? 3
@@ -314,18 +322,71 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
             subtitle="Step 1 of 2 · Company details · Publishing unlocks after approval."
           />
           <div className="hr-verify-fields">
-            <VerificationField label="Registered company name *" name="registeredCompanyName" value={profile.registeredCompanyName} onChange={updateProfile} required />
-            <VerificationField label="SSM registration number *" name="companyRegistrationNumber" value={profile.companyRegistrationNumber} onChange={updateProfile} required />
-            <VerificationField label="Company address *" name="companyAddress" value={profile.companyAddress} onChange={updateProfile} required />
-            <VerificationField label="Company website (optional)" name="companyWebsite" value={profile.companyWebsite} onChange={updateProfile} type="url" />
-            <VerificationField label="Recruiter name *" name="name" value={profile.name} onChange={updateProfile} required />
-            <VerificationField label="Job position *" name="jobPosition" value={profile.jobPosition} onChange={updateProfile} required />
-            <VerificationField label="Contact email *" name="email" value={profile.email} onChange={updateProfile} type="email" required />
-            <VerificationField label="Contact phone *" name="phone" value={profile.phone} onChange={updateProfile} type="tel" required />
+            <VerificationField
+              label="Registered company name *"
+              name="registeredCompanyName"
+              value={profile.registeredCompanyName}
+              onChange={updateProfile}
+              required
+            />
+            <VerificationField
+              label="SSM registration number *"
+              name="companyRegistrationNumber"
+              value={profile.companyRegistrationNumber}
+              onChange={updateProfile}
+              required
+            />
+            <VerificationField
+              label="Company address *"
+              name="companyAddress"
+              value={profile.companyAddress}
+              onChange={updateProfile}
+              required
+            />
+            <VerificationField
+              label="Company website (optional)"
+              name="companyWebsite"
+              value={profile.companyWebsite}
+              onChange={updateProfile}
+              type="url"
+            />
+            <VerificationField
+              label="Recruiter name *"
+              name="name"
+              value={profile.name}
+              onChange={updateProfile}
+              required
+            />
+            <VerificationField
+              label="Job position *"
+              name="jobPosition"
+              value={profile.jobPosition}
+              onChange={updateProfile}
+              required
+            />
+            <VerificationField
+              label="Contact email *"
+              name="email"
+              value={profile.email}
+              onChange={updateProfile}
+              type="email"
+              required
+            />
+            <VerificationField
+              label="Contact phone *"
+              name="phone"
+              value={profile.phone}
+              onChange={updateProfile}
+              type="tel"
+              required
+            />
           </div>
           <div className="hr-verification-alert">
             <strong>Company verification required</strong>
-            <p>Your account is created. You can publish jobs and view applicants once an administrator approves your company.</p>
+            <p>
+              Your account is created. You can publish jobs and view applicants
+              once an administrator approves your company.
+            </p>
           </div>
           <Button onClick={continueToDocuments}>Continue to documents</Button>
         </>
@@ -383,9 +444,20 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
         <AuthMessage
           label="Confirm submission"
           title="Submit company verification?"
-          message={`Your company details and both documents for “${profile.registeredCompanyName.trim()}” will be sent for administrator review.`}
-          action={{ label: submitting ? 'Submitting…' : 'Submit for review', run: submit, disabled: submitting, keepOpen: true }}
-          secondary={submitting ? undefined : { label: 'Cancel', run: () => setSubmissionDialog(null) }}
+          message={(
+            `Your company details and both documents for “${profile.registeredCompanyName.trim()}” `
+            + 'will be sent for administrator review.'
+          )}
+          action={{
+            label: submitting ? 'Submitting…' : 'Submit for review',
+            run: submit,
+            disabled: submitting,
+            keepOpen: true,
+          }}
+          secondary={submitting ? undefined : {
+            label: 'Cancel',
+            run: () => setSubmissionDialog(null),
+          }}
           onDismiss={submitting ? undefined : () => setSubmissionDialog(null)}
         />
       )}
@@ -394,7 +466,9 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
           label="Success"
           title="Verification submitted"
           message="Your company verification is awaiting administrator review."
-          detail={verification?.reference ? `Submission reference: ${verification.reference}` : undefined}
+          detail={verification?.reference
+            ? `Submission reference: ${verification.reference}`
+            : undefined}
           action={{ label: 'View submission status', run: viewSubmission }}
           onDismiss={viewSubmission}
         />
@@ -439,14 +513,23 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
           </section>
           <section className="hr-card hr-verification-info">
             <h2 className="hr-submission-heading">What happens next?</h2>
-            <p>Check back here for the administrator’s decision. Vacancy publishing and applicant access become available after approval.</p>
+            <p>
+              Check back here for the administrator’s decision. Vacancy publishing
+              and applicant access become available after approval.
+            </p>
           </section>
           <p className="hr-review-wait">No action is needed while we review your submission.</p>
-          <Button type="button" kind="secondary" onClick={() => {
-            setError('')
-            setLoading(true)
-            setRefresh(value => value + 1)
-          }}>Refresh verification status</Button>
+          <Button
+            type="button"
+            kind="secondary"
+            onClick={() => {
+              setError('')
+              setLoading(true)
+              setRefresh(value => value + 1)
+            }}
+          >
+            Refresh verification status
+          </Button>
         </>
       )}
 
@@ -465,7 +548,10 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
           </div>
           <section className="hr-card hr-verification-info">
             <strong>{step === 5 ? 'Prepare a new submission' : 'Update your submission'}</strong>
-            <p>Correct your company details or evidence and submit them for review. Recruitment access becomes available after approval.</p>
+            <p>
+              Correct your company details or evidence and submit them for review.
+              Recruitment access becomes available after approval.
+            </p>
           </section>
           <div className="hr-verify-actions">
             <Button type="button" onClick={() => setStep(1, true)}>{step === 5 ? 'Correct company details' : 'Update submission'}</Button>
@@ -478,7 +564,11 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
           <PageHeading title="Company details verified" subtitle="Your recruiter workspace is ready." />
           <div className="hr-verification-alert approved">
             <strong>Approved</strong>
-            <p>{profile.registeredCompanyName} · Reviewed {readableDate(verification?.reviewedAt)}</p>
+            <p>
+              {profile.registeredCompanyName} · Reviewed {readableDate(
+                approvedSsmReviewDate || verification?.reviewedAt,
+              )}
+            </p>
             <p>Company details and representative authority checked. This does not endorse individual job advertisements.</p>
           </div>
           <section className="hr-card hr-verification-info">

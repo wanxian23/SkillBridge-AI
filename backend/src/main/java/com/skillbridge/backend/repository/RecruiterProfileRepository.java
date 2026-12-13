@@ -68,6 +68,18 @@ public class RecruiterProfileRepository {
                 profile.jobPosition().strip(), clean(profile.registeredCompanyName()));
     }
 
+    public void savePublicProfile(String userId, RecruiterProfile profile) {
+        int updated = jdbc.update("""
+                UPDATE RECRUITER
+                SET Company_Name = ?, Company_Description = ?, Company_Website = ?, Job_Position = ?
+                WHERE UserID = ?
+                """, profile.companyDisplayName().strip(), profile.companyDescription().strip(),
+                clean(profile.companyWebsite()), profile.jobPosition().strip(), userId);
+        if (updated == 0) {
+            throw new IllegalArgumentException("Recruiter company profile not found.");
+        }
+    }
+
     public CompanyVerificationResponse getVerification(String userId) {
         List<CompanyVerificationResponse> rows = jdbc.query("""
                 SELECT VerificationID, Status, Submitted_At, Reviewed_At, Decision_Reason,

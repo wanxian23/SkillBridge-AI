@@ -1338,7 +1338,7 @@
               }
             ],
             "url": "{{baseUrl}}/api/recruiters/profile",
-            "description": "Fetch Get CSRF token first. Expected 200 with the saved profile. Email must be unique and phone must contain 10 or 11 digits.",
+            "description": "Fetch Get CSRF token first. Expected 200. Display name, website, description, and job position save directly. Changes to the company representative or address must use the profile change request flow and cannot be changed through this endpoint.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Maya Lim\",\n  \"email\": \"{{recruiterEmail}}\",\n  \"phone\": \"{{recruiterPhone}}\",\n  \"companyDisplayName\": \"{{companyName}}\",\n  \"registeredCompanyName\": \"{{registeredCompanyName}}\",\n  \"companyRegistrationNumber\": \"{{companyRegistrationNumber}}\",\n  \"companyWebsite\": \"{{companyWebsite}}\",\n  \"companyAddress\": \"{{companyAddress}}\",\n  \"companyDescription\": \"{{companyDescription}}\",\n  \"jobPosition\": \"{{jobPosition}}\"\n}",
@@ -1429,6 +1429,100 @@
                 }
               }
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Company profile change requests",
+      "description": "Apply database migrations 010 and 011 first. As a verified Recruiter, submit address/PIC changes or an SSM document-only update. Then sign in as Admin to review and decide.",
+      "item": [
+        {
+          "name": "Get latest recruiter profile change request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/profile-change-requests/latest",
+            "description": "Use an active Recruiter login. Returns the latest request or null."
+          }
+        },
+        {
+          "name": "Submit recruiter profile change request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/recruiters/profile-change-requests",
+            "description": "Fetch CSRF first. A changed address requires SSM/address evidence; a changed PIC requires an authority letter. Set ssmDocumentOnly=true and attach current SSM evidence to request a document-only refresh. Confirm the declaration. Company must already be APPROVED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyRepresentative\": \"{{requestedPic}}\",\n  \"companyAddress\": \"{{requestedAddress}}\",\n  \"registrationEvidenceName\": \"{{registrationEvidenceName}}\",\n  \"registrationEvidenceType\": \"{{registrationEvidenceType}}\",\n  \"registrationEvidenceData\": \"{{registrationEvidenceData}}\",\n  \"authorityEvidenceName\": \"{{authorityEvidenceName}}\",\n  \"authorityEvidenceType\": \"{{authorityEvidenceType}}\",\n  \"authorityEvidenceData\": \"{{authorityEvidenceData}}\",\n  \"ssmDocumentOnly\": false,\n  \"declarationConfirmed\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "List company profile change requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/company-profile-changes",
+            "description": "Sign in as Admin. Pending requests appear first."
+          }
+        },
+        {
+          "name": "Get company profile change request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/company-profile-changes/{{profileChangeRequestId}}"
+          }
+        },
+        {
+          "name": "Download profile change evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/company-profile-changes/{{profileChangeRequestId}}/evidence/{{evidenceKind}}",
+            "description": "Set evidenceKind to registration or authority. Admin only."
+          }
+        },
+        {
+          "name": "Approve profile change request",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/admin/company-profile-changes/{{profileChangeRequestId}}/decision",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"APPROVED\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Request changes to profile request",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/admin/company-profile-changes/{{profileChangeRequestId}}/decision",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CHANGES_REQUESTED\",\n  \"reason\": \"{{decisionReason}}\"\n}", "options": { "raw": { "language": "json" } } }
+          }
+        },
+        {
+          "name": "Reject profile change request",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/admin/company-profile-changes/{{profileChangeRequestId}}/decision",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"REJECTED\",\n  \"reason\": \"{{decisionReason}}\"\n}", "options": { "raw": { "language": "json" } } }
           }
         }
       ]

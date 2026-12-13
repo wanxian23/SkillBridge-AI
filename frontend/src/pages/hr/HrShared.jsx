@@ -85,7 +85,10 @@ function assistantCopy(candidate) {
     Match: 'The score uses documented skills and education. Experience is excluded because this vacancy does not require it.',
     Questions: '1. Tell us about your Java project. 2. How did you test your application? 3. What have you used Docker for?',
     Links: 'Open the vacancy criteria or candidate supporting evidence to review the original details.',
-    Sources: 'Source: candidate profile, project description, education and experience entries. Unknown evidence is not treated as a mismatch.',
+    Sources: (
+      'Source: candidate profile, project description, education and experience '
+      + 'entries. Unknown evidence is not treated as a mismatch.'
+    ),
     Draft: `Hi ${candidate.name.split(' ')[0]}, thanks for applying. Could you share more about your experience with Docker?`,
   }
 }

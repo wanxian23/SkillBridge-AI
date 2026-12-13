@@ -378,7 +378,7 @@ timestamp in the submission's review history. The **Admin company verification**
 folder in Postman covers review, evidence downloads, and all three decisions.
 
 On an existing database, apply pending migrations in order through
-[`009_admin_company_verification.sql`](database/migrations/009_admin_company_verification.sql)
+[`011_ssm_document_update_requests.sql`](database/migrations/011_ssm_document_update_requests.sql)
 before starting the backend. In Workbench, select your local SkillBridge schema and
 execute each missing migration once. Fresh Docker volumes already have these changes in
 [`database/schema.sql`](database/schema.sql).

@@ -22,6 +22,23 @@ export async function updateRecruiterProfile(profile) {
   return data
 }
 
+export async function getLatestRecruiterProfileChangeRequest(signal) {
+  const { data } = await api.get('/recruiters/profile-change-requests/latest', {
+    withCredentials: true,
+    signal,
+  })
+  return data
+}
+
+export async function submitRecruiterProfileChangeRequest(submission) {
+  const headers = await csrfHeaders()
+  const { data } = await api.post('/recruiters/profile-change-requests', submission, {
+    withCredentials: true,
+    headers,
+  })
+  return data
+}
+
 export async function getCompanyVerification(signal) {
   const { data } = await api.get('/recruiters/verification', {
     withCredentials: true,
