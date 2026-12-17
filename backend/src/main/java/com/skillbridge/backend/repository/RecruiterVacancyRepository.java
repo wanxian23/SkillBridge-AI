@@ -106,7 +106,22 @@ public class RecruiterVacancyRepository {
                       SELECT 1 FROM JOB_APPLICATION
                       WHERE JOB_VACANCY_JobID = ?
                   )
-                """, jobId, recruiterId, jobId) > 0;
+                  AND NOT EXISTS (
+                      SELECT 1 FROM LEARNING_ROADMAP roadmap
+                      JOIN SKILL_GAP_ANALYSIS analysis ON analysis.AnalysisID = roadmap.SKILL_GAP_ANALYSIS_AnalysisID
+                      WHERE analysis.JOB_VACANCY_JobID = ?
+                  )
+                """, jobId, recruiterId, jobId, jobId) > 0;
+    }
+
+    public boolean hasSavedRoadmaps(BigDecimal jobId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM LEARNING_ROADMAP roadmap
+                    JOIN SKILL_GAP_ANALYSIS analysis ON analysis.AnalysisID = roadmap.SKILL_GAP_ANALYSIS_AnalysisID
+                    WHERE analysis.JOB_VACANCY_JobID = ?
+                )
+                """, Boolean.class, jobId));
     }
 
     public boolean isCompanyApproved(String recruiterId) {

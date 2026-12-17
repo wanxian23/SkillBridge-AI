@@ -64,6 +64,10 @@ public class RecruiterVacancyService {
                     "This vacancy has applications and cannot be deleted.");
         }
         if (!vacancies.deleteWithoutApplications(recruiterId, jobId)) {
+            if (vacancies.hasSavedRoadmaps(jobId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "This vacancy has saved learning roadmaps.");
+            }
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "The vacancy could not be deleted. Refresh the list and try again.");
         }
