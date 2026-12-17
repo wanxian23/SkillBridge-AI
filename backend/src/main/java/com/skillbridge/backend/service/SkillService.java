@@ -64,10 +64,21 @@ public class SkillService {
                     "This skill already exists in that category.");
         }
 
+        return toResponse(insert(request));
+    }
+
+    Skill findOrCreateForResource(String name) {
+        var request = new SkillRequest(name, "Admin defined", "Added from the learning resource catalogue.");
+        validate(request);
+        return repository.findFirstBySkillNameIgnoreCaseOrderBySkillId(name.trim())
+                .orElseGet(() -> insert(request));
+    }
+
+    private Skill insert(SkillRequest request) {
         Skill skill = new Skill();
         skill.setSkillId(generateSkillId());
         apply(skill, request);
-        return toResponse(repository.save(skill));
+        return repository.save(skill);
     }
 
     @Transactional

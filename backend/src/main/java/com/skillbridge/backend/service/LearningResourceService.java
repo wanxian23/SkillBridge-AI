@@ -35,12 +35,14 @@ public class LearningResourceService {
 
     private final LearningResourceRepository repository;
     private final SkillRepository skillRepository;
+    private final SkillService skillService;
 
     public LearningResourceService(
             LearningResourceRepository repository,
-            SkillRepository skillRepository) {
+            SkillRepository skillRepository, SkillService skillService) {
         this.repository = repository;
         this.skillRepository = skillRepository;
+        this.skillService = skillService;
     }
 
     @Transactional(readOnly = true)
@@ -119,13 +121,16 @@ public class LearningResourceService {
         resource.setStatus(request.status().trim().toUpperCase(Locale.ROOT));
 
         // Replace the linked skills (RESOURCE_SKILL rows) with the requested set.
-        Set<String> wantedIds = new LinkedHashSet<>(request.skillIds());
+        Set<String> wantedIds = new LinkedHashSet<>(request.skillIds() == null ? List.of() : request.skillIds());
         List<Skill> found = skillRepository.findAllById(wantedIds);
         if (found.size() != wantedIds.size()) {
             throw new IllegalArgumentException("One or more selected skills do not exist.");
         }
         resource.getSkills().clear();
         resource.getSkills().addAll(found);
+        if (request.newSkillNames() != null) {
+            request.newSkillNames().stream().map(skillService::findOrCreateForResource).forEach(resource.getSkills()::add);
+        }
     }
 
     private void validate(LearningResourceRequest request) {
@@ -170,8 +175,9 @@ public class LearningResourceService {
             throw new IllegalArgumentException("Status must be ACTIVE or INACTIVE.");
         }
 
-        if (request.skillIds() == null || request.skillIds().isEmpty()
-                || request.skillIds().stream().anyMatch(id -> id == null || id.isBlank())) {
+        boolean hasIds = request.skillIds() != null && !request.skillIds().isEmpty();
+        boolean hasNames = request.newSkillNames() != null && !request.newSkillNames().isEmpty();
+        if ((!hasIds && !hasNames) || (hasIds && request.skillIds().stream().anyMatch(id -> id == null || id.isBlank()))) {
             throw new IllegalArgumentException("Select at least one skill this resource teaches.");
         }
     }

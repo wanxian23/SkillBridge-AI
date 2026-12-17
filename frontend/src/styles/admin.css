@@ -99,7 +99,7 @@
   flex: none;
   flex-direction: column;
   gap: 9px;
-  width: 226px;
+  width: 250px;
   height: 100svh;
   padding: 16px;
   overflow-y: auto;
@@ -154,6 +154,10 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 17px;
+}
+
+.adm-nav-link > span {
+  white-space: nowrap;
 }
 
 .adm-nav-link:hover {

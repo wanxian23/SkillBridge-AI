@@ -10,5 +10,6 @@ public record LearningResourceRequest(
         String difficultyLevel,
         Integer estimateDuration,
         String status,
-        List<String> skillIds) {
+        List<String> skillIds,
+        List<String> newSkillNames) {
 }

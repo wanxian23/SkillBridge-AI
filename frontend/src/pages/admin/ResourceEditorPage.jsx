@@ -79,11 +79,15 @@ function ResourceForm({ resource, skills }) {
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [dialog, setDialog] = useState(null)
+  const [newSkills, setNewSkills] = useState({})
 
-  const skillOptions = skills.map((skill) => ({
+  const knownSkills = new Map([...skills, ...(saved?.skills ?? [])].map(skill => [skill.skillId, skill]))
+  const skillOptions = [...knownSkills.values()].map((skill) => ({
     value: skill.skillId,
+    name: skill.skillName,
     label: skill.skillCategory ? `${skill.skillName} (${skill.skillCategory})` : skill.skillName,
   }))
+  skillOptions.push(...Object.entries(newSkills).map(([value, name]) => ({ value, name, label: `${name} (new)` })))
 
   function bind(name) {
     return {
@@ -106,7 +110,8 @@ function ResourceForm({ resource, skills }) {
       difficultyLevel: values.level,
       estimateDuration: parseDuration(values.duration),
       status: values.status,
-      skillIds: values.skillIds,
+      skillIds: values.skillIds.filter(id => !Object.hasOwn(newSkills, id)),
+      newSkillNames: values.skillIds.filter(id => Object.hasOwn(newSkills, id)).map(id => newSkills[id]),
     }
 
     setSaving(true)
@@ -115,6 +120,7 @@ function ResourceForm({ resource, skills }) {
         ? await updateResource(saved.resourceId, body)
         : await createResource(body)
       setSaved(result)
+      setNewSkills({})
       setValues(toValues(result))
       setDialog({ kind: isEditing ? 'updated' : 'created', title: result.title })
     } catch (error) {
@@ -130,7 +136,15 @@ function ResourceForm({ resource, skills }) {
 
   function changeSkills(skillIds) {
     setValues((current) => ({ ...current, skillIds }))
+    setNewSkills(current => Object.fromEntries(Object.entries(current).filter(([id]) => skillIds.includes(id))))
     setErrors((current) => ({ ...current, skillIds: undefined }))
+  }
+
+  function addNewSkill(name) {
+    const id = `new:${name.toLowerCase()}`
+    setNewSkills(current => ({ ...current, [id]: name }))
+    setValues(current => ({ ...current, skillIds: [...current.skillIds, id] }))
+    setErrors(current => ({ ...current, skillIds: undefined }))
   }
 
   function handleSubmit(event) {
@@ -162,12 +176,12 @@ function ResourceForm({ resource, skills }) {
         <div className="adm-columns">
           <Card title="Resource information">
             <Field label="Resource title" required {...bind('title')} />
-            <Field label="Description" required {...bind('description')} />
+            <Field label="Description" as="textarea" required {...bind('description')} />
             <Field label="Resource URL" required type="url" inputMode="url" {...bind('url')} />
             <SkillPicker
               required
-              emptyMessage="Add skills from the Skills page before saving a resource."
               options={skillOptions}
+              onCreate={addNewSkill}
               selectedIds={values.skillIds}
               error={errors.skillIds}
               onChange={changeSkills}

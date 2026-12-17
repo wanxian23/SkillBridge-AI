@@ -16,6 +16,8 @@ public interface SkillRepository extends JpaRepository<Skill, String> {
 
     boolean existsBySkillNameIgnoreCaseAndSkillCategoryIgnoreCase(String skillName, String skillCategory);
 
+    Optional<Skill> findFirstBySkillNameIgnoreCaseOrderBySkillId(String skillName);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Skill s where s.skillId = :id")
     Optional<Skill> findForUpdate(@Param("id") String id);

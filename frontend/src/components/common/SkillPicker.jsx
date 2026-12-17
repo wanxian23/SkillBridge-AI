@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import '../../styles/skillPicker.css'
 
 export default function SkillPicker({
-  options, selectedIds, error, onChange, required = false,
+  options, selectedIds, error, onChange, onCreate, required = false,
   emptyMessage = 'No skills are available.',
 }) {
   const id = useId()
@@ -12,9 +12,15 @@ export default function SkillPicker({
   const selected = new Set(selectedIds)
   const labels = new Map(options.map(({ value, label }) => [value, label]))
   const available = options.filter(({ value }) => !selected.has(value))
+  const name = query.trim()
+  const search = name.toLowerCase()
   const matches = available.filter(({ label }) =>
-    label.toLowerCase().includes(query.trim().toLowerCase()),
+    label.toLowerCase().includes(search),
   )
+  if (onCreate && name && name.length <= 200 &&
+    !options.some(option => (option.name ?? option.label).toLowerCase() === search)) {
+    matches.push({ value: name, label: `Create “${name}”`, create: true })
+  }
 
   function close() {
     setOpen(false)
@@ -22,8 +28,9 @@ export default function SkillPicker({
     setActiveIndex(-1)
   }
 
-  function add(value) {
-    onChange([...selectedIds, value])
+  function add(option) {
+    if (option.create) onCreate(option.value)
+    else onChange([...selectedIds, option.value])
     close()
   }
 
@@ -45,7 +52,7 @@ export default function SkillPicker({
     }
     if (event.key === 'Enter') {
       event.preventDefault()
-      if (open && matches[activeIndex]) add(matches[activeIndex].value)
+      if (open && matches[activeIndex]) add(matches[activeIndex])
     }
   }
 
@@ -62,10 +69,10 @@ export default function SkillPicker({
           aria-controls={`${id}-options`}
           aria-activedescendant={open && matches[activeIndex] ? `${id}-option-${activeIndex}` : undefined}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error || !options.length ? `${id}-help` : undefined}
+          aria-describedby={error || (!options.length && !onCreate) ? `${id}-help` : undefined}
           autoComplete="off"
           placeholder="Search skills by name or category"
-          disabled={!options.length}
+          disabled={!options.length && !onCreate}
           value={query}
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
@@ -79,17 +86,17 @@ export default function SkillPicker({
         />
         <div className="adm-resource-skill-menu" hidden={!open}>
           <ul id={`${id}-options`} role="listbox" aria-label="Available skills">
-            {open && matches.map(({ value, label }, index) => (
+            {open && matches.map((option, index) => (
               <li
-                key={value}
+                key={option.create ? `create:${option.value}` : option.value}
                 id={`${id}-option-${index}`}
                 role="option"
                 aria-selected={index === activeIndex}
                 ref={index === activeIndex ? (element) => element?.scrollIntoView({ block: 'nearest' }) : undefined}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => add(value)}
+                onClick={() => add(option)}
               >
-                {label}
+                {option.label}
               </li>
             ))}
           </ul>
@@ -98,7 +105,7 @@ export default function SkillPicker({
           )}
         </div>
       </div>
-      {(error || !options.length) && (
+      {(error || (!options.length && !onCreate)) && (
         <p id={`${id}-help`} className={error ? 'adm-field-error' : 'adm-note'}>
           {error || emptyMessage}
         </p>
