@@ -42,7 +42,15 @@ public class SkillGapAnalysisRepository {
     }
 
     public List<Summary> list(String userId) {
-        return jdbc.query(SUMMARIES + " ORDER BY a.Analysis_Date DESC, a.AnalysisID DESC",
+        return jdbc.query(SUMMARIES + """
+                  AND a.AnalysisID = (
+                      SELECT latest.AnalysisID FROM SKILL_GAP_ANALYSIS latest
+                      WHERE latest.JOB_SEEKER_UserID = a.JOB_SEEKER_UserID
+                        AND latest.JOB_VACANCY_JobID = a.JOB_VACANCY_JobID
+                      ORDER BY latest.Analysis_Date DESC, latest.AnalysisID DESC LIMIT 1
+                  )
+                ORDER BY a.Analysis_Date DESC, a.AnalysisID DESC
+                """,
                 SkillGapAnalysisRepository::summary, userId);
     }
 
@@ -85,10 +93,13 @@ public class SkillGapAnalysisRepository {
 
     public Optional<String> findSnapshot(String userId, BigDecimal vacancyId, int version, String snapshot) {
         return jdbc.query("""
-                SELECT AnalysisID FROM SKILL_GAP_ANALYSIS
-                WHERE JOB_SEEKER_UserID = ? AND JOB_VACANCY_JobID = ?
-                  AND Scoring_Version = ? AND Input_Snapshot_JSON = ?
-                ORDER BY Analysis_Date DESC, AnalysisID DESC LIMIT 1
+                SELECT AnalysisID FROM (
+                    SELECT AnalysisID, Scoring_Version, Input_Snapshot_JSON
+                    FROM SKILL_GAP_ANALYSIS
+                    WHERE JOB_SEEKER_UserID = ? AND JOB_VACANCY_JobID = ?
+                    ORDER BY Analysis_Date DESC, AnalysisID DESC LIMIT 1
+                ) latest
+                WHERE Scoring_Version = ? AND Input_Snapshot_JSON = ?
                 """, (rs, row) -> rs.getString("AnalysisID"), userId, vacancyId, version, snapshot)
                 .stream().findFirst();
     }
@@ -110,7 +121,7 @@ public class SkillGapAnalysisRepository {
                     (AnalysisID, Analysis_Date, Total_Required_Skills, Total_Matched_Skills, Total_Missing_Skills,
                      Compatibility_Score, Possible_Upper_Bound, Matched_At, Scoring_Version,
                      JOB_SEEKER_UserID, JOB_VACANCY_JobID, Input_Snapshot_JSON, Score_Status)
-                VALUES (?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?)
+                VALUES (?, CURRENT_TIMESTAMP(6), ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?)
                 """, id, match.skills().size(), matched, missing, match.score(), match.possibleUpperBound(),
                 match.scoringVersion(), userId, vacancyId, snapshot, match.status());
 

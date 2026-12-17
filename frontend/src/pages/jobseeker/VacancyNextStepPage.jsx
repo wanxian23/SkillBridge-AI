@@ -70,6 +70,7 @@ function VacancySkillGaps({ vacancy, match, back }) {
         {gaps.length > 0 && <VacancyAdvice jobId={vacancy.id} actionLabel="Analyse gaps with AI" heading="AI skill gap advice" />}
       </Card>
       <div className="js-actions">
+        {gaps.length > 0 && <Button to={`${back}/roadmap`}>Generate learning roadmap</Button>}
         <Button to={back} variant="tint">Back to job</Button>
         <Button to="/jobseeker/skill-gaps" variant="tint">Saved analyses</Button>
         <Button to="/jobseeker/jobs" variant="tint">Change vacancy</Button>

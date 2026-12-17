@@ -116,9 +116,11 @@ Job matching uses versioned Java scoring rules. AI-assisted explanations and per
 
 5. Start the frontend if needed. Sign in as a job seeker with a fictional demo profile and open **Browse Jobs → View job → Analyse skill gaps → Analyse gaps with AI**. Choose a vacancy with at least one skill gap to see AI-generated practice and evidence suggestions.
 
+To continue to a learning roadmap, select **Analyse skill gaps** on Job Details. The analysis shows the vacancy's skill gaps and recorded proficiency levels. Select **Analyse gaps with AI** for additional advice or **Generate learning roadmap** to save a plan linked to the current analysis. The plan prioritises mandatory gaps and matches their skill IDs to active resources in the admin catalogue. It picks a suitable difficulty and uses shorter resources to break ties. Skills with no suitable resource are shown separately. Use **Learning Roadmap** in the sidebar to reopen saved plans and track progress. If an updated analysis recommends a resource already started or completed for the same vacancy, the new plan carries over that progress.
+
 Opening Skill Gap Analysis saves the comparison through `POST /api/job-seekers/vacancies/{id}/skill-gap-analysis`. The endpoint returns the analysis ID and vacancy comparison. It reuses an existing analysis for identical inputs, scoring version, and assessment date. Existing databases need [migration 012](database/migrations/012_save_skill_gap_analyses.sql). Fresh Docker volumes use the updated schema.
 
-The **Skill Gaps** sidebar lists saved analyses newest first. Open a result to review the match score and evidence from that run, or select **Run current analysis** to compare the latest profile with the current vacancy requirements.
+The **Skill Gaps** sidebar shows the latest analysis for each vacancy. Running an analysis again reuses the latest result if its inputs, scoring version, and date match. A new result replaces the visible entry. Earlier analyses stay linked to any roadmaps that use them. Existing databases need [migration 013](database/migrations/013_latest_skill_gap_analysis.sql) for precise ordering.
 
 Gemini receives category scores and up to three prioritised gaps with catalogue skill names, mandatory status, and required and recorded proficiency levels. It suggests a practice task and evidence to save for each gap. Java calculates the match score and ranking, and the rule-based recommendation remains available if Gemini is unavailable or the quota is reached. The advice endpoint is `POST /api/job-seekers/vacancies/{id}/ai-advice` and requires a signed-in job seeker and CSRF token.
 
@@ -732,7 +734,7 @@ The frontend uses live authentication and demo data within the role workspaces.
 
 **Implemented setup:** React + Vite, React Router with initial placeholder routes, Axios client configuration, ESLint, Spring Boot container, MySQL container, Docker Compose, and GitHub repository setup.
 
-**Still in development:** Job recommendations, real job applications, learning roadmaps, and additional AI-assisted capabilities.
+**Still in development:** Job recommendations, real job applications, and additional AI-assisted capabilities.
 
 The team should agree on API request/response formats before connecting the frontend to Spring Boot, but API endpoints do not need to be implemented during the initial UI design phase.
 

@@ -10,12 +10,13 @@ export default function Button({
   variant = 'primary',
   disabled = false,
   type = 'button',
+  showArrow = true,
 }) {
   const className = `js-button js-button--${variant}`
   const content = (
     <>
       <span>{children}</span>
-      <img src={variant === 'primary' ? arrowWhite : arrowGreen} alt="" />
+      {showArrow && <img src={variant === 'primary' ? arrowWhite : arrowGreen} alt="" />}
     </>
   )
   if (to && !disabled)

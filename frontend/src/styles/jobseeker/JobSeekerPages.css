@@ -1227,6 +1227,35 @@
 .js-learning .js-actions .js-button {
   min-width: 210px;
 }
+.js-roadmap-resource-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.js-roadmap-resource-check > .js-stack {
+  flex: 1 1 300px;
+}
+.js-roadmap-resource-check__action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+  text-align: right;
+}
+.js-roadmap-resource-check__action > p:empty {
+  position: absolute;
+}
+.js-roadmap-resource-check__action .js-button > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.js-roadmap-resource-check svg {
+  flex-shrink: 0;
+}
 .js-library .js-between .js-badge {
   min-width: 87px;
 }
@@ -1449,6 +1478,14 @@
   flex: 0 0 auto;
 }
 
+.js-card.js-saved-list-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 16px;
+}
+.js-saved-list-controls label {
+  gap: 8px;
+}
 .js-saved-list-panel {
   padding: 24px;
   border: 1px solid #c4dcd1;
@@ -1523,6 +1560,29 @@
   gap: 6px;
 }
 
+.js-saved-roadmap__status {
+  display: inline-block;
+  padding: 4px 9px;
+  border: 1px solid #b1bdc8;
+  border-radius: 6px;
+  background: #e8edf2;
+  color: #344454;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.js-saved-roadmap__status[data-status="IN_PROGRESS"] {
+  border-color: #e3bd64;
+  background: #fff0c9;
+  color: #704900;
+}
+
+.js-saved-roadmap__status[data-status="COMPLETED"] {
+  border-color: #82b99e;
+  background: #cae8d8;
+  color: #164d34;
+}
+
 .js-saved-roadmap > .js-button {
   justify-self: center;
   white-space: normal;
@@ -1591,6 +1651,14 @@
   font-size: 1.5rem;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+
+.js-vacancy-match[data-match-tone="full"] {
+  justify-items: center;
+  text-align: center;
+  border-color: #9fc9b8;
+  background: #d6eee3;
+  color: #174c3c;
 }
 
 .js-vacancy-match[data-match-tone="mid"] {

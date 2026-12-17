@@ -5,6 +5,7 @@ import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
 import SkillComparisonRows from '../../components/jobseeker/SkillComparisonRows'
 import VacancyEmptyState from '../../components/jobseeker/VacancyEmptyState'
+import SavedVacancyList from '../../components/jobseeker/SavedVacancyList'
 import useApiLoad from '../../hooks/useApiLoad'
 import { getSkillGapAnalysis, listSkillGapAnalyses } from '../../services/jobSeekerVacancies'
 import { vacancyMatchTone } from '../../utils/jobSeekerVacancyDisplay'
@@ -14,6 +15,7 @@ const dateFormat = new Intl.DateTimeFormat('en-MY', {
 })
 const numberFormat = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2 })
 const categoryNames = { SKILLS: 'Skills', EDUCATION: 'Education', EXPERIENCE: 'Work experience' }
+const analysisStatuses = { COMPLETE: 'Complete', PROVISIONAL: 'Provisional', UNAVAILABLE: 'Score unavailable' }
 
 export default function SkillGapsPage() {
   const { analysisId } = useParams()
@@ -28,7 +30,7 @@ function SavedSkillGaps({ analysisId }) {
   return (
     <div className="js-page">
       <PageHeading title={analysisId ? 'Saved skill gap analysis' : 'Your skill gap analyses'}
-        subtitle={analysisId ? undefined : 'Review your saved vacancy comparisons and see when each analysis was run.'} />
+        subtitle={analysisId ? undefined : 'Review your latest skill gap analysis for each vacancy.'} />
       {result.status === 'loading' && <p role="status">Loading skill gap analyses…</p>}
       {result.status === 'error' && (
         <Card title="Could not load the analysis">
@@ -44,13 +46,14 @@ function SavedSkillGaps({ analysisId }) {
         </VacancyEmptyState>
       )}
       {result.status === 'ready' && result.data.length > 0 && (
-        <>
+        <SavedVacancyList records={result.data} statuses={analysisStatuses} dateField="analysedAt" includeMatchSort>
+          {analyses => (
           <div className="js-saved-list-panel">
           <div className="js-saved-list-head" aria-hidden="true">
             <span>Vacancy &amp; company</span><span>Match result</span><span>Analysed at</span><span>Action</span>
           </div>
           <ul className="js-saved-roadmaps" aria-label="Saved skill gap analyses">
-            {result.data.map(analysis => (
+            {analyses.map(analysis => (
               <li className="js-saved-roadmap" key={analysis.id}>
                 <div className="js-saved-roadmap__job">
                   <div>
@@ -70,7 +73,8 @@ function SavedSkillGaps({ analysisId }) {
             ))}
           </ul>
           </div>
-        </>
+          )}
+        </SavedVacancyList>
       )}
     </div>
   )
@@ -114,7 +118,10 @@ function AnalysisDetails({ saved }) {
         <SkillComparisonRows skills={skills} />
       </Card>
       <div className="js-actions">
-        <Button to={`/jobseeker/jobs/${analysis.vacancyId}/skill-gaps`}>Run current analysis</Button>
+        {skills.some(skill => skill.status !== 'MET') && (
+          <Button to={`/jobseeker/jobs/${analysis.vacancyId}/roadmap`}>Generate learning roadmap</Button>
+        )}
+        <Button to={`/jobseeker/jobs/${analysis.vacancyId}/skill-gaps`} variant="tint">Run current analysis</Button>
         <Button to="/jobseeker/skill-gaps" variant="tint">Back to saved analyses</Button>
       </div>
     </div>

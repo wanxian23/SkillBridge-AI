@@ -14,6 +14,7 @@ export const experienceLabels = {
 
 export function vacancyMatchTone(score) {
   if (score == null) return 'unavailable'
+  if (score === 100) return 'full'
   if (score > 50) return 'high'
   if (score < 50) return 'low'
   return 'mid'

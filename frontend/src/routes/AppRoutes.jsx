@@ -73,10 +73,12 @@ export default function AppRoutes() {
           <Route path="jobs/:jobId" element={<JobDetailsPage />} />
           <Route path="jobs/:jobId/apply" element={<ReviewApplicationPage />} />
           <Route path="jobs/:jobId/skill-gaps" element={<VacancyNextStepPage mode="skill-gaps" />} />
+          <Route path="jobs/:jobId/roadmap" element={<LearningRoadmapPage />} />
           <Route path="jobs/:jobId/submitted" element={<ApplicationSubmittedPage />} />
           <Route path="skill-gaps" element={<SkillGapsPage />} />
           <Route path="skill-gaps/:analysisId" element={<SkillGapsPage />} />
           <Route path="learning-roadmap" element={<LearningRoadmapPage />} />
+          <Route path="learning-roadmap/:roadmapId" element={<LearningRoadmapPage />} />
           <Route path="resume-studio" element={<ResumeStudioPage />} />
           <Route path="resume-studio/new" element={<ResumeEditorPage key="new" />} />
           <Route path="resume-studio/saved" element={<ResumeSavedPage />} />
