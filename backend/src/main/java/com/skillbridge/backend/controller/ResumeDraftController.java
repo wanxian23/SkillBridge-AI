@@ -1,0 +1,27 @@
+package com.skillbridge.backend.controller;
+
+import com.skillbridge.backend.dto.ResumeDraftRequest;
+import com.skillbridge.backend.dto.ResumeDraftResponse;
+import com.skillbridge.backend.service.ResumeDraftService;
+import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/job-seekers/resume-drafts")
+public class ResumeDraftController {
+    private final ResumeDraftService drafts;
+
+    public ResumeDraftController(ResumeDraftService drafts) {
+        this.drafts = drafts;
+    }
+
+    @PostMapping("/generate")
+    public ResponseEntity<ResumeDraftResponse> generate(@Valid @RequestBody ResumeDraftRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(drafts.generate(request));
+    }
+}

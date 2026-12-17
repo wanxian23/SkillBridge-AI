@@ -58,6 +58,25 @@ ordinary `useState`, input change handlers and array methods. The two functions
 in `utils/jobseekerStorage.js` read and save the demo data in browser localStorage.
 Progress, saved resumes and submitted applications still use browser storage.
 
+## Gemini resume drafting
+
+Create a Gemini API key in Google AI Studio and add it to the project root
+`.env` as `GEMINI_API_KEY`. Set `GEMINI_MODEL=gemini-3.5-flash-lite` and restart
+the backend with `docker compose up -d --build backend`. Keep the key private.
+The example file contains no key.
+
+Sign in as a Job Seeker, open Resume Studio and create a resume. Use **Fill from
+my profile** to fill empty fields from the saved profile, or enter details
+manually. Add a resume title and skills, experience or project details, then
+select **Generate with AI**. Review the generated wording before previewing and
+saving the draft. The existing resume library stores drafts in browser storage.
+
+The authenticated endpoint is `POST /api/job-seekers/resume-drafts/generate`.
+It sends the title, skills, experience description and project description to
+Gemini. Remove personal or confidential information from these fields before
+generating. Contact fields and photos are excluded. The Postman collection
+includes a fictional example under **Resume generation**.
+
 Match percentages and application submission still use demo data. Resume
 generation builds an HTML draft from the supplied fields. The profile saves
 the visibility preference for future recruiter integration.
