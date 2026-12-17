@@ -93,6 +93,14 @@ public class JobSeekerProfileService {
         if (profile.skillIds() != null) {
             updateSkills(userId, Set.copyOf(profile.skillIds()));
         }
+        if (profile.skillProficiencies() != null && !profile.skillProficiencies().isEmpty()) {
+            Set<String> selectedIds = profiles.listSkills(userId).stream()
+                    .map(JobSeekerProfile.SelectedSkill::skillId).collect(Collectors.toSet());
+            if (!selectedIds.containsAll(profile.skillProficiencies().keySet())) {
+                throw new IllegalArgumentException("Select a skill before setting its proficiency.");
+            }
+            profile.skillProficiencies().forEach((id, level) -> profiles.updateSkillProficiency(userId, id, level));
+        }
         return readProfile(userId);
     }
 
@@ -156,7 +164,7 @@ public class JobSeekerProfileService {
                 text(details.summary()), text(details.skills()), text(details.evidence()),
                 EMPLOYMENT_LABELS.getOrDefault(text(details.employment()), ""),
                 VISIBILITY_LABELS.get(details.visibility()), profiles.listEducation(userId),
-                profiles.listExperience(userId), null, null, null, profiles.listSkills(userId),
+                profiles.listExperience(userId), null, null, null, profiles.listSkills(userId), null,
                 profiles.getAdditionalProfile(userId), null);
     }
 

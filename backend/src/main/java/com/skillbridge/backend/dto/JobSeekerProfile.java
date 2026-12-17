@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public record JobSeekerProfile(
         @NotBlank @Size(max = 100) String name,
@@ -25,6 +26,7 @@ public record JobSeekerProfile(
         List<@NotBlank @Size(max = 39) String> removedExperienceIds,
         List<@NotBlank @Size(max = 10) String> skillIds,
         List<SelectedSkill> selectedSkills,
+        Map<@NotBlank @Size(max = 10) String, @NotNull @Pattern(regexp = "BEGINNER|INTERMEDIATE|ADVANCED") String> skillProficiencies,
         @Valid AdditionalProfile additionalProfile,
         @Size(max = 2796204) String photoData) {
 
@@ -42,7 +44,7 @@ public record JobSeekerProfile(
             @Size(max = 50) String preferredEmploymentType,
             @Pattern(regexp = "[0-9]{1,38}") String noticePeriodDays) {}
 
-    public record SelectedSkill(String skillId, String skillName) {}
+    public record SelectedSkill(String skillId, String skillName, String proficiencyLevel) {}
 
     public record Education(
             @NotBlank @Size(max = 39) String id,

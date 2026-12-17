@@ -1,153 +1,149 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
-import { jobs } from '../../data/jobseekerMockData'
+import { listJobSeekerVacancies } from '../../services/jobSeekerVacancies'
+import { experienceLabels, vacancyClosingDate, vacancyMatchTone, vacancySalary } from '../../utils/jobSeekerVacancyDisplay'
+
+const emptySearch = { keyword: '', location: '' }
+const matchScore = new Intl.NumberFormat('en-MY', { style: 'percent', maximumFractionDigits: 2 })
+
+function VacancyMatch({ score, status }) {
+  const unavailable = score == null
+  return (
+    <div className="js-vacancy-match" data-match-tone={vacancyMatchTone(score)}>
+      <span className="js-vacancy-match__label">Profile match</span>
+      <strong>{unavailable ? 'Unavailable' : matchScore.format(score / 100)}</strong>
+      {status === 'PROVISIONAL' && <span className="js-vacancy-match__status">Provisional</span>}
+    </div>
+  )
+}
 
 export default function BrowseJobPage() {
-  const [search, setSearch] = useState('')
-  const [location, setLocation] = useState('Malaysia')
-  const [filters, setFilters] = useState({ search: '', location: 'Malaysia' })
-  const [type, setType] = useState('All types')
-  const [experience, setExperience] = useState('Any requirement')
-  const results = jobs.filter((job) => {
-    const text = `${job.title} ${job.skills} ${job.employer}`.toLowerCase()
-    return (
-      text.includes(filters.search.toLowerCase()) &&
-      `${job.location} Malaysia`
-        .toLowerCase()
-        .includes(filters.location.toLowerCase()) &&
-      (type === 'All types' || job.type === type) &&
-      (experience === 'Any requirement' || job.experience === experience)
-    )
+  const [draft, setDraft] = useState(emptySearch)
+  const [search, setSearch] = useState(emptySearch)
+  const [category, setCategory] = useState('')
+  const [type, setType] = useState('')
+  const [experience, setExperience] = useState('')
+  const [result, setResult] = useState({ status: 'loading', jobs: [] })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    listJobSeekerVacancies(controller.signal).then((jobs) => {
+      if (!controller.signal.aborted) setResult({ status: 'ready', jobs })
+    }, () => {
+      if (!controller.signal.aborted) setResult({ status: 'error', jobs: [] })
+    })
+    return () => controller.abort()
+  }, [attempt])
+
+  const { status, jobs } = result
+  const categories = [...new Set(jobs.map(({ vacancy }) => vacancy.category))].sort()
+  const types = [...new Set(jobs.map(({ vacancy }) => vacancy.employmentType))].sort()
+  const results = jobs.filter(({ vacancy: job, skillNames }) => {
+    const text = [job.title, job.company, ...skillNames].join(' ').toLowerCase()
+    return text.includes(search.keyword.trim().toLowerCase()) &&
+      job.location.toLowerCase().includes(search.location.trim().toLowerCase()) &&
+      (!category || job.category === category) && (!type || job.employmentType === type) &&
+      (!experience || job.experienceType === experience)
   })
+
   function resetSearch() {
-    setSearch('')
-    setLocation('Malaysia')
-    setFilters({ search: '', location: 'Malaysia' })
-    setType('All types')
-    setExperience('Any requirement')
+    setDraft(emptySearch)
+    setSearch(emptySearch)
+    setCategory('')
+    setType('')
+    setExperience('')
   }
+
   return (
     <div className="js-page">
-      <PageHeading
-        title="Find your next opportunity"
-        subtitle="Explore IT roles in Malaysia and understand how your profile compares."
-      />
-      <form
-        className="js-card js-search"
-        onSubmit={(event) => {
-          event.preventDefault()
-          setFilters({ search: search.trim(), location: location.trim() })
-        }}
-      >
+      <PageHeading title="Find your next opportunity"
+        subtitle="Explore open vacancies and see how your saved profile compares." />
+      <form className="js-card js-search" onSubmit={(event) => {
+        event.preventDefault()
+        setSearch(draft)
+      }}>
         <label>
-          Job title or skill
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Software developer, Java, SQL…"
-          />
+          Job title, company or skill
+          <input value={draft.keyword} placeholder="Software developer, Java, SQL…"
+            onChange={(event) => setDraft({ ...draft, keyword: event.target.value })} />
         </label>
         <label>
           Location
-          <input
-            value={location}
-            onChange={(event) => setLocation(event.target.value)}
-          />
+          <input value={draft.location} placeholder="e.g. Melaka"
+            onChange={(event) => setDraft({ ...draft, location: event.target.value })} />
         </label>
         <Button type="submit">Search jobs</Button>
       </form>
       <div className="js-columns">
         <div className="js-stack">
-          <h3>
-            {results.length}{' '}
-            {results.length === 1 ? 'opportunity' : 'opportunities'} for you
-          </h3>
-          <p className="js-small">
-            Recommended first · Based on your current profile
-          </p>
-          {results.map((job) => (
-            <Card key={job.id} className="js-job-card">
-              <div className="js-between">
-                <div>
-                  <h2>{job.title}</h2>
-                  <p>
-                    {job.employer} · {job.location}
-                  </p>
-                </div>
-                <span className="js-match">
-                  {job.match}%<br />
-                  match
-                </span>
-              </div>
-              <strong>
-                {job.salary} / month · {job.type}
-              </strong>
-              <p>{job.skills}</p>
-              <div className="js-between">
-                <p className="js-small">
-                  {job.id === jobs[0].id && (
-                    <>
-                      {job.experience}
-                      <br />
-                    </>
-                  )}
-                  {job.note}
-                </p>
-                <Button to={`/jobseeker/jobs/${job.id}`}>View job</Button>
-              </div>
+          {status === 'loading' && <p role="status">Loading vacancies…</p>}
+          {status === 'error' && (
+            <Card title="Could not load vacancies">
+              <p role="alert">Please try again.</p>
+              <Button variant="tint" onClick={() => {
+                setResult({ status: 'loading', jobs: [] })
+                setAttempt((value) => value + 1)
+              }}>Try again</Button>
             </Card>
-          ))}
-          {results.length === 0 && (
-            <Card title="No jobs found">
-              <p>
-                Try another job title, skill or location, or clear your filters.
-              </p>
-              <Button variant="tint" onClick={resetSearch}>
-                Reset search
-              </Button>
-            </Card>
+          )}
+          {status === 'ready' && (
+            <>
+              <h3>{results.length} {results.length === 1 ? 'open vacancy' : 'open vacancies'}</h3>
+              {results.map(({ vacancy: job, skillNames, score, matchStatus }) => (
+                <Card key={job.id} className="js-job-card">
+                  <div className="js-vacancy-card-header">
+                    <div><h2>{job.title}</h2><p>{job.company} · {job.location}</p></div>
+                    <VacancyMatch score={score} status={matchStatus} />
+                  </div>
+                  <strong>{vacancySalary(job)} · {job.employmentType}</strong>
+                  {skillNames.length > 0 && <p>{skillNames.join(', ')}</p>}
+                  <div className="js-between">
+                    <p className="js-small">
+                      {experienceLabels[job.experienceType] || experienceLabels.UNSPECIFIED}
+                      {' · Closes '}{vacancyClosingDate(job.closingDate)}
+                    </p>
+                    <Button to={`/jobseeker/jobs/${job.id}`}>View job</Button>
+                  </div>
+                </Card>
+              ))}
+              {results.length === 0 && (
+                <Card title={jobs.length ? 'No jobs match your filters' : 'No open vacancies'}>
+                  {jobs.length > 0 && <Button variant="tint" onClick={resetSearch}>Reset search</Button>}
+                </Card>
+              )}
+            </>
           )}
         </div>
         <Card title="Refine your search">
           <label>
             Job category
-            <select defaultValue="Information technology">
-              <option>Information technology</option>
+            <select value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option value="">All categories</option>
+              {categories.map((value) => <option key={value}>{value}</option>)}
             </select>
           </label>
           <label>
             Employment type
-            <select
-              value={type}
-              onChange={(event) => setType(event.target.value)}
-            >
-              <option>All types</option>
-              <option>Full-time</option>
-              <option>Part-time</option>
-              <option>Internship</option>
+            <select value={type} onChange={(event) => setType(event.target.value)}>
+              <option value="">All types</option>
+              {types.map((value) => <option key={value}>{value}</option>)}
             </select>
           </label>
           <label>
             Experience requirement
-            <select
-              value={experience}
-              onChange={(event) => setExperience(event.target.value)}
-            >
-              <option>Any requirement</option>
-              <option>No experience required</option>
-              <option>Not specified</option>
+            <select value={experience} onChange={(event) => setExperience(event.target.value)}>
+              <option value="">Any requirement</option>
+              {Object.entries(experienceLabels).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
           </label>
           <h3 className="js-accent">Match scores explained</h3>
-          <p>
-            A match reflects documented requirements—not your chance of being
-            hired. Open a job to review the breakdown.
-          </p>
-          <Button to="/jobseeker/profile" variant="tint">
-            Review my profile
-          </Button>
+          <p>Open a job to see which requirements your saved profile meets.</p>
+          <Button to="/jobseeker/profile" variant="tint">Review my profile</Button>
         </Card>
       </div>
     </div>

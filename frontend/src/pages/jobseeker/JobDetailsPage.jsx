@@ -1,132 +1,252 @@
-import { useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import backArrow from '../../assets/jobseeker/arrow-green.svg'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
-import { jobs } from '../../data/jobseekerMockData'
-import { jobDetails } from '../../data/jobDetailsMockData'
+import { getJobSeekerVacancy } from '../../services/jobSeekerVacancies'
+import { experienceLabels, vacancyClosingDate, vacancyMatchTone, vacancySalary } from '../../utils/jobSeekerVacancyDisplay'
+
+const categoryLabels = { SKILLS: 'Skills and proficiency', EDUCATION: 'Education', EXPERIENCE: 'Work experience' }
+const skillLabels = { MET: 'Meets requirement', BELOW_REQUIRED: 'Below required level', UNKNOWN: 'Evidence needed' }
+const points = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2 })
+const proficiencyLabels = { BEGINNER: 'Beginner', INTERMEDIATE: 'Intermediate', ADVANCED: 'Advanced' }
+const qualificationLabels = { CERTIFICATE: 'Certificate', DIPLOMA: 'Diploma', DEGREE: 'Bachelor’s degree', MASTERS: 'Master’s degree', DOCTORATE: 'Doctorate' }
+const comparisonStatuses = [
+  { key: 'MET', label: 'Meets requirement' },
+  { key: 'NOT_MET', label: 'Does not meet requirement' },
+  { key: 'UNKNOWN', label: 'Evidence needed' },
+]
+
+function CategoryEvidence({ category, skills, details }) {
+  if (category.name === 'SKILLS') {
+    if (!skills.length) return null
+    return (
+      <ul className="js-vacancy-skill-list js-vacancy-skill-comparison">
+        {skills.map((skill) => (
+          <li key={skill.skillId}>
+            <div className="js-vacancy-skill-name">
+              <strong>{skill.name}</strong>
+              <span>{skill.mandatory ? 'Mandatory' : 'Optional'}</span>
+            </div>
+            <dl className="js-vacancy-skill-levels">
+              <div><dt>Required level</dt><dd>{proficiencyLabels[skill.requiredProficiency] || skill.requiredProficiency}</dd></div>
+              <div><dt>Your level</dt><dd>{proficiencyLabels[skill.currentProficiency] || skill.currentProficiency || 'Not recorded'}</dd></div>
+            </dl>
+            <span className={`js-vacancy-skill-status is-${skill.status.toLowerCase()}`}>
+              {skillLabels[skill.status]}
+            </span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  if (category.name === 'EXPERIENCE') {
+    if (category.status === 'NOT_APPLICABLE') return null
+    const duration = category.checks?.[0]
+    if (!duration) return null
+    return (
+      <div className="js-vacancy-category-summary">
+        <dl className="js-vacancy-experience-values">
+          <div><dt>Required</dt><dd>{duration.required}</dd></div>
+          <div><dt>Your profile</dt><dd>{duration.recorded || 'Not documented'}</dd></div>
+        </dl>
+        <span className={`js-vacancy-skill-status is-${duration.status === 'NOT_MET' ? 'below_required' : duration.status.toLowerCase()}`}>
+          {comparisonStatuses.find(({ key }) => key === duration.status)?.label}
+        </span>
+      </div>
+    )
+  }
+
+  if (category.status === 'NOT_APPLICABLE') {
+    if (category.name !== 'EDUCATION') return null
+    const fields = [{ label: 'Qualification level', value: 'No minimum specified' },
+      { label: 'Field of study', value: 'No specific field required' }]
+    return (
+      <dl className="js-vacancy-category-evidence">
+        {fields.map(({ label, value }) => (
+          <div key={label}>
+            <dt><strong>{label}</strong></dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+
+  const isEducation = category.name === 'EDUCATION'
+  const evidence = category.educationEvidence
+  const checks = category.checks?.length ? category.checks : isEducation ? [
+    { label: 'Qualification level', required: details.minimumQualificationLevel },
+    { label: 'Field of study', required: details.acceptedFields },
+  ].filter((check) => check.required && !['NONE', 'Not specified'].includes(check.required)) : []
+
+  return (
+    <>
+      {isEducation && (
+        <div className="js-vacancy-education-entry">
+          <h4>{evidence?.status === 'UNCONFIRMED' ? 'Education entry awaiting completion evidence' : 'Education in your profile'}</h4>
+          {evidence ? (
+            <>
+              <strong>{evidence.qualification || evidence.qualificationLevel || 'Qualification title not recorded'}</strong>
+              {evidence.fieldOfStudy && <p>{evidence.fieldOfStudy}</p>}
+              {evidence.institution && <p>{evidence.institution}</p>}
+              {evidence.status === 'COMPLETED' && evidence.endDate && <p>Completed · {evidence.endDate}</p>}
+            </>
+          ) : (
+            <p>{category.checks?.length ? 'No completed education entry is documented.' : 'Profile comparison is unavailable.'}</p>
+          )}
+        </div>
+      )}
+      <ul className="js-vacancy-category-evidence">
+      {checks.map((check) => (
+        <li key={check.label}>
+          <div className="js-vacancy-category-heading">
+            <strong>{check.label}</strong>
+            {check.status && (
+              <span className={`js-vacancy-skill-status is-${check.status === 'NOT_MET' ? 'below_required' : check.status.toLowerCase()}`}>
+                {comparisonStatuses.find(({ key }) => key === check.status)?.label}
+              </span>
+            )}
+          </div>
+          <dl>
+            <div><dt>Required</dt><dd>{qualificationLabels[check.required] || check.required}</dd></div>
+            <div><dt>Your profile</dt><dd>{qualificationLabels[check.recorded] || check.recorded ||
+              (check.status ? 'Not documented' : 'Unavailable')}</dd></div>
+          </dl>
+        </li>
+      ))}
+      </ul>
+    </>
+  )
+}
 
 export default function JobDetailsPage() {
   const { jobId } = useParams()
-  const job = jobs.find((item) => item.id === jobId)
-  const details = jobDetails[jobId]
-  if (!job || !details)
+  return <JobDetails key={jobId} jobId={jobId} />
+}
+
+function JobDetails({ jobId }) {
+  const [result, setResult] = useState({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const browseLink = (
+    <Link className="js-vacancy-secondary-link" to="/jobseeker/jobs">
+      <img className="js-vacancy-back-arrow" src={backArrow} alt="" />
+      Back to browse jobs
+    </Link>
+  )
+  useEffect(() => {
+    const controller = new AbortController()
+    getJobSeekerVacancy(jobId, controller.signal).then((details) => {
+      if (!controller.signal.aborted) setResult({ status: 'ready', details })
+    }, (error) => {
+      if (!controller.signal.aborted) {
+        setResult({ status: error.response?.status === 404 ? 'missing' : 'error' })
+      }
+    })
+    return () => controller.abort()
+  }, [jobId, attempt])
+
+  if (result.status !== 'ready') {
     return (
       <div className="js-page">
-        <PageHeading
-          title="Job not found"
-          subtitle="This vacancy is unavailable."
-        />
-        <Button to="/jobseeker/jobs">Browse jobs</Button>
+        {result.status === 'loading' && <p role="status">Loading vacancy and analysing your profile…</p>}
+        {result.status === 'missing' && (
+          <PageHeading title="Vacancy unavailable" subtitle="It may have closed or been removed." />
+        )}
+        {result.status === 'error' && (
+          <>
+            <p role="alert">Could not load the vacancy and match analysis.</p>
+            <Button variant="tint" onClick={() => {
+              setResult({ status: 'loading' })
+              setAttempt((value) => value + 1)
+            }}>Try again</Button>
+          </>
+        )}
+        {browseLink}
       </div>
     )
+  }
 
+  const { vacancy: job, match, ...details } = result.details
+  const jobPath = `/jobseeker/jobs/${job.id}`
   return (
     <div className="js-page js-job-details">
-      <PageHeading title={job.title} subtitle={details.subtitle} />
-      <Card className="js-job-description">
-        <div>
-          <h4>What you’ll do</h4>
-          <p className="js-ink">{details.description}</p>
-          <h4>Required skills</h4>
-          <p>{details.requiredSkills}</p>
-        </div>
-        <div>
-          <h4>Pay</h4>
-          <strong>{job.salary} per month</strong>
-          <h4>Requirements</h4>
-          <p>{details.requirements}</p>
+      {browseLink}
+      <PageHeading title={job.title} subtitle={`${job.company} · ${job.location} · ${job.employmentType}`} />
+      <Card title="About the role" className="js-vacancy-overview">
+        <dl className="js-vacancy-facts">
+          <div><dt>Pay</dt><dd>{vacancySalary(job)}</dd></div>
+          <div>
+            <dt>Experience</dt>
+            <dd>{experienceLabels[details.experienceType] || experienceLabels.UNSPECIFIED}
+              {details.minimumExperienceMonths > 0 && ` · ${details.minimumExperienceMonths} months minimum`}
+            </dd>
+          </div>
+          <div><dt>Closing date</dt><dd>{vacancyClosingDate(job.closingDate)}</dd></div>
+        </dl>
+        <div className="js-vacancy-details">
+          <section>
+            <h3>Job description</h3>
+            <p className="js-vacancy-description">{details.description}</p>
+          </section>
+          <section>
+            <h3>Qualifications</h3>
+            <p>{details.qualificationRequirement || 'Not specified'}</p>
+            {details.acceptedFields && (
+              <dl className="js-vacancy-fields">
+                <div><dt>Accepted fields of study</dt><dd>{details.acceptedFields}</dd></div>
+              </dl>
+            )}
+          </section>
+          {details.experienceRequirement && (
+            <section>
+              <h3>Experience requirements</h3>
+              <p>{details.experienceRequirement}</p>
+            </section>
+          )}
         </div>
       </Card>
-      <div className="js-match-columns">
-        <Card tint>
-          <p className="js-eyebrow">DOCUMENTED MATCH</p>
-          <strong className="js-score">{job.match}%</strong>
-          <b className="js-match-label">{details.matchLabel}</b>
-          <strong>{details.scoredPoints}</strong>
-          <p className="js-match-experience">{details.experienceNote}</p>
-          <div className="js-inset">
-            <strong>{details.evidenceTitle}</strong>
-            <p>
-              {details.evidenceDescription}
-              {details.possibleRange && (
-                <>
-                  <br />
-                  {details.possibleRange}
-                </>
+      <Card title="How your profile compares" className="js-vacancy-analysis">
+        <div className="js-vacancy-analysis-summary">
+          <div className="js-vacancy-match js-vacancy-match--detail" data-match-tone={vacancyMatchTone(match.score)}>
+            <span className="js-vacancy-match__label">Documented match</span>
+            <strong>{match.score === null ? 'Unavailable' : `${points.format(match.score)}%`}</strong>
+          </div>
+          <div className="js-vacancy-match-context">
+            {match.status === 'PROVISIONAL' ? <>
+              <strong>Provisional match</strong>
+              <p>Some requirements need more profile evidence.</p>
+              {match.possibleUpperBound !== null && (
+                <p>Could reach <strong>{points.format(match.possibleUpperBound)}%</strong> if that evidence is confirmed.</p>
               )}
-            </p>
+            </> : <p>{match.status === 'UNAVAILABLE'
+              ? 'This vacancy has no requirements that can be scored.'
+              : 'Based on the vacancy requirements and evidence in your saved profile.'}</p>}
           </div>
-          <p className="js-note">
-            Requirement coverage, not a hiring probability. Profile information
-            is self-reported.
-          </p>
-        </Card>
-        <Card title="How your profile compares">
-          <div className="js-comparison js-comparison--skills">
-            <div className="js-between">
-              <strong>Skills &amp; proficiency</strong>
-              <b>{details.skillPoints}</b>
-            </div>
-            <p>{details.skillRequirement}</p>
-            <p>{details.skillComparison}</p>
-          </div>
-          <div className="js-comparison js-comparison--education">
-            <div className="js-between">
-              <strong>Education &amp; credentials</strong>
-              <b className="js-accent">10 / 10 pts</b>
-            </div>
-            <p>
-              IT degree or equivalent → Bachelor of Information Technology, UTeM
-            </p>
-            <p className="js-accent">Meets the stated education requirement</p>
-          </div>
-          <div className="js-comparison js-comparison--experience">
-            <div className="js-between">
-              <strong>Relevant experience</strong>
-              <b>Not scored</b>
-            </div>
-            <p>{details.experienceRequirement}</p>
-            <p>Your record: IT Intern · Feb–Jul 2026</p>
-          </div>
-          <div className="js-comparison">
-            <p className="js-practical-heading">
-              Practical fit · Not included in the score
-            </p>
-            <div className="js-practical">
-              <div>
-                Location<p>{details.locationComparison}</p>
-              </div>
-              <div>
-                Salary preference<p>Not provided</p>
-              </div>
-              <div>
-                Work setup<p>{details.workSetup}</p>
-              </div>
-            </div>
-          </div>
-        </Card>
-      </div>
-      {details.showApplicationActions ? (
-        <>
-          <div className="js-actions js-job-actions">
-            <Button to={`/jobseeker/jobs/${job.id}/apply`}>
-              Apply with resume
-            </Button>
-            <Button to="/jobseeker/skill-gaps" variant="tint">
-              View skill gaps
-            </Button>
-          </div>
-          <div className="js-job-resume-action">
-            <Button to="/jobseeker/resume-studio/new" variant="outline">
-              Generate resume for this job
-            </Button>
-          </div>
-        </>
-      ) : (
-        <div className="js-job-actions">
-          <Button to="/jobseeker/jobs">Back to browse jobs</Button>
         </div>
-      )}
+        <div className="js-vacancy-category-stack">
+          {match.categories.map((category) => (
+            <section className="js-vacancy-category" key={category.name}>
+              <div className="js-vacancy-category-heading">
+                <h3>{categoryLabels[category.name]}</h3>
+                <span>{category.status === 'NOT_APPLICABLE'
+                  ? 'Not scored'
+                  : <><strong>{points.format(category.earnedPoints)}</strong> / {category.weight} pts</>}</span>
+              </div>
+              {category.name === 'EXPERIENCE' && category.checks?.length
+                ? <p>Role relevance is reviewed separately.</p>
+                : <p>{category.explanation}</p>}
+              <CategoryEvidence category={category} skills={match.skills} details={details} />
+            </section>
+          ))}
+        </div>
+      </Card>
+      <div className="js-actions js-vacancy-decision-actions">
+        <Button to={`${jobPath}/apply`}>Apply for this job</Button>
+        <Button to={`${jobPath}/skill-gaps`} variant="tint">Analyse skill gaps</Button>
+      </div>
     </div>
   )
 }

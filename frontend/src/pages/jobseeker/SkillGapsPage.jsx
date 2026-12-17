@@ -1,87 +1,122 @@
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
+import SkillComparisonRows from '../../components/jobseeker/SkillComparisonRows'
+import VacancyEmptyState from '../../components/jobseeker/VacancyEmptyState'
+import useApiLoad from '../../hooks/useApiLoad'
+import { getSkillGapAnalysis, listSkillGapAnalyses } from '../../services/jobSeekerVacancies'
+import { vacancyMatchTone } from '../../utils/jobSeekerVacancyDisplay'
+
+const dateFormat = new Intl.DateTimeFormat('en-MY', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur',
+})
+const numberFormat = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2 })
+const categoryNames = { SKILLS: 'Skills', EDUCATION: 'Education', EXPERIENCE: 'Work experience' }
 
 export default function SkillGapsPage() {
+  const { analysisId } = useParams()
+  return <SavedSkillGaps key={analysisId ?? 'list'} analysisId={analysisId} />
+}
+
+function SavedSkillGaps({ analysisId }) {
+  const [attempt, setAttempt] = useState(0)
+  const result = useApiLoad(analysisId ? getSkillGapAnalysis : listSkillGapAnalyses, analysisId, attempt)
+  if (result.status === 'ready' && analysisId) return <AnalysisDetails saved={result.data} />
+
   return (
-    <div className="js-page js-page--compact">
-      <PageHeading
-        title="Understand your skill gaps"
-        subtitle="See what needs attention, then choose how to strengthen your profile."
-      />
-      <Card title="Junior Software Developer">
-        <p>
-          Straits Digital · Melaka · 5 required skills · Intermediate
-          proficiency
-        </p>
-      </Card>
-      <div className="js-columns">
-        <div className="js-stack">
-          <Card>
-            <div className="js-between">
-              <h2>01 · Docker</h2>
-              <span className="js-badge">Not evidenced · Mandatory</span>
-            </div>
-            <strong>Required: Intermediate / Your profile: No evidence</strong>
-            <p>
-              Add evidence if you already use Docker; otherwise start with the
-              fundamentals.
-            </p>
-            <div className="js-practice">
-              Practice: containerise a small Java application and explain how to
-              run it.
-            </div>
-            <div>
-              <Button to="/jobseeker/profile/edit#skills">Add skill evidence</Button>
-            </div>
-          </Card>
-          <Card>
-            <div className="js-between">
-              <h2>02 · Unit testing</h2>
-              <span className="js-badge">Partial · Mandatory</span>
-            </div>
-            <strong>Required: Intermediate / Your profile: Beginner</strong>
-            <p>
-              Strengthen your testing practice and update your proficiency when
-              supported by evidence.
-            </p>
-            <div className="js-practice">
-              Practice: write unit tests for a Java service, including failure
-              and edge cases.
-            </div>
-            <div>
-              <Button to="/jobseeker/learning-roadmap">
-                View learning steps
-              </Button>
-            </div>
-          </Card>
-        </div>
-        <Card tint>
-          <p className="js-eyebrow">YOUR SKILL COVERAGE</p>
-          <strong className="js-number">3 of 5</strong>
-          <p className="js-ink">Required skills meet the stated level</p>
-          <h3>1 partial · 1 not evidenced</h3>
-          <p>
-            Not evidenced means your profile does not yet show the skill. It
-            does not mean you cannot do it.
-          </p>
-          <h3>Next step</h3>
-          <p className="js-ink">
-            Build evidence through focused practice, or add work you have
-            already completed.
-          </p>
-          <Button to="/jobseeker/learning-roadmap">
-            Open learning roadmap
-          </Button>
+    <div className="js-page">
+      <PageHeading title={analysisId ? 'Saved skill gap analysis' : 'Your skill gap analyses'}
+        subtitle={analysisId ? undefined : 'Review your saved vacancy comparisons and see when each analysis was run.'} />
+      {result.status === 'loading' && <p role="status">Loading skill gap analyses…</p>}
+      {result.status === 'error' && (
+        <Card title="Could not load the analysis">
+          <div className="js-actions">
+            <Button onClick={() => setAttempt(attempt + 1)} variant="tint">Try again</Button>
+            {analysisId && <Button to="/jobseeker/skill-gaps" variant="tint">Back to saved analyses</Button>}
+          </div>
         </Card>
-      </div>
-      <Card>
-        <h3 className="js-accent">✓ Java, SQL and Git meet the stated level</h3>
-        <p className="js-small">
-          Priorities reflect mandatory skills and proficiency gaps. Learning
-          completion alone does not verify proficiency.
-        </p>
+      )}
+      {result.status === 'ready' && result.data.length === 0 && (
+        <VacancyEmptyState title="No skill gap analyses yet">
+          Open a vacancy and select <strong>Analyse skill gaps</strong> to compare its requirements with your profile.
+        </VacancyEmptyState>
+      )}
+      {result.status === 'ready' && result.data.length > 0 && (
+        <>
+          <div className="js-saved-list-panel">
+          <div className="js-saved-list-head" aria-hidden="true">
+            <span>Vacancy &amp; company</span><span>Match result</span><span>Analysed at</span><span>Action</span>
+          </div>
+          <ul className="js-saved-roadmaps" aria-label="Saved skill gap analyses">
+            {result.data.map(analysis => (
+              <li className="js-saved-roadmap" key={analysis.id}>
+                <div className="js-saved-roadmap__job">
+                  <div>
+                    <h2>{analysis.title}</h2>
+                  <p>{analysis.company}</p>
+                  </div>
+                </div>
+                <div className="js-saved-roadmap__meta">
+                  <AnalysisScore analysis={analysis} />
+                  <span className="js-saved-roadmap__detail">{analysis.matchedSkills} of {analysis.totalSkills} skills met</span>
+                </div>
+                <time className="js-saved-roadmap__date" dateTime={analysis.analysedAt}>
+                  {dateFormat.format(new Date(analysis.analysedAt))}
+                </time>
+                <Button to={`/jobseeker/skill-gaps/${analysis.id}`} variant="tint">View analysis</Button>
+              </li>
+            ))}
+          </ul>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function AnalysisScore({ analysis }) {
+  return (
+    <span className="js-vacancy-match js-saved-analysis-score" data-match-tone={vacancyMatchTone(analysis.score)}>
+      {analysis.score == null ? 'Score unavailable' : `${numberFormat.format(analysis.score)}% match`}
+      {analysis.status === 'PROVISIONAL' && ' · Provisional'}
+    </span>
+  )
+}
+
+function AnalysisDetails({ saved }) {
+  const { analysis, skills, categories } = saved
+  return (
+    <div className="js-page">
+      <PageHeading title={analysis.title} subtitle={`${analysis.company} · Saved skill gap analysis`} />
+      <Card title="Saved comparison">
+        <div className="js-vacancy-analysis-summary">
+          <AnalysisScore analysis={analysis} />
+          <time dateTime={analysis.analysedAt}>Analysed {dateFormat.format(new Date(analysis.analysedAt))}</time>
+        </div>
+        {analysis.possibleUpperBound != null && <p>Possible match with confirmed evidence · {numberFormat.format(analysis.possibleUpperBound)}%</p>}
+        <dl className="js-vacancy-facts js-saved-score-cards">
+          {categories.map(category => (
+            <div key={category.category}>
+              <dt>{categoryNames[category.category]}</dt>
+              <dd>{category.status === 'NOT_APPLICABLE' ? 'Not scored' : category.earnedPoints == null
+                ? 'Evidence needed'
+                : <><strong>{numberFormat.format(category.earnedPoints)}</strong> <span> / {category.weight} pts</span></>}</dd>
+            </div>
+          ))}
+        </dl>
       </Card>
+      <Card title="Skill comparison">
+        <p>{skills.length
+          ? `${analysis.matchedSkills} of ${analysis.totalSkills} skills met at the time of analysis.`
+          : 'No skill comparisons were recorded for this analysis.'}</p>
+        <SkillComparisonRows skills={skills} />
+      </Card>
+      <div className="js-actions">
+        <Button to={`/jobseeker/jobs/${analysis.vacancyId}/skill-gaps`}>Run current analysis</Button>
+        <Button to="/jobseeker/skill-gaps" variant="tint">Back to saved analyses</Button>
+      </div>
     </div>
   )
 }

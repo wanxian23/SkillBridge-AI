@@ -712,13 +712,6 @@
 .js-job-details .js-practical-heading {
   font-weight: 600;
 }
-.js-job-details .js-job-actions .js-button {
-  min-width: 215px;
-  font-size: 13px;
-}
-.js-job-details .js-job-actions .js-button--tint {
-  min-width: 172px;
-}
 .js-job-resume-action .js-button {
   min-width: 300px;
   font-size: 13px;
@@ -809,6 +802,12 @@
   padding: 0;
   margin: 0;
   list-style: none;
+}
+
+.js-profile-skill-proficiencies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
 }
 .js-profile-skill-list li {
   padding: 5px 10px;
@@ -1349,5 +1348,649 @@
   .js-resume-paper .js-between {
     flex-direction: column;
     gap: 2px;
+  }
+}
+.js-vacancy-description {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.js-vacancy-next-step p {
+  line-height: 1.6;
+}
+
+.js-vacancy-next-step .js-actions {
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.js-vacancy-ai-advice {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.js-vacancy-ai-steps {
+  margin: 10px 0 0;
+}
+
+.js-vacancy-ai-steps > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: 4px 16px;
+  padding: 9px 0;
+  border-top: 1px solid #dce8e4;
+}
+
+.js-vacancy-ai-steps > div:last-child {
+  padding-bottom: 0;
+}
+
+.js-vacancy-ai-steps dt {
+  font-weight: 600;
+}
+
+.js-vacancy-ai-steps dd {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.js-vacancy-ai-steps dd strong {
+  display: block;
+  color: var(--js-ink);
+}
+
+.js-vacancy-ai-steps dd p {
+  margin: 3px 0 0;
+}
+
+@media (max-width: 600px) {
+  .js-vacancy-ai-steps > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.js-saved-roadmaps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.js-card.js-vacancy-empty {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: clamp(16px, 3vw, 24px);
+  border-color: #c4dcd1;
+}
+
+.js-vacancy-empty__copy {
+  flex: 1 1 26rem;
+  min-width: 0;
+}
+
+.js-vacancy-empty__copy h2 {
+  margin: 0 0 6px;
+  color: var(--js-ink);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+.js-vacancy-empty__copy p {
+  margin: 0;
+  color: var(--js-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.js-vacancy-empty > .js-button {
+  flex: 0 0 auto;
+}
+
+.js-saved-list-panel {
+  padding: 24px;
+  border: 1px solid #c4dcd1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.js-saved-roadmap,
+.js-saved-list-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(8rem, 0.9fr);
+  align-items: center;
+  gap: clamp(16px, 2vw, 28px);
+  padding: 20px 12px;
+}
+
+.js-saved-list-head {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--js-accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.js-saved-list-head > :not(:first-child),
+.js-saved-roadmap > :not(:first-child) {
+  text-align: center;
+}
+
+.js-saved-roadmap + .js-saved-roadmap {
+  border-top: 1px solid #c4dcd1;
+}
+
+.js-saved-roadmap__job {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.js-saved-roadmap__job h2 {
+  margin: 0 0 4px;
+  color: var(--js-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.js-saved-roadmap__job p {
+  margin: 0;
+  color: var(--js-muted);
+  font-size: 14px;
+}
+
+.js-saved-roadmap__date,
+.js-saved-roadmap__detail {
+  margin: 0;
+  color: var(--js-muted);
+  font-size: 14px;
+}
+
+.js-saved-roadmap__date {
+  display: block;
+  line-height: 1.5;
+}
+
+.js-saved-roadmap__meta {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.js-saved-roadmap > .js-button {
+  justify-self: center;
+  white-space: normal;
+}
+
+@media (max-width: 850px) {
+  .js-saved-list-head {
+    display: none;
+  }
+
+  .js-saved-roadmap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .js-saved-list-panel {
+    padding: 10px;
+  }
+
+  .js-saved-roadmap__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+  }
+}
+
+.js-vacancy-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.js-vacancy-card-header > div:first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.js-vacancy-match {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 7.25rem;
+  padding: 10px 14px;
+  border: 1px solid #c9dfd6;
+  border-radius: 10px;
+  background: #eef7f3;
+  color: #184d3f;
+}
+
+.js-vacancy-match__label,
+.js-vacancy-match__status {
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.js-vacancy-match__label {
+  font-weight: 600;
+}
+
+.js-vacancy-match strong {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.js-vacancy-match[data-match-tone="mid"] {
+  border-color: #ebd5a6;
+  background: #fff6df;
+  color: #704900;
+}
+
+.js-vacancy-match[data-match-tone="low"] {
+  border-color: #efcdd0;
+  background: #fceff0;
+  color: #85333d;
+}
+
+.js-vacancy-match[data-match-tone="unavailable"] {
+  border-color: #e1e7e4;
+  background: #f6f8f7;
+  color: #4e5f58;
+}
+
+.js-vacancy-match[data-match-tone="unavailable"] strong {
+  font-size: 0.875rem;
+}
+
+.js-vacancy-match--detail {
+  min-width: 9rem;
+  padding: 14px 16px;
+}
+
+.js-vacancy-match--detail:not([data-match-tone="unavailable"]) strong {
+  font-size: 2rem;
+}
+
+.js-vacancy-match.js-saved-analysis-score {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.js-vacancy-skill-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.js-vacancy-skill-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(8.5rem, auto);
+  align-items: center;
+  gap: 12px 18px;
+  border-top: 1px solid #dce8e4;
+  padding: 14px 0;
+}
+
+.js-vacancy-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+}
+
+.js-vacancy-category-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.js-vacancy-decision-actions {
+  gap: 10px;
+}
+
+.js-vacancy-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  align-self: start;
+  gap: 8px;
+  padding: 5px 0;
+  color: var(--js-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.js-vacancy-secondary-link:hover,
+.js-vacancy-secondary-link:focus-visible {
+  color: var(--js-accent);
+  text-decoration: underline;
+}
+
+.js-vacancy-secondary-link img {
+  width: 16px;
+  height: 16px;
+}
+
+.js-vacancy-back-arrow {
+  transform: scaleX(-1);
+}
+
+.js-vacancy-category-stack > .js-vacancy-category {
+  padding: clamp(14px, 2.5vw, 20px);
+}
+
+.js-vacancy-facts,
+.js-vacancy-fields,
+.js-vacancy-skill-levels {
+  margin: 0;
+}
+
+.js-vacancy-facts,
+.js-vacancy-analysis-summary {
+  margin-bottom: 18px;
+}
+
+.js-vacancy-facts > div,
+.js-vacancy-category {
+  min-width: 0;
+  border: 1px solid #c4dcd1;
+  border-radius: 10px;
+  padding: 13px 15px;
+  background: #fff;
+}
+
+.js-vacancy-facts > div {
+  background: #f5faf7;
+}
+
+.js-vacancy-facts.js-saved-score-cards {
+  margin-bottom: 0;
+}
+
+.js-saved-score-cards > div {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+}
+
+.js-saved-score-cards dt {
+  color: var(--js-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.js-saved-score-cards dd {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  color: var(--js-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.js-saved-score-cards dd strong {
+  color: var(--js-accent);
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.js-job-details > .js-card {
+  border-color: #c4dcd1;
+}
+
+.js-vacancy-overview dt,
+.js-vacancy-skill-levels dt,
+.js-vacancy-skill-name > span {
+  color: #4e5f58;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.js-vacancy-overview dd,
+.js-vacancy-skill-levels dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.js-vacancy-facts dd,
+.js-vacancy-skill-levels dd {
+  font-weight: 600;
+}
+
+.js-vacancy-details {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.js-vacancy-details section {
+  padding-top: 16px;
+  border-top: 1px solid #c4dcd1;
+}
+
+.js-vacancy-details section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.js-vacancy-details h3 {
+  margin: 0 0 8px;
+  color: #184d3f;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.js-vacancy-details p,
+.js-vacancy-details dd {
+  color: #34463f;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.js-vacancy-details p {
+  margin: 0;
+}
+
+.js-vacancy-fields {
+  margin-top: 12px;
+}
+
+.js-vacancy-analysis-summary,
+.js-vacancy-category-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.js-vacancy-category-heading {
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.js-vacancy-category-heading h3,
+.js-vacancy-category p,
+.js-vacancy-match-context p {
+  margin: 0;
+}
+
+.js-vacancy-category p,
+.js-vacancy-match-context p {
+  margin-top: 6px;
+}
+
+.js-vacancy-category-heading > span:not(.js-vacancy-skill-status) {
+  color: #43564f;
+  white-space: nowrap;
+}
+
+.js-vacancy-category-evidence {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.js-vacancy-education-entry {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid #c4dcd1;
+  border-radius: 8px;
+  background: #f6faf8;
+  overflow-wrap: anywhere;
+}
+
+.js-vacancy-education-entry h4 {
+  margin: 0 0 6px;
+  color: #4e5f58;
+  font-size: 0.8125rem;
+}
+
+.js-vacancy-education-entry > strong {
+  display: block;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #c4dcd1;
+}
+
+.js-vacancy-education-entry p {
+  margin-top: 5px;
+}
+
+.js-vacancy-category-summary {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #c4dcd1;
+}
+
+.js-vacancy-experience-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+}
+
+.js-vacancy-experience-values dt {
+  color: #4e5f58;
+  font-size: 0.8125rem;
+}
+
+.js-vacancy-experience-values dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
+.js-vacancy-category-evidence:empty {
+  display: none;
+}
+
+.js-vacancy-category-evidence > :is(div, li) {
+  border-top: 1px solid #c4dcd1;
+  padding: 10px 0;
+}
+
+.js-vacancy-education-entry + .js-vacancy-category-evidence > li:first-child {
+  border-top: 0;
+}
+
+.js-vacancy-category-evidence > :last-child {
+  padding-bottom: 0;
+}
+
+.js-vacancy-category-evidence dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.js-vacancy-category-evidence li dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.js-vacancy-category-evidence li dt {
+  color: #4e5f58;
+  font-size: 0.8125rem;
+}
+
+.js-vacancy-skill-list.js-vacancy-skill-comparison {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.js-vacancy-skill-list.js-vacancy-skill-comparison > li {
+  padding: 12px 14px;
+  border: 1px solid #c4dcd1;
+  border-radius: 10px;
+  background: #f6faf8;
+}
+
+.js-vacancy-skill-name {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.js-vacancy-skill-levels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.js-vacancy-skill-status {
+  color: #43564f;
+  background: #edf2ef;
+  border: 1px solid #d8e3dd;
+  border-radius: 6px;
+  justify-self: start;
+  padding: 4px 9px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.js-vacancy-skill-status.is-met {
+  color: #195b3d;
+  background: #e4f4e9;
+  border-color: #a9d7ba;
+}
+
+.js-vacancy-skill-status.is-unknown {
+  color: #704900;
+  background: #fff4d8;
+  border-color: #e6c878;
+}
+
+.js-vacancy-skill-status.is-below_required {
+  color: #85333d;
+  background: #fcebed;
+  border-color: #eab9bf;
+}
+
+@media (max-width: 700px) {
+  .js-vacancy-skill-list li {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

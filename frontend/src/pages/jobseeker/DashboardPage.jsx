@@ -54,8 +54,8 @@ export default function DashboardPage() {
             testing.
           </p>
           <div>
-            <Button to="/jobseeker/jobs/junior-software-developer">
-              See your top match
+            <Button to="/jobseeker/jobs">
+              Browse jobs
             </Button>
           </div>
         </Card>

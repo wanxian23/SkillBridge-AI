@@ -443,6 +443,7 @@ CREATE TABLE SCORE_BREAKDOWN
      Scoring_Category              VARCHAR (20)  NOT NULL , 
      Applicable_Weight             DECIMAL(5,2)  NOT NULL , 
      Earned_Points                 DECIMAL(5,2) , 
+     Possible_Points               DECIMAL(5,2) ,
      Status                        VARCHAR (30)  NOT NULL , 
      Required_Value_JSON           LONGTEXT , 
      Candidate_Evidence_JSON       LONGTEXT , 
@@ -487,10 +488,14 @@ ALTER TABLE SCORE_BREAKDOWN
 
 
 ALTER TABLE SCORE_BREAKDOWN 
-    ADD CONSTRAINT SB_STATUS_POINTS_CK 
+    ADD CONSTRAINT SB_DOCUMENTED_POINTS_CK
     CHECK ((Status = 'EVALUATED' AND Earned_Points IS NOT NULL)
-OR (Status = 'UNKNOWN' AND Earned_Points IS NULL AND Applicable_Weight > 0)
+OR (Status = 'UNKNOWN' AND Applicable_Weight > 0)
 OR (Status = 'NOT_APPLICABLE' AND Earned_Points IS NULL AND Applicable_Weight = 0))
+;
+ALTER TABLE SCORE_BREAKDOWN
+    ADD CONSTRAINT SB_POSSIBLE_POINTS_CK
+    CHECK (Possible_Points BETWEEN COALESCE(Earned_Points, 0) AND Applicable_Weight)
 ;
 ALTER TABLE SCORE_BREAKDOWN 
     ADD CONSTRAINT SCORE_BREAKDOWN_PK PRIMARY KEY ( SKILL_GAP_ANALYSIS_AnalysisID, Scoring_Category ) ;
@@ -531,7 +536,8 @@ CREATE TABLE SKILL_GAP_ANALYSIS
      Total_Matched_Skills  DECIMAL(5,0)  NOT NULL , 
      Total_Missing_Skills  DECIMAL(5,0)  NOT NULL , 
      Analysis_Summary      LONGTEXT , 
-     Compatibility_Score   DECIMAL(5,2)  NOT NULL , 
+     Compatibility_Score   DECIMAL(5,2) ,
+     Possible_Upper_Bound  DECIMAL(5,2) ,
      Matched_At DATETIME  NOT NULL , 
      Scoring_Version       DECIMAL(38,0)  NOT NULL , 
      JOB_SEEKER_UserID     VARCHAR (10)  NOT NULL , 
@@ -547,8 +553,15 @@ ALTER TABLE SKILL_GAP_ANALYSIS
 
 
 ALTER TABLE SKILL_GAP_ANALYSIS 
-    ADD CONSTRAINT SGA_SCORE_STATUS_CK 
-    CHECK (Score_Status IN ('PROVISIONAL', 'COMPLETE'))
+    ADD CONSTRAINT SGA_SCORE_STATE_CK
+    CHECK ((Score_Status = 'UNAVAILABLE' AND Compatibility_Score IS NULL)
+        OR (Score_Status IN ('PROVISIONAL', 'COMPLETE') AND Compatibility_Score IS NOT NULL))
+;
+
+ALTER TABLE SKILL_GAP_ANALYSIS
+    ADD CONSTRAINT SGA_UPPER_BOUND_CK
+    CHECK (Possible_Upper_Bound IS NULL
+        OR (Score_Status = 'PROVISIONAL' AND Possible_Upper_Bound BETWEEN Compatibility_Score AND 100))
 ;
 
 

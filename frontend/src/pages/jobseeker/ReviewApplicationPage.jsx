@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
+import VacancyNextStepPage from './VacancyNextStepPage'
 import {
   defaultApplications,
   defaultProfile,
@@ -15,6 +16,11 @@ import {
 } from '../../utils/jobseekerStorage'
 
 export default function ReviewApplicationPage() {
+  const { jobId } = useParams()
+  return /^\d+$/.test(jobId) ? <VacancyNextStepPage mode="apply" /> : <DemoApplicationReview />
+}
+
+function DemoApplicationReview() {
   const { jobId } = useParams()
   const navigate = useNavigate()
   const [resumeId, setResumeId] = useState('')

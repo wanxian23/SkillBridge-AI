@@ -6,9 +6,8 @@ The sidebar, header and footer retain their existing design.
 ## Where to start
 
 - `DashboardPage.jsx`: dashboard cards and links.
-- `BrowseJobPage.jsx`: search inputs, filters and job cards.
-- `JobDetailsPage.jsx`: shared vacancy layout and match breakdown for all three
-  roles, using role-specific sample comparisons in `data/jobDetailsMockData.js`.
+- `BrowseJobPage.jsx`: published vacancies, keyword search and filters backed by the job-seeker vacancy API.
+- `JobDetailsPage.jsx`: selected vacancy and the signed-in job seeker's live match breakdown.
 - `SkillGapsPage.jsx`: the two priority skills and next steps.
 - `LearningRoadmapPage.jsx`: activity status and progress updates.
 - `ResumeStudioPage.jsx`: saved resume library.

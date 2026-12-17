@@ -185,7 +185,11 @@ export default function MyProfilePage() {
             <h2>Skills &amp; evidence</h2>
             {selectedSkills.length > 0 && (
               <ul className="js-profile-skill-list" aria-label="Skills">
-                {selectedSkills.map(skill => <li key={skill.skillId}>{skill.skillName}</li>)}
+                {selectedSkills.map(skill => (
+                  <li key={skill.skillId}>
+                    {skill.skillName}{skill.proficiencyLevel && ` · ${skill.proficiencyLevel[0]}${skill.proficiencyLevel.slice(1).toLowerCase()}`}
+                  </li>
+                ))}
               </ul>
             )}
             {(profile.skills || profile.evidence) && (

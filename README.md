@@ -93,7 +93,52 @@ The following features are planned for development. They are not yet implemented
 
 ### AI-Assisted Capabilities
 
-The project intends to explore AI-assisted features for job matching, skill-gap analysis, and personalised career development. The specific implementation approach and AI services have not yet been finalised.
+Job matching uses versioned Java scoring rules. AI-assisted explanations and personalised career development are planned separately.
+
+### Job seeker vacancy matching
+
+#### Connect a Gemini API key
+
+1. Open [Google AI Studio API Keys](https://aistudio.google.com/apikey), sign in, and choose **Create API key**. Give the key a name such as **SkillBridge AI - Local Development**.
+2. Select your SkillBridge Google Cloud project or **Default Gemini Project**. Each teammate can create their own key for local development. Keys in the same Google Cloud project share that project's quota. [Gemini rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+3. Add these settings to the **project-root `.env`** beside `docker-compose.yml`. Replace the placeholder with your own key. Keep the key in the local `.env` and use `.env.example` for placeholders.
+
+   ```dotenv
+   GEMINI_API_KEY=your_api_key_here
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   ```
+
+4. Start Docker Desktop and run this command from the project root so Compose passes the settings to Spring Boot.
+
+   ```powershell
+   docker compose up --build -d backend
+   ```
+
+5. Start the frontend if needed. Sign in as a job seeker with a fictional demo profile and open **Browse Jobs → View job → Analyse skill gaps → Analyse gaps with AI**. Choose a vacancy with at least one skill gap to see AI-generated practice and evidence suggestions.
+
+Opening Skill Gap Analysis saves the comparison through `POST /api/job-seekers/vacancies/{id}/skill-gap-analysis`. The endpoint returns the analysis ID and vacancy comparison. It reuses an existing analysis for identical inputs, scoring version, and assessment date. Existing databases need [migration 012](database/migrations/012_save_skill_gap_analyses.sql). Fresh Docker volumes use the updated schema.
+
+The **Skill Gaps** sidebar lists saved analyses newest first. Open a result to review the match score and evidence from that run, or select **Run current analysis** to compare the latest profile with the current vacancy requirements.
+
+Gemini receives category scores and up to three prioritised gaps with catalogue skill names, mandatory status, and required and recorded proficiency levels. It suggests a practice task and evidence to save for each gap. Java calculates the match score and ranking, and the rule-based recommendation remains available if Gemini is unavailable or the quota is reached. The advice endpoint is `POST /api/job-seekers/vacancies/{id}/ai-advice` and requires a signed-in job seeker and CSRF token.
+
+Both endpoints require a signed-in job seeker. `GET /api/job-seekers/vacancies` lists published vacancies up to and including their closing date in Malaysia, ranked by the seeker's documented match score from highest to lowest. Equal scores keep the newest posting first, and vacancies with no score appear last. `GET /api/job-seekers/vacancies/{id}` returns the selected vacancy and its full breakdown, or 404 for vacancies outside the browse list. Both endpoints recalculate using the same rules and the saved profile. Analysis snapshots are not stored.
+
+To test in the UI, publish a vacancy from an approved recruiter account, then sign in as a job seeker and select **Browse Jobs → View job**. For an empty development database, run [sample_skills.sql](database/seed/sample_skills.sql), set the approved recruiter's email in [sample_job_matching.sql](database/seed/sample_job_matching.sql), and run the vacancy seed in the same MySQL session as that email setting. The sample uses Java and Git from the skill catalogue. Add Java to your seeker profile and open the sample vacancy to compare documented versus missing skill evidence. Existing vacancy and profile tables are sufficient for this flow.
+
+| Category | Version 1 weight | How points are awarded |
+| --- | ---: | --- |
+| Skills | 60 | Compare shared catalogue IDs and recorded proficiency (Beginner, Intermediate, Advanced). A mandatory skill is worth two units and an optional skill is worth one. Multiply 60 by the fraction of units met. A skill below the required level earns zero units. An unlisted skill is marked unknown and earns zero documented units. |
+| Education | 25 | Award all 25 points when one completed education entry meets the minimum level and an accepted field, if specified. Field names are compared case-insensitively against alternatives separated by commas, slashes, semicolons, newlines, or “or.” Incomplete or unrecognised evidence and potential equivalencies can make the result provisional. |
+| Experience | 15 | Award all 15 points when recorded work reaches the minimum number of months under either a required or preferred policy. Merge overlapping periods, count complete months in each merged period, and exclude internships unless accepted. Partial dates use the latest possible start and earliest possible end. Duration measures documented work history. The relevance of a role and any project evidence require review. |
+
+**Formula** — Add the earned points, divide by the sum of the applicable weights, and multiply by 100. A category with no applicable requirement contributes zero to the denominator. Round the final percentage to two decimals.
+
+- **Complete** means the applicable rules could be evaluated from the recorded evidence. The result can include unmet requirements.
+- **Provisional** means some evidence is unknown. The documented score gives zero credit for unresolved criteria. The possible upper bound shows what the score could reach if those criteria were confirmed.
+- **Unavailable** means no scoring rules apply. The API returns a null score.
+
+**Example for the showcase** — A vacancy requires Software Testing at Intermediate level and lists Git as optional at Beginner level. The seeker has Software Testing at Intermediate level, no Git entry, and a completed qualification that matches. The vacancy has no experience requirement. Skills earn `60 × 2/3 = 40` points and education earns 25. The documented score is `65 / 85 × 100 = 76.47%`, with a possible upper bound of 100% if the Git requirement can be confirmed. The percentage measures documented alignment with the vacancy.
 
 Learning resources may initially use curated external links.
 
@@ -115,7 +160,8 @@ The team has implemented the shared authentication flow. The role workspaces con
 | Docker Compose | Configured for backend and database services |
 | Backend APIs and authentication | Registration, sign-in, current user and sign-out endpoints implemented |
 | Application database tables | Initialized from `database/schema.sql` on a new MySQL volume |
-| Job matching and AI features | Pending development |
+| Job matching | Live Browse Jobs and Job Details with a Java scoring breakdown. |
+| AI-assisted features | Optional Gemini advice in Skill Gap Analysis. Other AI features are in development. |
 
 The workspace screens still show demo content. Access to each workspace is checked against the signed-in user's backend role.
 
@@ -686,7 +732,7 @@ The frontend uses live authentication and demo data within the role workspaces.
 
 **Implemented setup:** React + Vite, React Router with initial placeholder routes, Axios client configuration, ESLint, Spring Boot container, MySQL container, Docker Compose, and GitHub repository setup.
 
-**Still in development:** Job recommendations and matching, skill-gap analysis, AI-assisted capabilities, and learning roadmaps.
+**Still in development:** Job recommendations, real job applications, learning roadmaps, and additional AI-assisted capabilities.
 
 The team should agree on API request/response formats before connecting the frontend to Spring Boot, but API endpoints do not need to be implemented during the initial UI design phase.
 

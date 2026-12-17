@@ -138,6 +138,9 @@ function ProfileForm({ initialProfile }) {
   const additional = additionalDraft ?? initialProfile.additionalProfile ?? {}
   const mailingAddressTooLong = (additional.mailingAddress?.length ?? 0) > 500
   const [skillIds, setSkillIds] = useState(null)
+  const [skillProficiencies, setSkillProficiencies] = useState({})
+  const savedSkills = initialProfile.selectedSkills ?? []
+  const selectedSkillIds = skillIds ?? savedSkills.map(skill => skill.skillId)
   const skillCatalogue = useApiLoad(listJobSeekerSkills)
   const skillOptions = (skillCatalogue.data || []).map(skill => ({
     value: skill.skillId,
@@ -183,6 +186,9 @@ function ProfileForm({ initialProfile }) {
           Object.entries(additionalDraft).map(([name, value]) => [name, value?.trim() || null]),
         ),
         skillIds,
+        skillProficiencies: Object.fromEntries(
+          Object.entries(skillProficiencies).filter(([id]) => selectedSkillIds.includes(id)),
+        ),
         removedEducationIds: removedIds.education,
         removedExperienceIds: removedIds.experience,
       }, croppedPhoto)
@@ -312,17 +318,36 @@ function ProfileForm({ initialProfile }) {
           </Card>
           <section id="skills" className="js-card">
             <h2>Skills &amp; evidence</h2>
-            <p>Choose skills from the catalogue and describe a project or task where you used them.</p>
+            <p>Choose skills from the catalogue, set your proficiency, and describe a project or task where you used them.</p>
             {skillCatalogue.status === 'ready' && (
               <SkillPicker
                 options={skillOptions}
-                selectedIds={skillIds ?? (initialProfile.selectedSkills || []).map(skill => skill.skillId)}
+                selectedIds={selectedSkillIds}
                 onChange={setSkillIds}
               />
             )}
             {skillCatalogue.status === 'loading' && <p role="status">Loading skills…</p>}
             {skillCatalogue.status === 'error' && (
               <p role="alert">The skills catalogue could not be loaded.</p>
+            )}
+            {selectedSkillIds.length > 0 && (
+              <div className="js-profile-skill-proficiencies">
+                {selectedSkillIds.map(id => {
+                  const savedSkill = savedSkills.find(skill => skill.skillId === id)
+                  const name = savedSkill?.skillName ?? skillOptions.find(option => option.value === id)?.label ?? id
+                  return (
+                    <label key={id}>
+                      {name} proficiency
+                      <select value={skillProficiencies[id] ?? savedSkill?.proficiencyLevel ?? 'BEGINNER'}
+                        onChange={event => setSkillProficiencies({ ...skillProficiencies, [id]: event.target.value })}>
+                        <option value="BEGINNER">Beginner</option>
+                        <option value="INTERMEDIATE">Intermediate</option>
+                        <option value="ADVANCED">Advanced</option>
+                      </select>
+                    </label>
+                  )
+                })}
+              </div>
             )}
             {profile.skills && (
               <div>

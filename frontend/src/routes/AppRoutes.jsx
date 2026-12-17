@@ -7,6 +7,7 @@ import RegisterPage from '../pages/auth/RegisterPage'
 import DashboardPage from '../pages/jobseeker/DashboardPage'
 import BrowseJobPage from '../pages/jobseeker/BrowseJobPage'
 import JobDetailsPage from '../pages/jobseeker/JobDetailsPage'
+import VacancyNextStepPage from '../pages/jobseeker/VacancyNextStepPage'
 import SkillGapsPage from '../pages/jobseeker/SkillGapsPage'
 import LearningRoadmapPage from '../pages/jobseeker/LearningRoadmapPage'
 import ResumeStudioPage from '../pages/jobseeker/ResumeStudioPage'
@@ -71,8 +72,10 @@ export default function AppRoutes() {
           <Route path="jobs" element={<BrowseJobPage />} />
           <Route path="jobs/:jobId" element={<JobDetailsPage />} />
           <Route path="jobs/:jobId/apply" element={<ReviewApplicationPage />} />
+          <Route path="jobs/:jobId/skill-gaps" element={<VacancyNextStepPage mode="skill-gaps" />} />
           <Route path="jobs/:jobId/submitted" element={<ApplicationSubmittedPage />} />
           <Route path="skill-gaps" element={<SkillGapsPage />} />
+          <Route path="skill-gaps/:analysisId" element={<SkillGapsPage />} />
           <Route path="learning-roadmap" element={<LearningRoadmapPage />} />
           <Route path="resume-studio" element={<ResumeStudioPage />} />
           <Route path="resume-studio/new" element={<ResumeEditorPage key="new" />} />

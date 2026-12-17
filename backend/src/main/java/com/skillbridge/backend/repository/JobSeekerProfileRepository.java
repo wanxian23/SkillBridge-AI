@@ -186,11 +186,12 @@ public class JobSeekerProfileRepository {
 
     public List<SelectedSkill> listSkills(String userId) {
         return jdbc.query("""
-                SELECT s.SkillID, s.Skill_Name
+                SELECT s.SkillID, s.Skill_Name, ss.Proficiency_Level
                 FROM SEEKER_SKILL ss JOIN SKILL s ON s.SkillID = ss.SKILL_SkillID
                 WHERE ss.JOB_SEEKER_UserID = ?
                 ORDER BY s.Skill_Name, s.SkillID
-                """, (rs, row) -> new SelectedSkill(rs.getString("SkillID"), rs.getString("Skill_Name")), userId);
+                """, (rs, row) -> new SelectedSkill(rs.getString("SkillID"), rs.getString("Skill_Name"),
+                rs.getString("Proficiency_Level")), userId);
     }
 
     public boolean addSkill(String userId, String skillId) {
@@ -202,6 +203,13 @@ public class JobSeekerProfileRepository {
 
     public void removeSkill(String userId, String skillId) {
         jdbc.update("DELETE FROM SEEKER_SKILL WHERE JOB_SEEKER_UserID = ? AND SKILL_SkillID = ?", userId, skillId);
+    }
+
+    public void updateSkillProficiency(String userId, String skillId, String proficiencyLevel) {
+        jdbc.update("""
+                UPDATE SEEKER_SKILL SET Proficiency_Level = ?
+                WHERE JOB_SEEKER_UserID = ? AND SKILL_SkillID = ?
+                """, proficiencyLevel, userId, skillId);
     }
 
     private String readDate(ResultSet rs, String column) throws SQLException {
