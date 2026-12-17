@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
+import { generateResumeDraft } from '../../services/resumeDrafts'
+import { getJobSeekerProfile } from '../../services/jobSeekerProfile'
 import { defaultResumes, resumeFields } from '../../data/jobseekerMockData'
 import {
   readJobseekerData,
@@ -33,14 +35,78 @@ export default function ResumeEditorPage() {
   const [resume, setResume] = useState(
     () =>
       existing || {
-        ...resumeFields,
-        title: 'Aina Rahman · Junior Software Developer',
+        ...Object.fromEntries(Object.entries(resumeFields).map(([key, value]) => [key, typeof value === 'boolean' ? false : ''])),
+        title: '',
       }
   )
   const [error, setError] = useState('')
+  const [generating, setGenerating] = useState(false)
+  const [loadingProfile, setLoadingProfile] = useState(false)
+  const [aiMessage, setAiMessage] = useState('')
   const [extraWork, setExtraWork] = useState(resume.extraWork || '')
   function updateField(event) {
     setResume({ ...resume, [event.target.name]: event.target.value })
+  }
+  async function loadProfile() {
+    setError('')
+    setLoadingProfile(true)
+    try {
+      const profile = await getJobSeekerProfile()
+      const education = profile.education?.[0] || {}
+      const experience = profile.experience?.[0] || {}
+      const values = {
+        name: profile.name,
+        location: profile.location,
+        objective: profile.summary,
+        skills: profile.skills || profile.selectedSkills?.map((skill) => skill.skillName).join(', '),
+        qualification: education.qualification,
+        institution: education.institution,
+        startYear: education.startDate?.slice(0, 4),
+        endYear: education.endDate?.slice(0, 4),
+        position: experience.jobTitle,
+        company: experience.company,
+        workLocation: experience.location,
+        dates: [experience.startDate, experience.endDate || (experience.current ? 'Present' : '')]
+          .filter(Boolean).join(' – '),
+        description: experience.responsibilities,
+      }
+      // Keep any edits the user has already made.
+      setResume((current) => {
+        const filled = { ...current }
+        for (const [key, value] of Object.entries(values)) {
+          if (!filled[key] && value) filled[key] = value
+        }
+        return filled
+      })
+      setAiMessage('Profile details loaded into empty fields. Review them before generating.')
+    } catch {
+      setError('Could not load your profile. Check your login or enter the details manually.')
+    } finally {
+      setLoadingProfile(false)
+    }
+  }
+  async function generateWithAi() {
+    if (!resume.title.trim()) {
+      setError('Enter a resume title or target role first.')
+      return
+    }
+    setError('')
+    setAiMessage('')
+    setGenerating(true)
+    try {
+      const draft = await generateResumeDraft({
+        targetRole: resume.title,
+        skills: resume.skills,
+        experienceFacts: resume.description,
+        projectFacts: resume.projectDescription,
+      })
+      setResume((current) => ({ ...current, ...draft }))
+      setAiMessage('AI draft generated. Review the wording and correct any inaccuracies before previewing.')
+    } catch (failure) {
+      setError(failure.response?.data?.message || 'Could not generate the AI draft. You can still preview manually.')
+    } finally {
+      setGenerating(false)
+    }
   }
   function uploadPhoto(event) {
     const file = event.target.files[0]
@@ -103,6 +169,11 @@ export default function ResumeEditorPage() {
       />
       <div className="js-columns js-editor-columns">
         <Card title="Resume information">
+          <div className="js-actions">
+            <Button variant="tint" onClick={loadProfile} disabled={loadingProfile || generating}>
+              {loadingProfile ? 'Loading profile…' : 'Fill from my profile'}
+            </Button>
+          </div>
           <Field label="Resume title" name="title" {...fieldProps} />
           <div className="js-form-grid">
             <Field label="Full name *" name="name" {...fieldProps} />
@@ -180,6 +251,10 @@ export default function ResumeEditorPage() {
               />
             </label>
           )}
+          <h3 className="js-accent">Skills and projects</h3>
+          <Field label="Skills" name="skills" placeholder="Java, SQL, Git" {...fieldProps} />
+          <Field label="Project name" name="project" {...fieldProps} />
+          <Field label="Project details" name="projectDescription" {...fieldProps} />
           <p className="js-note">
             No work history? Include internship or projects; never invent
             employment.
@@ -252,6 +327,14 @@ export default function ResumeEditorPage() {
               AI can refine wording, not create qualifications, employers, dates
               or achievements.
             </p>
+            <p className="js-small">
+              Generate with AI sends the resume title, skills and experience and project descriptions to Google Gemini.
+              Remove personal or confidential details from those fields first. Contact fields and photos are excluded.
+            </p>
+            <Button variant="tint" onClick={generateWithAi} disabled={generating}>
+              {generating ? 'Generating…' : 'Generate with AI'}
+            </Button>
+            {aiMessage && <p role="status" className="js-small">{aiMessage}</p>}
           </Card>
         </div>
       </div>

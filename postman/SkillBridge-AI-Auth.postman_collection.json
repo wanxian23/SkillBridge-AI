@@ -1551,6 +1551,40 @@
           }
         }
       ]
+    },
+    {
+      "name": "Resume generation",
+      "description": "Sign in as a Job Seeker and run Get CSRF token first. Uses fictional facts only. Requires a configured Gemini API key on the backend.",
+      "item": [
+        {
+          "name": "Generate resume draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/job-seekers/resume-drafts/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetRole\": \"Junior Software Developer\",\n  \"skills\": \"Java, SQL, Git\",\n  \"experienceFacts\": \"Built REST endpoints during an internship.\",\n  \"projectFacts\": \"Created a campus booking portal using Java and MySQL.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Draft generated', () => pm.response.to.have.status(200));",
+                  "pm.test('Draft contains an objective', () => pm.expect(pm.response.json().objective).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
