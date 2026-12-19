@@ -56,7 +56,7 @@ public class JobSeekerVacancyService {
     }
 
     public Detail detail(String id, String userId) {
-        return assess(id, userId).detail();
+        return assess(id, userId, true).detail();
     }
 
     public List<SavedSkillGapAnalysis.Summary> listAnalyses(String userId) {
@@ -72,7 +72,7 @@ public class JobSeekerVacancyService {
         if (!profiles.lockAccount(userId)) {
             throw new InvalidCredentialsException("Job Seeker account not found.");
         }
-        var assessment = assess(id, userId);
+        var assessment = assess(id, userId, false);
         var detail = assessment.detail();
         var match = detail.match();
         BigDecimal vacancyId = new BigDecimal(detail.vacancy().id());
@@ -85,14 +85,15 @@ public class JobSeekerVacancyService {
         return new SavedAnalysis(analysisId, detail);
     }
 
-    private Assessment assess(String id, String userId) {
+    private Assessment assess(String id, String userId, boolean includeAppliedVacancies) {
         if (!id.matches("[0-9]{1,38}")) throw new ResourceNotFoundException("Vacancy not found.");
 
         LocalDate today = LocalDate.now(MALAYSIA);
         BigDecimal vacancyId = new BigDecimal(id);
-        Detail vacancy = vacancies.find(vacancyId, today)
+        var open = vacancies.find(vacancyId, today);
+        Detail vacancy = (includeAppliedVacancies ? open.or(() -> vacancies.findApplied(vacancyId, userId)) : open)
                 .orElseThrow(() -> new ResourceNotFoundException("Vacancy not found."));
-        var skills = vacancies.skills(vacancyId, userId, today);
+        var skills = vacancies.skills(vacancyId, userId);
         var education = profiles.listEducation(userId);
         var experience = profiles.listExperience(userId);
         var match = JobMatchScoring.score(vacancy, skills, education, experience, today);
@@ -100,7 +101,7 @@ public class JobSeekerVacancyService {
         var detail = new Detail(vacancy.vacancy(), vacancy.description(), vacancy.qualificationRequirement(),
                 vacancy.minimumQualificationLevel(), vacancy.acceptedFields(), vacancy.acceptsEquivalentQualification(),
                 vacancy.experienceType(), vacancy.experienceRequirement(), vacancy.minimumExperienceMonths(),
-                vacancy.acceptsInternshipExperience(), vacancy.acceptsProjectEvidence(), match);
+                vacancy.acceptsInternshipExperience(), vacancy.acceptsProjectEvidence(), match, open.isPresent());
         return new Assessment(detail, new AnalysisInputs(today.toString(),
                 vacancy.minimumQualificationLevel(), vacancy.acceptedFields(), vacancy.acceptsEquivalentQualification(),
                 vacancy.experienceType(), vacancy.minimumExperienceMonths(), vacancy.acceptsInternshipExperience(),

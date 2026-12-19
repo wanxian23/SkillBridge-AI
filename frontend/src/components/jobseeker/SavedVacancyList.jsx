@@ -4,7 +4,6 @@ import Card from './Card'
 const dateSort = {
   newest: 'Newest first',
   oldest: 'Oldest first',
-  title: 'Vacancy title A–Z',
 }
 
 const scoreSort = {
@@ -12,15 +11,18 @@ const scoreSort = {
   lowest: 'Lowest match first',
 }
 
-export default function SavedVacancyList({ records, statuses, dateField, includeMatchSort, children }) {
+export default function SavedVacancyList({
+  records, statuses, dateField, includeMatchSort, children,
+  searchPlaceholder = 'Search by vacancy or company', titleSortLabel = 'Vacancy title A–Z',
+}) {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [sort, setSort] = useState('newest')
   const query = search.trim().toLowerCase()
-  const sortOptions = includeMatchSort ? { ...dateSort, ...scoreSort } : dateSort
+  const sortOptions = { ...dateSort, title: titleSortLabel, ...(includeMatchSort ? scoreSort : {}) }
   const visible = records.filter(record =>
     (!status || record.status === status) &&
-    `${record.title} ${record.company}`.toLowerCase().includes(query),
+    [record.title, record.company].filter(Boolean).join(' ').toLowerCase().includes(query),
   ).sort((a, b) => {
     const newestFirst = Date.parse(b[dateField]) - Date.parse(a[dateField])
     if (sort === 'title') return a.title.localeCompare(b.title, 'en-MY') || newestFirst
@@ -39,7 +41,7 @@ export default function SavedVacancyList({ records, statuses, dateField, include
       <Card className="js-saved-list-controls">
         <label>
           Search
-          <input type="search" placeholder="Search by vacancy or company" value={search}
+          <input type="search" placeholder={searchPlaceholder} value={search}
             onChange={event => setSearch(event.target.value)} />
         </label>
         <label>

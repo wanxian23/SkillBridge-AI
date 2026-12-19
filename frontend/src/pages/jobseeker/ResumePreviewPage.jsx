@@ -1,68 +1,89 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import AuthMessage from '../../components/auth/AuthMessage'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
-import { defaultResumes } from '../../data/jobseekerMockData'
-import {
-  readJobseekerData,
-  saveJobseekerData,
-} from '../../utils/jobseekerStorage'
+import ResumeDocument from '../../components/jobseeker/ResumeDocument'
+import useApiLoad from '../../hooks/useApiLoad'
+import { getResume, saveResume } from '../../services/resumeDrafts'
+import { buildResumeDocument } from '../../utils/resumeDocument'
+import { printResume } from '../../utils/printResume'
+import { missingResumeDetails } from '../../utils/resumeEntries'
 
 export default function ResumePreviewPage() {
   const { resumeId } = useParams()
   const location = useLocation()
+  if (location.state?.working) return <ResumePreview resume={location.state.working} working />
+  return <SavedResumePreview key={resumeId} resumeId={resumeId} />
+}
+
+function SavedResumePreview({ resumeId }) {
+  const result = useApiLoad(getResume, resumeId)
+  if (result.status === 'ready') return <ResumePreview resume={result.data} />
+  return (
+    <div className="js-page">
+      {result.status === 'loading' ? <p role="status">Loading resume…</p> : <>
+        <PageHeading title="Could not load the resume" />
+        <Button to="/jobseeker/resume-studio">Back to my resumes</Button>
+      </>}
+    </div>
+  )
+}
+
+function ResumePreview({ resume, working }) {
   const navigate = useNavigate()
   const [error, setError] = useState('')
-  const resumes = readJobseekerData('resumes', defaultResumes)
-  const working = readJobseekerData('working-resume', null)
-  const resume =
-    location.state?.working && working?.id === resumeId
-      ? working
-      : resumes.find((item) => item.id === resumeId)
-  if (!resume)
-    return (
-      <div className="js-page">
-        <PageHeading title="Resume not found" />
-        <Button to="/jobseeker/resume-studio">Back to my resumes</Button>
-      </div>
-    )
-  const missing = []
-  if (!resume.email || !resume.phone)
-    missing.push('Add email and phone number.')
-  if (!resume.startYear) missing.push('Add education start year.')
-  if (!resume.company) missing.push('Add the internship company name.')
-  if (!resume.description)
-    missing.push('Add a brief internship job description.')
-  if (
-    !resume.location ||
-    !resume.qualification ||
-    !resume.institution ||
-    !resume.endYear ||
-    !resume.position ||
-    !resume.dates
-  )
-    missing.push('Complete the required education and internship fields.')
-  function saveDraft(edit = false) {
-    const saved = {
-      ...resume,
-      status: missing.length ? 'Need Details' : 'Saved',
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [confirmUpdate, setConfirmUpdate] = useState(false)
+  const [exportOptions, setExportOptions] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const paper = useRef(null)
+  const resumeDocument = buildResumeDocument(resume)
+  const missing = missingResumeDetails(resume)
+  const editPath = resume.id ? `/jobseeker/resume-studio/${resume.id}/edit` : '/jobseeker/resume-studio/new'
+
+  async function confirmSave() {
+    setSaving(true)
+    setError('')
+    try {
+      await saveResume(resume.id, resume)
+      setSaved(true)
+    } catch (failure) {
+      setError(failure.response?.data?.message || 'The resume could not be saved. Please try again.')
+      setSaving(false)
     }
-    const updated = resumes.some((item) => item.id === resume.id)
-      ? resumes.map((item) => (item.id === resume.id ? saved : item))
-      : [...resumes, saved]
-    if (!saveJobseekerData('resumes', updated)) {
-      setError(
-        'The draft could not be saved. Try a smaller photo or free some browser storage.'
-      )
-      return
-    }
-    navigate(
-      edit
-        ? `/jobseeker/resume-studio/${resume.id}/edit`
-        : '/jobseeker/resume-studio/saved'
-    )
   }
+
+  function returnToResumes() {
+    navigate('/jobseeker/resume-studio', { replace: true })
+  }
+
+  async function exportResume(format) {
+    setExportOptions(false)
+    setExporting(true)
+    setError('')
+    try {
+      if (format === 'pdf') {
+        await printResume(paper.current, resumeDocument.filename)
+      } else {
+        const { createResumeDocx } = await import('../../utils/exportResumeDocx')
+        const file = await createResumeDocx(resumeDocument)
+        const url = URL.createObjectURL(file)
+        const download = document.createElement('a')
+        download.href = url
+        download.download = `${resumeDocument.filename}.docx`
+        download.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+    } catch {
+      setError('Could not export the resume. Please try again.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="js-page">
       <PageHeading
@@ -70,69 +91,7 @@ export default function ResumePreviewPage() {
         subtitle={`${resume.name} · ${resume.title} · Review and complete any missing details.`}
       />
       <div className="js-preview-columns">
-        <article className="js-resume-paper" aria-label="Resume preview">
-          {resume.includePhoto && resume.photo && (
-            <img
-              className="js-resume-photo"
-              src={resume.photo}
-              alt={`${resume.name} resume photo`}
-            />
-          )}
-          <h2>{resume.name}</h2>
-          <p>{resume.location}</p>
-          <section>
-            <h3>CAREER OBJECTIVE</h3>
-            <p>{resume.objective}</p>
-          </section>
-          <section>
-            <h3>PERSONAL DETAILS</h3>
-            <div className="js-paper-details">
-              <span>Address</span>
-              <span>{resume.location}</span>
-            </div>
-            {resume.email && <p>Email · {resume.email}</p>}
-            {resume.phone && <p>Phone · {resume.phone}</p>}
-          </section>
-          <section>
-            <h3>EDUCATION</h3>
-            <div className="js-between">
-              <strong>{resume.qualification}</strong>
-              <span>
-                {resume.startYear && `${resume.startYear} – `}
-                {resume.endYear}
-              </span>
-            </div>
-            <em>{resume.institution}</em>
-          </section>
-          <section>
-            <h3>INTERNSHIP (LATIHAN INDUSTRI)</h3>
-            <div className="js-between">
-              <strong>{resume.position}</strong>
-              <span>{resume.dates}</span>
-            </div>
-            {resume.company && <p>{resume.company}</p>}
-            <em>{resume.workLocation}</em>
-            {resume.description && <p>{resume.description}</p>}
-          </section>
-          {resume.extraWork?.trim() && (
-            <section>
-              <h3>WORK EXPERIENCE</h3>
-              <p>{resume.extraWork}</p>
-            </section>
-          )}
-          {resume.project && (
-            <section>
-              <h3>PROJECTS</h3>
-              <strong>{resume.project}</strong>
-              <p>• {resume.projectDescription}</p>
-            </section>
-          )}
-          <section>
-            <h3>SKILLS</h3>
-            <p>{resume.skills}</p>
-          </section>
-          <span className="js-page-number">1</span>
-        </article>
+        <ResumeDocument document={resumeDocument} paperRef={paper} />
         <div className="js-stack">
           <Card
             title={
@@ -147,7 +106,7 @@ export default function ResumePreviewPage() {
             </p>
             <h3 className="js-accent">
               {missing.length
-                ? 'Complete before final PDF export'
+                ? 'Details to complete before sharing'
                 : 'Required details completed'}
             </h3>
             {missing.length > 0 && (
@@ -157,42 +116,20 @@ export default function ResumePreviewPage() {
                 ))}
               </ol>
             )}
-            <p>
-              Work history is required when applicable. For a first-time job
-              seeker, use genuine internship or project experience instead.
-            </p>
-          </Card>
-          <Card>
-            <h3 className="js-accent">Format applied</h3>
-            <p className="js-ink">
-              Single-column A4 • Colour section headings
-              <br />
-              Left-aligned content • Right-aligned dates
-              <br />
-              Education before work and internships
-              <br />
-              Empty optional sections hidden
-            </p>
-            <h3>
-              Resume photo ·{' '}
-              {resume.includePhoto && resume.photo
-                ? 'Included'
-                : 'Not included'}
-            </h3>
-            <p>
-              Choose Edit draft → Resume photo to upload and tick Include photo
-              in resume. Leaving it unticked exports no photo or blank space.
-            </p>
           </Card>
           <div className="js-actions">
-            <Button onClick={() => saveDraft()}>Save draft</Button>
-            <Button variant="tint" onClick={() => saveDraft(true)}>
-              Edit draft
+            {working && <Button disabled={saving} onClick={resume.id ? () => setConfirmUpdate(true) : confirmSave}>
+              {saving ? 'Saving…' : resume.id ? 'Update resume' : 'Save resume'}
+            </Button>}
+            <Button variant="tint" disabled={saving} onClick={() => navigate(editPath, { state: { working: working ? resume : null } })}>
+              Edit resume
+            </Button>
+            <Button variant="tint" showArrow={false} disabled={saving || exporting} onClick={() => setExportOptions(true)}>
+              {exporting ? 'Preparing export…' : 'Export resume'}
             </Button>
           </div>
           <p className="js-small">
-            Saving a draft does not certify it is complete. Final export should
-            remain unavailable until required facts are supplied.
+            Complete the required details before using this resume in an application.
           </p>
           {error && (
             <p className="js-error" role="alert">
@@ -201,6 +138,28 @@ export default function ResumePreviewPage() {
           )}
         </div>
       </div>
+      {exportOptions && (
+        <AuthMessage className="auth-message--jobseeker" label="Export" title="Export resume"
+          message="Choose Word for an editable document. For PDF, select Save as PDF in your browser’s print dialog."
+          action={{ label: 'PDF', run: () => exportResume('pdf') }}
+          secondary={{ label: 'Word (.docx)', run: () => exportResume('docx') }}
+          onDismiss={() => setExportOptions(false)} />
+      )}
+      {confirmUpdate && (
+        <AuthMessage className="auth-message--jobseeker" label="Confirmation" title="Update this resume?"
+          message="This will save your changes to the existing resume."
+          action={{ label: 'Update resume', run: () => {
+            setConfirmUpdate(false)
+            confirmSave()
+          } }}
+          secondary={{ label: 'Cancel', run: () => setConfirmUpdate(false) }}
+          onDismiss={() => setConfirmUpdate(false)} />
+      )}
+      {saved && (
+        <AuthMessage className="auth-message--jobseeker" label="Success" title={resume.id ? 'Resume updated' : 'Resume saved'}
+          message={resume.id ? 'Your changes are saved in Resume Studio.' : 'You can reopen or edit this resume from Resume Studio.'}
+          action={{ label: 'OK', run: returnToResumes }} onDismiss={returnToResumes} />
+      )}
     </div>
   )
 }

@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import backArrow from '../../assets/jobseeker/arrow-green.svg'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
+import SaveJobButton from '../../components/jobseeker/SaveJobButton'
 import { getJobSeekerVacancy } from '../../services/jobSeekerVacancies'
+import { listApplications } from '../../services/jobSeekerApplications'
+import useApiLoad from '../../hooks/useApiLoad'
+import useSavedJobs from '../../hooks/useSavedJobs'
 import { experienceLabels, vacancyClosingDate, vacancyMatchTone, vacancySalary } from '../../utils/jobSeekerVacancyDisplay'
 
 const categoryLabels = { SKILLS: 'Skills and proficiency', EDUCATION: 'Education', EXPERIENCE: 'Work experience' }
@@ -129,9 +133,14 @@ export default function JobDetailsPage() {
 
 function JobDetails({ jobId }) {
   const [result, setResult] = useState({ status: 'loading' })
+  const { state } = useLocation()
   const [attempt, setAttempt] = useState(0)
+  const applications = useApiLoad(listApplications)
+  const { status: savedStatus, saved, pending, saveError, toggleSaved, retry: retrySaved } = useSavedJobs()
+  const existingApplication = applications.data?.find(application => application.jobId === jobId)
   const browseLink = (
-    <Link className="js-vacancy-secondary-link" to="/jobseeker/jobs">
+    <Link className="js-vacancy-secondary-link"
+      to={['saved', 'applied'].includes(state?.browseView) ? `/jobseeker/jobs?view=${state.browseView}` : '/jobseeker/jobs'}>
       <img className="js-vacancy-back-arrow" src={backArrow} alt="" />
       Back to browse jobs
     </Link>
@@ -174,7 +183,17 @@ function JobDetails({ jobId }) {
   return (
     <div className="js-page js-job-details">
       {browseLink}
-      <PageHeading title={job.title} subtitle={`${job.company} · ${job.location} · ${job.employmentType}`} />
+      <div className="js-job-details-heading">
+        <PageHeading title={job.title} subtitle={`${job.company} · ${job.location} · ${job.employmentType}`} />
+        <SaveJobButton job={job} saved={saved.has(job.id)}
+          disabled={savedStatus !== 'ready' || Boolean(pending[job.id]) || (details.openForApplications === false && !saved.has(job.id))}
+          onClick={() => toggleSaved(job)} />
+      </div>
+      {saveError && <p className="js-error" role="alert">{saveError}</p>}
+      {savedStatus === 'error' && <p role="alert">Could not load saved jobs.{' '}
+        <button type="button" className="js-text-button" onClick={retrySaved}>Retry</button>
+      </p>}
+      {details.openForApplications === false && <p role="status">This vacancy is closed.</p>}
       <Card title="About the role" className="js-vacancy-overview">
         <dl className="js-vacancy-facts">
           <div><dt>Pay</dt><dd>{vacancySalary(job)}</dd></div>
@@ -244,8 +263,15 @@ function JobDetails({ jobId }) {
         </div>
       </Card>
       <div className="js-actions js-vacancy-decision-actions">
-        <Button to={`${jobPath}/apply`}>Apply for this job</Button>
-        <Button to={`${jobPath}/skill-gaps`} variant="tint">Analyse skill gaps</Button>
+        {existingApplication ? (
+          <Button to={`/jobseeker/applications/${existingApplication.id}`}>View application</Button>
+        ) : details.openForApplications !== false && (
+          <Button to={`${jobPath}/apply`} disabled={applications.status === 'loading'}>
+            {applications.status === 'loading' ? 'Checking application…'
+              : applications.status === 'error' ? 'Check application' : 'Apply for this job'}
+          </Button>
+        )}
+        {details.openForApplications !== false && <Button to={`${jobPath}/skill-gaps`} variant="tint">Analyse skill gaps</Button>}
       </div>
     </div>
   )

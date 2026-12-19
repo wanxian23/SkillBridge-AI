@@ -1,0 +1,102 @@
+.resume-document {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  padding: clamp(20px, 4vw, 56px) clamp(20px, 4.5vw, 64px);
+  border: 1px solid #c4dcd1;
+  background: white;
+  color: #182230;
+  font: 9.5pt/1.45 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.resume-document :is(h2, h3, p, dl, dd) {
+  margin: 0;
+}
+.resume-document .resume-document__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.resume-document__header img {
+  width: 28mm;
+  max-width: 22%;
+  aspect-ratio: 28 / 36;
+  object-fit: cover;
+}
+.resume-document .resume-document__header h2 {
+  color: #101828;
+  font: bold 22pt/1.15 Arial, sans-serif;
+}
+.resume-document .resume-document__contact {
+  margin-top: 4pt;
+  color: #475467;
+  font-size: 9pt;
+}
+.resume-document section {
+  margin-top: 26pt;
+}
+.resume-document section > div + div {
+  margin-top: 6pt;
+}
+.resume-document section h3 {
+  margin-bottom: 6pt;
+  padding-bottom: 1pt;
+  border-bottom: 0.6pt solid #00796f;
+  color: #006f67;
+  font: bold 10pt/1.25 Arial, sans-serif;
+  letter-spacing: 1pt;
+  text-transform: uppercase;
+  break-after: avoid;
+}
+.resume-document section p {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre-wrap;
+  orphans: 2;
+  widows: 2;
+}
+.resume-document__entry {
+  display: flex;
+  justify-content: space-between;
+  gap: 4pt 12pt;
+  break-after: avoid;
+}
+.resume-document__entry span {
+  flex-shrink: 0;
+  max-width: 45%;
+  text-align: right;
+  color: #667085;
+  font-size: 9pt;
+}
+.resume-document section .resume-document__subtitle {
+  color: #475467;
+  font-style: italic;
+  break-after: avoid;
+}
+.resume-document__detail {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8pt;
+}
+.resume-document__detail dt {
+  font-weight: bold;
+  color: #475467;
+}
+@page resume-a4 {
+  size: A4 portrait;
+  margin: 16mm 18mm;
+}
+@media print {
+  .resume-document {
+    page: resume-a4;
+    padding: 0;
+    border: 0;
+    aspect-ratio: auto;
+    print-color-adjust: exact;
+  }
+  .resume-document__header {
+    break-inside: avoid;
+  }
+}

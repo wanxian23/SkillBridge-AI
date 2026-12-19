@@ -6,14 +6,14 @@ The sidebar, header and footer retain their existing design.
 ## Where to start
 
 - `DashboardPage.jsx`: dashboard cards and links.
-- `BrowseJobPage.jsx`: published vacancies, keyword search and filters backed by the job-seeker vacancy API.
+- `BrowseJobPage.jsx`: published vacancies, keyword search, filters, and an account-specific Saved jobs view. Apply migration `015_job_seeker_saved_jobs.sql` to existing databases before saving jobs.
 - `JobDetailsPage.jsx`: selected vacancy and the signed-in job seeker's live match breakdown.
 - `SkillGapsPage.jsx`: the two priority skills and next steps.
 - `LearningRoadmapPage.jsx`: activity status and progress updates.
 - `ResumeStudioPage.jsx`: saved resume library.
 - `ResumeEditorPage.jsx`: editable source fields and optional photo upload.
 - `ResumePreviewPage.jsx`: HTML resume preview, missing details and Save draft.
-- `ReviewApplicationPage.jsx`: select one saved resume and submit the demo application.
+- `ReviewApplicationPage.jsx`: select and preview one ready resume, then confirm the application.
 - `ApplicationsPage.jsx`: select an application to see its details.
 - `MyProfilePage.jsx`: view saved profile information at `/jobseeker/profile`.
 - `EditProfilePage.jsx`: edit career information at `/jobseeker/profile/edit`;
@@ -55,7 +55,7 @@ in `assets/jobseeker`; page assets do not depend on temporary Figma URLs.
 `data/jobseekerMockData.js` contains the Figma sample records. The pages use
 ordinary `useState`, input change handlers and array methods. The two functions
 in `utils/jobseekerStorage.js` read and save the demo data in browser localStorage.
-Progress, saved resumes and submitted applications still use browser storage.
+Applications are stored in `JOB_APPLICATION`. For existing databases, apply migration `014_job_application_resume_snapshot.sql` before using the submission flow. Each new application stores a copy of the reviewed resume. **My Applications** displays the database status and the vacancy’s recruiter contact details.
 
 ## Gemini resume drafting
 
@@ -66,16 +66,14 @@ The example file contains no key.
 
 Sign in as a Job Seeker, open Resume Studio and create a resume. Use **Fill from
 my profile** to fill empty fields from the saved profile, or enter details
-manually. Add a resume title and skills, experience or project details, then
-select **Generate with AI**. Review the generated wording before previewing and
-saving the draft. The existing resume library stores drafts in browser storage.
+manually. Add a resume title and facts to any section, then select **Generate
+with AI** to review the filled sections together. Choose **Accept** or **Keep
+original** for each suggestion. Confirmed saves are stored in the existing MySQL `RESUME`
+table. AI generation, previewing and returning to the editor do not save a
+resume. Resume Studio lists only the signed-in job seeker's saved resumes.
 
-The authenticated endpoint is `POST /api/job-seekers/resume-drafts/generate`.
-It sends the title, skills, experience description and project description to
-Gemini. Remove personal or confidential information from these fields before
-generating. Contact fields and photos are excluded. The Postman collection
-includes a fictional example under **Resume generation**.
-
-Match percentages and application submission still use demo data. Resume
-generation builds an HTML draft from the supplied fields. The profile saves
-the visibility preference for future recruiter integration.
+The editor uses `POST /api/job-seekers/resume-drafts/polish` to send the title,
+skills, and filled reviewable text fields to Gemini in one request. Remove
+confidential information from these fields before generating. Referee formatting
+runs locally, and the request excludes contact fields and photos. The existing
+`/generate` endpoint is still available for the Postman **Resume generation** example.

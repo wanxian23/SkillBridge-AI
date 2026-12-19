@@ -17,7 +17,17 @@ public record JobSeekerVacancy(
     public record Detail(JobSeekerVacancy vacancy, String description, String qualificationRequirement,
                          String minimumQualificationLevel, String acceptedFields, boolean acceptsEquivalentQualification,
                          String experienceType, String experienceRequirement, Integer minimumExperienceMonths,
-                         boolean acceptsInternshipExperience, boolean acceptsProjectEvidence, Match match) {}
+                         boolean acceptsInternshipExperience, boolean acceptsProjectEvidence, Match match,
+                         boolean openForApplications) {
+        public Detail(JobSeekerVacancy vacancy, String description, String qualificationRequirement,
+                      String minimumQualificationLevel, String acceptedFields, boolean acceptsEquivalentQualification,
+                      String experienceType, String experienceRequirement, Integer minimumExperienceMonths,
+                      boolean acceptsInternshipExperience, boolean acceptsProjectEvidence, Match match) {
+            this(vacancy, description, qualificationRequirement, minimumQualificationLevel, acceptedFields,
+                    acceptsEquivalentQualification, experienceType, experienceRequirement, minimumExperienceMonths,
+                    acceptsInternshipExperience, acceptsProjectEvidence, match, true);
+        }
+    }
 
     public record Match(int scoringVersion, String status, BigDecimal score, BigDecimal possibleUpperBound,
                         List<Category> categories, List<Skill> skills) {}

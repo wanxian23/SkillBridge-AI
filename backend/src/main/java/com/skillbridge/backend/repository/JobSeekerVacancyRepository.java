@@ -38,7 +38,7 @@ public class JobSeekerVacancyRepository {
             JOIN JOB_REQUIRED_SKILL requirement ON requirement.JOB_VACANCY_JobID = v.JobID
             JOIN SKILL s ON s.SkillID = requirement.SKILL_SkillID
             LEFT JOIN SEEKER_SKILL p ON p.SKILL_SkillID = s.SkillID AND p.JOB_SEEKER_UserID = ?
-            """ + OPEN;
+            """;
     private static final String SKILL_ORDER = " ORDER BY requirement.Is_Mandatory DESC, s.Skill_Name, s.SkillID";
 
     private final JdbcTemplate jdbc;
@@ -49,7 +49,7 @@ public class JobSeekerVacancyRepository {
 
     public Map<String, List<Skill>> listSkills(String userId, LocalDate today) {
         Map<String, List<Skill>> skillsByVacancy = new HashMap<>();
-        jdbc.query(SKILLS + SKILL_ORDER, rs -> {
+        jdbc.query(SKILLS + OPEN + SKILL_ORDER, rs -> {
             skillsByVacancy.computeIfAbsent(rs.getBigDecimal("JobID").toPlainString(), key -> new ArrayList<>())
                     .add(skill(rs));
         }, userId, today.atStartOfDay());
@@ -66,9 +66,16 @@ public class JobSeekerVacancyRepository {
                 (rs, row) -> detail(rs), today.atStartOfDay(), id).stream().findFirst();
     }
 
-    public List<Skill> skills(BigDecimal id, String userId, LocalDate today) {
-        return jdbc.query(SKILLS + " AND v.JobID = ?" + SKILL_ORDER, (rs, row) -> skill(rs),
-                userId, today.atStartOfDay(), id);
+    public Optional<Detail> findApplied(BigDecimal id, String owner) {
+        return jdbc.query(DETAILS + VACANCIES + """
+                WHERE v.JobID = ? AND EXISTS (
+                    SELECT 1 FROM JOB_APPLICATION a WHERE a.JOB_VACANCY_JobID = v.JobID AND a.JOB_SEEKER_UserID = ?
+                )
+                """, (rs, row) -> detail(rs), id, owner).stream().findFirst();
+    }
+
+    public List<Skill> skills(BigDecimal id, String userId) {
+        return jdbc.query(SKILLS + " WHERE v.JobID = ?" + SKILL_ORDER, (rs, row) -> skill(rs), userId, id);
     }
 
     private static Detail detail(ResultSet rs) throws SQLException {

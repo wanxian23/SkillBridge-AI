@@ -436,17 +436,55 @@
   gap: 16px;
 }
 .js-job-card {
+  position: relative;
   padding: 20px;
+}
+.js-job-card__link {
+  color: inherit;
+}
+.js-job-card__link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+.js-hover-surface {
+  background-color: #fff;
+  transition: background-color 260ms ease-out;
+}
+@media (hover: hover) {
+  .js-hover-surface:hover {
+    background-color: #e9f5ee;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .js-hover-surface {
+    transition: none;
+  }
+}
+.js-job-card .js-job-card__link:focus-visible {
+  outline: none;
+}
+.js-job-card__link:focus-visible::after {
+  outline: 2px solid var(--js-accent);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.js-job-card :is(.js-save-job, .js-button) {
+  position: relative;
+  z-index: 1;
 }
 .js-job-card .js-between:first-child p {
   margin-top: 12px;
 }
-.js-job-card .js-between:last-child {
+.js-job-card__footer {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
-.js-job-card .js-button {
-  min-width: 176px;
-  min-height: 44px;
+.js-job-card__footer .js-save-job {
+  flex-shrink: 0;
 }
 .js-practice {
   background: #f2f8f5;
@@ -1017,47 +1055,44 @@
 .js-error {
   color: #9a3446 !important;
 }
-.js-library-heading h2 {
-  font-size: 22px;
-  margin-bottom: 12px;
+.js-resume-studio-heading {
+  align-items: center;
+  flex-wrap: wrap;
 }
-.js-library-heading .js-button {
-  min-width: 280px;
+.js-resume-studio-heading .js-heading {
+  min-height: 0;
 }
-.js-editor-columns {
-  grid-template-columns: minmax(0, 708fr) minmax(300px, 406fr);
-}
-.js-editor .js-card {
-  padding: 16px;
-  gap: 8px;
-}
-.js-editor-columns > .js-card {
-  gap: 4px;
-}
-.js-editor label {
-  gap: 4px;
-  font-size: 11px;
-}
-.js-editor input {
-  padding: 7px 10px;
-  border-radius: 4px;
-  font-size: 12px;
-  line-height: 16px;
-}
-.js-editor .js-form-grid {
-  gap: 4px 12px;
-}
-.js-editor h2 {
-  font-size: 18px;
+.js-editor .js-resume-form,
+.js-editor .js-stack {
+  gap: 20px;
 }
 .js-editor h3 {
-  font-size: 13px;
+  font-size: 16px;
 }
-.js-editor .js-small {
-  font-size: 12px;
+.js-resume-form > h3,
+.js-resume-form__section-heading {
+  padding-top: 16px;
+  border-top: 1px solid var(--js-line);
 }
-.js-editor .js-note {
-  font-size: 11px;
+.js-resume-form__section-heading {
+  justify-content: space-between;
+}
+.js-resume-form__multiline {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.js-resume-field-polish__review {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--js-line);
+  border-radius: 8px;
+  background: var(--js-tint);
+}
+.js-resume-field-polish__review p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .js-text-button {
   padding: 0;
@@ -1084,7 +1119,7 @@
   border: 1px solid var(--js-accent);
   color: var(--js-accent);
   background: white;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 13px;
 }
@@ -1106,72 +1141,9 @@
 }
 .js-preview-columns {
   display: grid;
-  grid-template-columns: minmax(0, 480fr) minmax(0, 630fr);
+  grid-template-columns: minmax(0, 2.3fr) minmax(250px, 1fr);
   gap: 24px;
   align-items: start;
-}
-.js-resume-paper {
-  position: relative;
-  padding: 36px;
-  min-height: 680px;
-  aspect-ratio: 210 / 297;
-  background: white;
-  border: 1px solid var(--js-line);
-  font-size: 10px;
-}
-.js-resume-paper h2 {
-  font-size: 23px;
-  margin-bottom: 8px;
-}
-.js-resume-paper > p {
-  font-size: 10px;
-}
-.js-resume-paper section {
-  margin-top: 30px;
-}
-.js-resume-paper h3 {
-  color: var(--js-accent);
-  font-size: 10px;
-  border-bottom: 1px solid #71a89c;
-  padding-bottom: 4px;
-  margin-bottom: 8px;
-}
-.js-resume-paper section p {
-  color: var(--js-ink);
-  font-size: 10px;
-  margin-top: 6px;
-  white-space: pre-line;
-}
-.js-resume-paper .js-between {
-  gap: 8px;
-}
-.js-resume-paper .js-between span {
-  color: var(--js-muted);
-  flex-shrink: 0;
-}
-.js-resume-paper em {
-  display: block;
-  color: var(--js-muted);
-  font-size: 10px;
-  margin-top: 4px;
-}
-.js-paper-details {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 12px;
-}
-.js-page-number {
-  position: absolute;
-  bottom: 24px;
-  right: 36px;
-  color: var(--js-muted);
-}
-.js-resume-photo {
-  width: 70px;
-  height: 90px;
-  object-fit: cover;
-  float: right;
-  margin: 0 0 12px 12px;
 }
 .js-missing-list {
   list-style-type: decimal-leading-zero;
@@ -1183,6 +1155,127 @@
 }
 .js-review-columns {
   grid-template-columns: minmax(0, 724fr) minmax(280px, 390fr);
+}
+.js-review-summary {
+  margin: 0;
+}
+.js-review-summary > div {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 2fr) minmax(0, 3fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--js-line);
+}
+.js-review-summary dt {
+  color: var(--js-muted);
+  font-size: 13px;
+}
+.js-review-summary dd {
+  margin: 0;
+  color: var(--js-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.js-application-resume summary {
+  cursor: pointer;
+  color: var(--js-accent);
+  font-weight: 600;
+}
+.js-application-resume .resume-document {
+  margin-top: 12px;
+}
+.js-application-facts,
+.js-application-contact {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--js-line);
+}
+.js-application-facts dt {
+  font-weight: 600;
+}
+.js-application-facts dd {
+  margin: 4px 0 0;
+  color: var(--js-muted);
+}
+.js-application-contact a {
+  color: var(--js-accent);
+  width: fit-content;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+.js-page .js-application-status[data-status="REJECTED"] {
+  color: #922c3f;
+  background: #fde9ed;
+}
+.js-page .js-application-status[data-status="IN_REVIEW"],
+.js-page .js-application-status[data-status="SHORTLISTED"] {
+  color: #704900;
+  background: #fff0c9;
+}
+.js-application-timeline {
+  padding-top: 16px;
+  border-top: 1px solid var(--js-line);
+}
+.js-application-timeline ol {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.js-application-timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 18px;
+  color: var(--js-muted);
+}
+.js-application-timeline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset: 10px auto -8px 7px;
+  width: 2px;
+  background: var(--js-line);
+}
+.js-application-timeline li:last-child {
+  padding-bottom: 0;
+}
+.js-application-timeline__marker {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  margin: 4px 2px 0;
+  border: 2px solid var(--js-line);
+  border-radius: 50%;
+  background: white;
+}
+.js-application-timeline li[data-state] .js-application-timeline__marker {
+  border-color: var(--js-accent);
+}
+.js-application-timeline li[data-state="current"] {
+  color: var(--js-accent);
+}
+.js-application-timeline li[data-state="current"] .js-application-timeline__marker {
+  background: currentColor;
+  border-color: currentColor;
+}
+.js-application-timeline li[data-state="current"][data-status="REJECTED"] {
+  color: #922c3f;
+}
+.js-application-timeline__current {
+  display: inline-block;
+  margin-inline-start: 8px;
+  font-size: 12px;
+}
+.js-application-timeline time {
+  display: block;
+  color: var(--js-muted);
+  font-size: 13px;
+}
+.js-application-timeline li :is(time, p) {
+  margin-top: 4px;
 }
 .js-application-stats .js-stat {
   min-height: 118px;
@@ -1198,16 +1291,13 @@
 .js-application-columns {
   grid-template-columns: minmax(0, 714fr) minmax(300px, 400fr);
 }
+.js-application-columns > .js-card {
+  gap: 16px;
+}
 .js-application {
   text-align: left;
   cursor: pointer;
   color: var(--js-ink);
-}
-.js-application--selected {
-  background: var(--js-tint);
-}
-.js-application--selected .js-badge {
-  background: #a6e8cd;
 }
 
 .js-page--compact {
@@ -1255,21 +1345,6 @@
 }
 .js-roadmap-resource-check svg {
   flex-shrink: 0;
-}
-.js-library .js-between .js-badge {
-  min-width: 87px;
-}
-.js-library .js-between .js-badge--warning {
-  min-width: 127px;
-}
-.js-library .js-actions .js-button:first-child {
-  min-width: 170px;
-}
-.js-library .js-actions .js-button:last-child {
-  min-width: 190px;
-}
-.js-library .js-actions .js-button:only-child {
-  min-width: 220px;
 }
 .js-review > .js-actions .js-button:first-child {
   min-width: 240px;
@@ -1327,13 +1402,6 @@
   .js-preview-columns {
     grid-template-columns: 1fr;
   }
-  .js-resume-paper {
-    width: 100%;
-    max-width: 540px;
-  }
-  .js-library-heading .js-button {
-    min-width: 0;
-  }
 }
 @media (max-width: 950px) {
   .js-columns,
@@ -1370,13 +1438,6 @@
   }
   .js-resume-banner .js-icon-link {
     align-self: flex-start;
-  }
-  .js-resume-paper {
-    padding: 20px;
-  }
-  .js-resume-paper .js-between {
-    flex-direction: column;
-    gap: 2px;
   }
 }
 .js-vacancy-description {
@@ -1571,13 +1632,15 @@
   font-weight: 600;
 }
 
-.js-saved-roadmap__status[data-status="IN_PROGRESS"] {
+.js-saved-roadmap__status[data-status="IN_PROGRESS"],
+.js-resume-list [data-status="DRAFT"] {
   border-color: #e3bd64;
   background: #fff0c9;
   color: #704900;
 }
 
-.js-saved-roadmap__status[data-status="COMPLETED"] {
+.js-saved-roadmap__status[data-status="COMPLETED"],
+.js-resume-list [data-status="READY"] {
   border-color: #82b99e;
   background: #cae8d8;
   color: #164d34;
@@ -1588,7 +1651,63 @@
   white-space: normal;
 }
 
+.js-resume-list :is(.js-saved-roadmap, .js-saved-list-head) {
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.45fr) minmax(9rem, 0.55fr) minmax(8rem, 0.4fr);
+}
+.js-resume-list .js-saved-roadmap__job h2 {
+  margin: 0;
+}
+.js-resume-list .js-saved-roadmap__status {
+  min-width: 7rem;
+}
+.js-resume-list__actions {
+  justify-content: center;
+}
+.js-resume-list__action {
+  position: relative;
+}
+.js-resume-list__action .js-button {
+  width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 0;
+}
+.js-resume-list__icon {
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  mask: var(--icon-url) center / contain no-repeat;
+}
+.js-resume-list__hint {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--js-ink);
+  color: white;
+  font-size: 12px;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+.js-resume-list__action:hover .js-resume-list__hint,
+.js-resume-list__action .js-button:focus-visible + .js-resume-list__hint {
+  visibility: visible;
+}
+
 @media (max-width: 850px) {
+  .js-resume-list .js-saved-roadmap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .js-resume-list :is(.js-saved-roadmap__meta, .js-resume-list__actions) {
+    justify-content: flex-start;
+  }
+  .js-resume-list .js-saved-roadmap__date {
+    text-align: start;
+  }
   .js-saved-list-head {
     display: none;
   }
@@ -1623,6 +1742,75 @@
 .js-vacancy-card-header > div:first-child {
   flex: 1 1 12rem;
   min-width: 0;
+}
+.js-job-details-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.js-job-details-heading .js-save-job {
+  flex: 0 0 44px;
+}
+.js-vacancy-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  border-bottom: 1px solid var(--js-line);
+}
+.js-vacancy-views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--js-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.js-vacancy-views button:hover,
+.js-vacancy-views button[aria-pressed='true'] {
+  color: var(--js-accent);
+}
+.js-vacancy-views button[aria-pressed='true'] {
+  border-bottom-color: var(--js-accent);
+}
+.js-vacancy-views__count {
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--js-tint);
+  color: var(--js-accent);
+  font-size: 12px;
+  text-align: center;
+}
+.js-save-job {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--js-line);
+  border-radius: 8px;
+  background: white;
+  color: var(--js-accent);
+  cursor: pointer;
+}
+.js-save-job:hover:not(:disabled) {
+  background: var(--js-tint);
+}
+.js-save-job[aria-pressed='true'] {
+  border-color: #d6ba71;
+  background: #fff4d8;
+  color: #805500;
+}
+.js-save-job:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .js-vacancy-match {

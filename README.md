@@ -734,7 +734,7 @@ The frontend uses live authentication and demo data within the role workspaces.
 
 **Implemented setup:** React + Vite, React Router with initial placeholder routes, Axios client configuration, ESLint, Spring Boot container, MySQL container, Docker Compose, and GitHub repository setup.
 
-**Still in development:** Job recommendations, real job applications, and additional AI-assisted capabilities.
+**Still in development:** Job recommendations and additional AI-assisted capabilities.
 
 The team should agree on API request/response formats before connecting the frontend to Spring Boot, but API endpoints do not need to be implemented during the initial UI design phase.
 

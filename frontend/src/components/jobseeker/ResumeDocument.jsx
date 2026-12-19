@@ -1,0 +1,34 @@
+import '../../styles/jobseeker/ResumeDocument.css'
+
+export default function ResumeDocument({ document, paperRef }) {
+  return (
+    <article ref={paperRef} className="resume-document" aria-label="Resume preview">
+      <header className="resume-document__header">
+        <div>
+          <h2>{document.name}</h2>
+          {document.contact && <p className="resume-document__contact">{document.contact}</p>}
+        </div>
+        {document.photo && <img src={document.photo} alt="Resume photo" />}
+      </header>
+      {document.sections.map(section => (
+        <section key={section.title}>
+          <h3>{section.title}</h3>
+          {section.blocks.map(({ label, title, date, subtitle, text }, index) => (
+            <div key={index}>
+              {(title || date) && (
+                <div className="resume-document__entry">
+                  <strong>{title}</strong>
+                  {date && <span>{date}</span>}
+                </div>
+              )}
+              {subtitle && <p className="resume-document__subtitle">{subtitle}</p>}
+              {text && (label ? (
+                <dl className="resume-document__detail"><dt>{label}</dt><dd>{text}</dd></dl>
+              ) : <p>{text}</p>)}
+            </div>
+          ))}
+        </section>
+      ))}
+    </article>
+  )
+}

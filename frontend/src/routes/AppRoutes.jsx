@@ -13,10 +13,8 @@ import LearningRoadmapPage from '../pages/jobseeker/LearningRoadmapPage'
 import ResumeStudioPage from '../pages/jobseeker/ResumeStudioPage'
 import ResumeEditorPage from '../pages/jobseeker/ResumeEditorPage'
 import ResumePreviewPage from '../pages/jobseeker/ResumePreviewPage'
-import ResumeSavedPage from '../pages/jobseeker/ResumeSavedPage'
 import ReviewApplicationPage from '../pages/jobseeker/ReviewApplicationPage'
-import ApplicationSubmittedPage from '../pages/jobseeker/ApplicationSubmittedPage'
-import ApplicationsPage from '../pages/jobseeker/ApplicationsPage'
+import ApplicationsPage, { ApplicationStatusPage } from '../pages/jobseeker/ApplicationsPage'
 import MyProfilePage from '../pages/jobseeker/MyProfilePage'
 import EditProfilePage from '../pages/jobseeker/EditProfilePage'
 import JobSeekerLayout from '../layouts/JobSeekerLayout'
@@ -72,19 +70,20 @@ export default function AppRoutes() {
           <Route path="jobs" element={<BrowseJobPage />} />
           <Route path="jobs/:jobId" element={<JobDetailsPage />} />
           <Route path="jobs/:jobId/apply" element={<ReviewApplicationPage />} />
-          <Route path="jobs/:jobId/skill-gaps" element={<VacancyNextStepPage mode="skill-gaps" />} />
+          <Route path="jobs/:jobId/skill-gaps" element={<VacancyNextStepPage />} />
           <Route path="jobs/:jobId/roadmap" element={<LearningRoadmapPage />} />
-          <Route path="jobs/:jobId/submitted" element={<ApplicationSubmittedPage />} />
+          <Route path="jobs/:jobId/submitted" element={<Navigate to="/jobseeker/applications" replace />} />
           <Route path="skill-gaps" element={<SkillGapsPage />} />
           <Route path="skill-gaps/:analysisId" element={<SkillGapsPage />} />
           <Route path="learning-roadmap" element={<LearningRoadmapPage />} />
           <Route path="learning-roadmap/:roadmapId" element={<LearningRoadmapPage />} />
           <Route path="resume-studio" element={<ResumeStudioPage />} />
           <Route path="resume-studio/new" element={<ResumeEditorPage key="new" />} />
-          <Route path="resume-studio/saved" element={<ResumeSavedPage />} />
+          <Route path="resume-studio/saved" element={<Navigate to="/jobseeker/resume-studio" replace />} />
           <Route path="resume-studio/:resumeId/edit" element={<ResumeEditorPage />} />
           <Route path="resume-studio/:resumeId/preview" element={<ResumePreviewPage />} />
           <Route path="applications" element={<ApplicationsPage />} />
+          <Route path="applications/:applicationId" element={<ApplicationStatusPage />} />
           <Route path="profile" element={<MyProfilePage />} />
           <Route path="profile/edit" element={<EditProfilePage />} />
         </Route>
