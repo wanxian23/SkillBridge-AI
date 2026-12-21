@@ -213,7 +213,8 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
               <VacancyAction icon={editIcon} label={vacancy.status === 'DRAFT' ? 'Continue draft' : 'Edit vacancy'}
                 onClick={() => go(`vacancy/edit/${vacancy.id}`)} />
               {vacancy.status === 'PUBLISHED' && (
-                <VacancyAction icon={applicantsIcon} label="View applicants" onClick={() => go('applicants/all')} />
+                  <VacancyAction icon={applicantsIcon} label="View applicants"
+                    onClick={() => go(`applicants/all?vacancyId=${encodeURIComponent(vacancy.id)}`)} />
               )}
               <VacancyAction icon={trashIcon} label="Delete vacancy" destructive
                 disabled={vacancy.applicationCount > 0}

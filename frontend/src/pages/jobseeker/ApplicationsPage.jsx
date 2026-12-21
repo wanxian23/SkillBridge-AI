@@ -135,13 +135,13 @@ function ApplicationDetails({ application }) {
         </dl>
         <div className="js-actions"><Button to={`/jobseeker/jobs/${application.jobId}`} variant="tint">View vacancy</Button></div>
       </Card>
-      <Card title="Hiring contact">
+      {contact && <Card title="Hiring contact">
         <div className="js-application-contact">
           <p><strong>{contact.name}</strong>{contact.position ? ` · ${contact.position}` : ''}</p>
           {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
           {contact.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}
         </div>
-      </Card>
+      </Card>}
     </div>
   )
 }

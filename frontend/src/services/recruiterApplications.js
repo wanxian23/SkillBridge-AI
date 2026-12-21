@@ -1,0 +1,29 @@
+import api from './api'
+
+const path = '/recruiters/applications'
+
+export async function listRecruiterApplications(vacancyId, signal) {
+  const { data } = await api.get(path, {
+    params: vacancyId ? { vacancyId } : undefined,
+    withCredentials: true,
+    signal,
+  })
+  return data
+}
+
+export async function getRecruiterApplication(id, signal) {
+  const { data } = await api.get(`${path}/${encodeURIComponent(id)}`, {
+    withCredentials: true,
+    signal,
+  })
+  return data
+}
+
+export async function updateRecruiterApplication(id, status) {
+  const { data: csrf } = await api.get('/users/csrf', { withCredentials: true })
+  const { data } = await api.patch(`${path}/${encodeURIComponent(id)}/status`, { status }, {
+    withCredentials: true,
+    headers: { [csrf.headerName]: csrf.token },
+  })
+  return data
+}

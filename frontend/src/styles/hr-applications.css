@@ -1,0 +1,290 @@
+.hr-applications-ui {
+  --app-blue: #234db0;
+  --app-ink: #14263b;
+  --app-muted: #4c6076;
+  --app-line: #d6e0ed;
+  --app-tint: #e8efff;
+  display: grid;
+  gap: 20px;
+  color: var(--app-ink);
+  font-size: 15px;
+}
+
+.hr-applications-ui h1,
+.hr-applications-ui h2,
+.hr-applications-ui p {
+  margin: 0;
+}
+
+.hr-app-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.hr-app-heading h1 {
+  margin: 4px 0;
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.2;
+}
+
+.hr-app-heading p,
+.hr-app-panel p,
+.hr-app-list-tools p {
+  color: var(--app-muted);
+}
+
+.hr-app-eyebrow {
+  color: var(--app-blue);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.hr-app-panel {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--app-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.hr-app-panel h2 {
+  margin-bottom: 6px;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.hr-app-list-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.hr-app-filter {
+  display: grid;
+  gap: 6px;
+  width: min(240px, 100%);
+  color: var(--app-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hr-app-filter select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--app-ink);
+}
+
+.hr-app-table-wrap {
+  overflow-x: auto;
+}
+
+.hr-app-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.hr-app-table th {
+  padding: 12px 14px;
+  background: var(--app-tint);
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.hr-app-table td {
+  padding: 16px 14px;
+  border-bottom: 1px solid var(--app-line);
+  vertical-align: middle;
+}
+
+.hr-app-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.hr-app-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--app-tint);
+  color: var(--app-blue);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.hr-app-status[data-status="ACCEPTED"],
+.hr-app-status[data-status="SHORTLISTED"] {
+  background: #d9f2e8;
+  color: #08684d;
+}
+
+.hr-app-status[data-status="REJECTED"],
+.hr-app-status[data-status="WITHDRAWN"] {
+  background: #fce8e8;
+  color: #9e2929;
+}
+
+.hr-app-button {
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  background: var(--app-tint);
+  color: var(--app-blue);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hr-app-button:hover {
+  border-color: var(--app-blue);
+}
+
+.hr-app-button[data-action="ACCEPTED"] {
+  border-color: var(--app-blue);
+  background: var(--app-blue);
+  color: #fff;
+}
+
+.hr-app-button[data-action="REJECTED"] {
+  border-color: #eabcbc;
+  background: #fff2f2;
+  color: #9e2929;
+}
+
+.hr-applications-ui :is(button, select, a):focus-visible {
+  outline: 2px solid var(--app-blue);
+  outline-offset: 3px;
+}
+
+.hr-app-back {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-blue);
+  font-weight: 600;
+}
+
+.hr-app-review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 310px);
+  align-items: start;
+  gap: 20px;
+}
+
+.hr-app-review-sidebar {
+  display: grid;
+  gap: 16px;
+  position: sticky;
+  top: 20px;
+}
+
+.hr-app-panel-heading {
+  margin-bottom: 18px;
+}
+
+.hr-app-resume {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.hr-app-resume .resume-document {
+  aspect-ratio: auto;
+  padding: clamp(20px, 3vw, 40px);
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.hr-app-resume .resume-document section h3 {
+  border-color: var(--app-line);
+  color: var(--app-blue);
+}
+
+.hr-app-facts {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+}
+
+.hr-app-facts div {
+  padding-top: 10px;
+  border-top: 1px solid var(--app-line);
+}
+
+.hr-app-facts dt {
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hr-app-facts dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.hr-app-facts a {
+  color: var(--app-blue);
+}
+
+.hr-app-decision-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.hr-app-confirm {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--app-tint);
+}
+
+.hr-app-error {
+  margin-top: 12px !important;
+  color: #9e2929 !important;
+}
+
+.hr-app-empty {
+  padding: 20px 0;
+  color: var(--app-muted);
+}
+
+@media (max-width: 950px) {
+  .hr-app-review-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hr-app-review-sidebar {
+    position: static;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 620px) {
+  .hr-app-panel {
+    padding: 15px;
+  }
+
+  .hr-app-table th,
+  .hr-app-table td {
+    padding: 10px;
+  }
+}
