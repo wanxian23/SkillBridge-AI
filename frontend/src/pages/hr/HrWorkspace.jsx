@@ -7,13 +7,7 @@ import { SideIcon } from './HrShared'
 import { candidates, nav } from './HrData'
 import { DashboardPage } from './screens/DashboardPage'
 import { VacancyEditorPage, VacancyListPage } from './screens/VacanciesPage'
-import { AllApplicantsPage, ApplicantsPage } from './screens/ApplicantsPage'
-import {
-  ApplicantDecisionPage,
-  ApplicantEvidencePage,
-  CandidateReviewPage,
-  ShortlistedPage,
-} from './screens/CandidatePages'
+import { RecruiterApplicationDetails, RecruiterApplicationsPage } from './screens/RecruiterApplicationsPage'
 import { CompanyProfilePage } from './screens/CompanyProfilePage'
 import { VerificationPage } from './screens/VerificationPage'
 import { getRecruiterProfile } from '../../services/recruiter'
@@ -265,14 +259,12 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
   else if (page === 'vacancies') content = <VacancyListPage {...ctx} />
   else if (page.startsWith('vacancy/new') || page.startsWith('vacancy/edit')) {
     content = <VacancyEditorPage key={page} {...ctx} />
-  } else if (page === 'applicants/all') content = <AllApplicantsPage {...ctx} />
-  else if (['applicants', 'applicants/graduate', 'applicants/after-shortlist'].includes(page)) {
-    content = <ApplicantsPage {...ctx} />
-  } else if (['applicants/review', 'applicants/shortlisted-review'].includes(page)) {
-    content = <CandidateReviewPage {...ctx} />
-  } else if (page === 'applicants/shortlist') content = <ApplicantDecisionPage {...ctx} />
-  else if (page === 'applicants/reject') content = <ApplicantDecisionPage {...ctx} reject />
-  else if (page === 'shortlisted') content = <ShortlistedPage {...ctx} />
+  } else if (page.startsWith('applicants/detail/')) {
+    const id = page.slice('applicants/detail/'.length)
+    content = <RecruiterApplicationDetails key={id} id={id} />
+  } else if (page.startsWith('applicants') || page === 'shortlisted' || page === 'evidence') {
+    content = <RecruiterApplicationsPage />
+  }
   else if (page === 'company' || page === 'company/edit') {
     content = <CompanyProfilePage key={page} go={go} editing={page === 'company/edit'} onSaved={setRecruiterProfile} />
   }
@@ -280,7 +272,6 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
     content = <VerificationPage {...ctx} onVerificationChange={onVerificationChange}
       editingAfterReview={location.state?.editingVerification === true} />
   }
-  else if (page === 'evidence') content = <ApplicantEvidencePage {...ctx} />
   else content = <DashboardPage {...ctx} />
 
   const verificationPage = page.startsWith('verification')

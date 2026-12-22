@@ -129,11 +129,14 @@ public class JobSeekerApplicationService {
         var min = row.getBigDecimal("Expect_Salary_Min");
         var max = row.getBigDecimal("Expect_Salary_Max");
         var salary = min == null || max == null ? null : new SalaryExpectation(min, max, row.getString("Salary_Period"));
+        String status = row.getString("Application_Status");
+        Contact contact = "ACCEPTED".equals(status)
+                ? new Contact(row.getString("FullName"), row.getString("Job_Position"), row.getString("Email"), row.getString("Phone"))
+                : null;
         return new Application(row.getString("ApplicationID"), row.getString("JobID"), row.getString("Job_Title"),
                 row.getString("Company_Name"), row.getString("Location"), row.getString("Application_Status"),
                 row.getTimestamp("Applied_At").toInstant(), updated == null ? null : updated.toInstant(),
-                row.getString("ResumeTitle"), new Contact(row.getString("FullName"), row.getString("Job_Position"),
-                row.getString("Email"), row.getString("Phone")), salary, row.getString("Salary_Currency"));
+                row.getString("ResumeTitle"), contact, salary, row.getString("Salary_Currency"));
     }
 
     private static BigDecimal numericId(String value) {

@@ -8,6 +8,7 @@
     "type": "noauth"
   },
   "variable": [
+    { "key": "recruiterApplicationId", "value": "" },
     {
       "key": "verificationReviewId",
       "value": ""
@@ -1583,6 +1584,49 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Recruiter applications",
+      "description": "Sign in as an approved recruiter. Get the list, set recruiterApplicationId, then review or update its status.",
+      "item": [
+        {
+          "name": "List applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/applications"
+          }
+        },
+        {
+          "name": "Get application and submitted resume",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/applications/{{recruiterApplicationId}}"
+          }
+        },
+        {
+          "name": "Update application status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_REVIEW\"\n}"
+            },
+            "url": "{{baseUrl}}/api/recruiters/applications/{{recruiterApplicationId}}/status"
+          }
         }
       ]
     }
