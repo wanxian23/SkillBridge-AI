@@ -4,17 +4,17 @@ import SectionHeading from '../../components/admin/SectionHeading'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
 import Card from '../../components/admin/Card'
-import Button from '../../components/admin/Button'
+import TableAction from '../../components/admin/TableAction'
 import LoadNotice from '../../components/admin/LoadNotice'
 import useApiLoad from '../../hooks/useApiLoad'
 import { listUsers } from '../../services/adminApi'
 import { ROLE_LABELS, STATUS_LABELS, roleLabel, userStatusLabel } from '../../data/userOptions'
 
 const COLUMNS = [
-  { label: 'USER', width: '350fr' },
-  { label: 'ROLE', width: '200fr' },
-  { label: 'ACCOUNT STATUS', width: '260fr' },
-  { label: 'ACTION', width: '204fr' },
+  { label: 'User', width: '350fr' },
+  { label: 'Role', width: '200fr' },
+  { label: 'Account Status', width: '260fr' },
+  { label: 'Actions', width: '64px' },
 ]
 
 const STATUS_ORDER = ['UNDER_REVIEW', 'SUSPENDED', 'ACTIVE', 'BANNED']
@@ -97,15 +97,13 @@ export default function UserAccountsPage() {
       </>,
       roleLabel(user.role),
       userStatusLabel(user.accountStatus),
-      user.role === 'A' ? null : user.accountStatus === 'UNDER_REVIEW' ? (
-        <Button to={`/admin/users/${user.userId}/review`} variant="tint" icon="search" iconPosition="start">
-          Review account
-        </Button>
-      ) : user.accountStatus === 'SUSPENDED' ? (
-        <Button to={`/admin/users/${user.userId}/review`} variant="tint" icon="restore" iconPosition="start">
-          Restore account
-        </Button>
-      ) : null,
+      <div className="adm-table-actions">
+        {user.role !== 'A' && (user.accountStatus === 'UNDER_REVIEW' ? (
+          <TableAction to={`/admin/users/${user.userId}/review`} icon="search" label="Review account" />
+        ) : user.accountStatus === 'SUSPENDED' ? (
+          <TableAction to={`/admin/users/${user.userId}/review`} icon="restore" label="Restore account" />
+        ) : null)}
+      </div>,
     ],
   }))
 

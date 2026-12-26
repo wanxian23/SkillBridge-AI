@@ -22,7 +22,7 @@ public class JobSeekerSavedJobService {
                    v.Vacancy_Status, v.Closing_Date, s.Saved_At
             FROM SAVED_JOB s JOIN JOB_VACANCY v ON v.JobID = s.JOB_VACANCY_JobID
             JOIN RECRUITER r ON r.UserID = v.RECRUITER_UserID
-            WHERE s.JOB_SEEKER_UserID = ?
+            WHERE s.JOB_SEEKER_UserID = ? AND v.Vacancy_Status NOT IN ('UNDER_REVIEW', 'INACTIVE')
             """;
 
     private final JdbcTemplate jdbc;

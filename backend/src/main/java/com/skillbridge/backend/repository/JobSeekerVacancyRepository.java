@@ -22,7 +22,8 @@ public class JobSeekerVacancyRepository {
             SELECT v.JobID, v.Job_Title, r.Company_Name, v.Job_Category, v.Location, v.Employment_Type,
                    v.Career_Level, v.Salary_Min, v.Salary_Max, v.Closing_Date, v.Exp_Req_Type,
                    v.Job_Description, v.Qualification_Req, v.Min_Qualification_Level, v.Accepted_Fields,
-                   v.Accepts_Equivalent, v.Exp_Req, v.Min_Exp_Month, v.Accepts_Intern_Exp, v.Accepts_Proj_Evidence
+                   v.Accepts_Equivalent, v.Exp_Req, v.Min_Exp_Month, v.Accepts_Intern_Exp, v.Accepts_Proj_Evidence,
+                   v.Vacancy_Status
             """;
     private static final String VACANCIES = """
             FROM JOB_VACANCY v
@@ -85,7 +86,7 @@ public class JobSeekerVacancyRepository {
                 "Y".equals(rs.getString("Accepts_Equivalent")), rs.getString("Exp_Req_Type"),
                 rs.getString("Exp_Req"), rs.getObject("Min_Exp_Month", Integer.class),
                 "Y".equals(rs.getString("Accepts_Intern_Exp")), "Y".equals(rs.getString("Accepts_Proj_Evidence")),
-                null);
+                null, false, rs.getString("Vacancy_Status"));
     }
 
     private static Skill skill(ResultSet rs) throws SQLException {

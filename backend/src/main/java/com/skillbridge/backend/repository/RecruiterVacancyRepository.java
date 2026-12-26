@@ -81,7 +81,7 @@ public class RecruiterVacancyRepository {
                     Vacancy_Status = ?, Career_Level = ?, Min_Exp_Month = ?, Accepts_Intern_Exp = ?,
                     Min_Qualification_Level = ?, Accepted_Fields = ?, Accepts_Equivalent = ?,
                     Accepts_Proj_Evidence = ?, Closing_Date = ?
-                WHERE JobID = ? AND RECRUITER_UserID = ?
+                WHERE JobID = ? AND RECRUITER_UserID = ? AND Vacancy_Status NOT IN ('UNDER_REVIEW', 'INACTIVE')
                 """, storage(request.title(), "Untitled draft"), text(request.description()),
                 storage(request.category(), "Not specified"), storage(request.location(), "Not specified"),
                 storage(request.employmentType(), "Not specified"), amount(request.salaryMin()),
@@ -92,7 +92,7 @@ public class RecruiterVacancyRepository {
                 text(request.acceptedFields()), request.acceptsEquivalentQualification() ? "Y" : "N",
                 request.acceptsProjectEvidence() ? "Y" : "N", closingDate(request.closingDate()), jobId, recruiterId);
         if (updated == 0) {
-            throw new IllegalArgumentException("Vacancy not found.");
+            throw new IllegalArgumentException("This vacancy is no longer available for editing.");
         }
         jdbc.update("DELETE FROM JOB_REQUIRED_SKILL WHERE JOB_VACANCY_JobID = ?", jobId);
         saveSkills(jobId, request.skills());
@@ -101,7 +101,11 @@ public class RecruiterVacancyRepository {
     public boolean deleteWithoutApplications(String recruiterId, BigDecimal jobId) {
         return jdbc.update("""
                 DELETE FROM JOB_VACANCY
-                WHERE JobID = ? AND RECRUITER_UserID = ?
+                WHERE JobID = ? AND RECRUITER_UserID = ? AND Vacancy_Status NOT IN ('UNDER_REVIEW', 'INACTIVE')
+                  AND NOT EXISTS (
+                      SELECT 1 FROM VACANCY_REPORT
+                      WHERE JOB_VACANCY_JobID = ?
+                  )
                   AND NOT EXISTS (
                       SELECT 1 FROM JOB_APPLICATION
                       WHERE JOB_VACANCY_JobID = ?
@@ -111,7 +115,7 @@ public class RecruiterVacancyRepository {
                       JOIN SKILL_GAP_ANALYSIS analysis ON analysis.AnalysisID = roadmap.SKILL_GAP_ANALYSIS_AnalysisID
                       WHERE analysis.JOB_VACANCY_JobID = ?
                   )
-                """, jobId, recruiterId, jobId, jobId) > 0;
+                """, jobId, recruiterId, jobId, jobId, jobId) > 0;
     }
 
     public boolean hasSavedRoadmaps(BigDecimal jobId) {

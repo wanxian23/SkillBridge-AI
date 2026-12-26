@@ -6,7 +6,7 @@ import '../../styles/hr.css'
 import { SideIcon } from './HrShared'
 import { candidates, nav } from './HrData'
 import { DashboardPage } from './screens/DashboardPage'
-import { VacancyEditorPage, VacancyListPage } from './screens/VacanciesPage'
+import { VacancyDetailsPage, VacancyEditorPage, VacancyListPage } from './screens/VacanciesPage'
 import { RecruiterApplicationDetails, RecruiterApplicationsPage } from './screens/RecruiterApplicationsPage'
 import { CompanyProfilePage } from './screens/CompanyProfilePage'
 import { VerificationPage } from './screens/VerificationPage'
@@ -165,6 +165,7 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
 
   function isActive(route) {
     return route === page
+      || (route === 'vacancies' && page.startsWith('vacancy/view/'))
       || (route === 'company' && page === 'company/edit')
       || (route === 'applicants/all' && page.startsWith('applicants'))
       || (route === 'applicants' && (page.startsWith('applicants') || page === 'shortlisted'))
@@ -257,6 +258,9 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
   let content
   if (page === 'dashboard') content = <DashboardPage {...ctx} />
   else if (page === 'vacancies') content = <VacancyListPage {...ctx} />
+  else if (page.startsWith('vacancy/view/')) {
+    content = <VacancyDetailsPage id={page.slice('vacancy/view/'.length)} go={go} />
+  }
   else if (page.startsWith('vacancy/new') || page.startsWith('vacancy/edit')) {
     content = <VacancyEditorPage key={page} {...ctx} />
   } else if (page.startsWith('applicants/detail/')) {

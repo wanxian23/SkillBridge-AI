@@ -4,6 +4,7 @@ import AuthMessage from '../../../components/auth/AuthMessage'
 import trashIcon from '../../../assets/icons/trash.svg'
 import editIcon from '../../../assets/icons/pencil-square.svg'
 import applicantsIcon from '../../../assets/icons/person.svg'
+import viewIcon from '../../../assets/icons/eye.svg'
 import useApiLoad from '../../../hooks/useApiLoad'
 import '../../../styles/skillPicker.css'
 import {
@@ -37,6 +38,10 @@ const initialVacancy = {
   status: 'DRAFT',
   skills: [],
 }
+
+const vacancyStatusLabels = { UNDER_REVIEW: 'Under review', INACTIVE: 'Inactive', DRAFT: 'Draft', PUBLISHED: 'Published' }
+const experienceLabels = { NONE: 'No experience required', PREFERRED: 'Experience preferred', REQUIRED: 'Experience required' }
+const salaryFormat = new Intl.NumberFormat('en-MY', { style: 'currency', currency: 'MYR', maximumFractionDigits: 2 })
 
 function errorMessage(error) {
   return error.response?.data?.message || 'Could not load vacancies. Please try again.'
@@ -120,7 +125,7 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
     const searchText = `${vacancy.title} ${vacancy.location}`.toLowerCase()
     const matchesSearch = searchText.includes(query)
     const matchesStatus = vacancyFilter === 'All statuses'
-      || vacancy.status === vacancyFilter.toUpperCase()
+      || vacancy.status === vacancyFilter.toUpperCase().replaceAll(' ', '_')
     return matchesSearch && matchesStatus
   })
   const publishedCount = vacancies.filter(vacancy => vacancy.status === 'PUBLISHED').length
@@ -176,6 +181,8 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
             <option>All statuses</option>
             <option>Published</option>
             <option>Draft</option>
+            <option>Under review</option>
+            <option>Inactive</option>
           </select>
         </label>
       </div>
@@ -200,25 +207,31 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
               <strong>{vacancy.title}</strong>
               <span>{vacancy.location} · {vacancy.employmentType}</span>
               <small>
-                {vacancy.status === 'DRAFT'
+                {vacancy.status === 'UNDER_REVIEW' ? 'Hidden while an administrator reviews a report'
+                  : vacancy.status === 'INACTIVE' ? 'Deactivated by an administrator' : vacancy.status === 'DRAFT'
                   ? 'Complete requirements before publishing'
                   : `Closing ${displayDate(vacancy.closingDate)}`}
               </small>
             </div>
-            <strong className="hr-vacancy-status">{vacancy.status === 'DRAFT' ? 'Draft' : 'Published'}</strong>
+            <strong className="hr-vacancy-status" data-vacancy-status={vacancy.status}>
+              {vacancyStatusLabels[vacancy.status]}
+            </strong>
             <strong className="hr-vacancy-apps">
               {vacancy.status === 'DRAFT' ? 'Not published' : `${vacancy.applicationCount} applicants`}
             </strong>
             <div className="hr-vacancy-actions">
+              <VacancyAction icon={viewIcon} label="View vacancy"
+                onClick={() => go(`vacancy/view/${encodeURIComponent(vacancy.id)}`)} />
               <VacancyAction icon={editIcon} label={vacancy.status === 'DRAFT' ? 'Continue draft' : 'Edit vacancy'}
+                disabled={['INACTIVE', 'UNDER_REVIEW'].includes(vacancy.status)} disabledHint="Vacancy moderation prevents editing"
                 onClick={() => go(`vacancy/edit/${vacancy.id}`)} />
-              {vacancy.status === 'PUBLISHED' && (
+              {vacancy.status !== 'DRAFT' && (
                   <VacancyAction icon={applicantsIcon} label="View applicants"
                     onClick={() => go(`applicants/all?vacancyId=${encodeURIComponent(vacancy.id)}`)} />
               )}
               <VacancyAction icon={trashIcon} label="Delete vacancy" destructive
-                disabled={vacancy.applicationCount > 0}
-                disabledHint="Vacancies with applications cannot be deleted"
+                disabled={vacancy.applicationCount > 0 || ['INACTIVE', 'UNDER_REVIEW'].includes(vacancy.status)}
+                disabledHint="Vacancies under moderation or with applications cannot be deleted"
                 onClick={() => setVacancyToDelete(vacancy)} />
             </div>
           </div>
@@ -341,6 +354,119 @@ function VacancySkillInput({ label, value, onChange, names }) {
   )
 }
 
+export function VacancyDetailsPage({ id, go }) {
+  const result = useApiLoad(getRecruiterVacancy, id)
+  if (result.status === 'loading') return <p role="status">Loading vacancy…</p>
+  if (result.status === 'error') {
+    return (
+      <>
+        <p role="alert">{errorMessage(result.error)}</p>
+        <Button variant="tint" onClick={() => go('vacancies')}>Back to vacancies</Button>
+      </>
+    )
+  }
+  return <VacancyDetails vacancy={result.data} go={go} />
+}
+
+function VacancyDetails({ vacancy, go }) {
+  const underReview = vacancy.status === 'UNDER_REVIEW'
+  const inactive = vacancy.status === 'INACTIVE'
+  const monthlySalary = Number(vacancy.salaryMin) || Number(vacancy.salaryMax)
+    ? `${salaryFormat.format(vacancy.salaryMin)} – ${salaryFormat.format(vacancy.salaryMax)}`
+    : 'Not disclosed'
+  const role = [
+    ['Location', vacancy.location],
+    ['Employment type', vacancy.employmentType],
+    ['Job category', vacancy.category],
+    ['Career level', vacancy.careerLevel],
+    ['Monthly salary', monthlySalary],
+    ['Closing date', displayDate(vacancy.closingDate)],
+  ]
+  const education = [
+    ['Minimum qualification', vacancy.minimumQualificationLevel],
+    ['Accepted fields of study', vacancy.acceptedFields],
+    ['Equivalent qualifications', vacancy.acceptsEquivalentQualification ? 'Accepted' : 'Not accepted'],
+  ]
+  const experience = [
+    ['Experience policy', experienceLabels[vacancy.experienceType]],
+    ['Minimum experience', vacancy.minimumExperienceMonths ? `${vacancy.minimumExperienceMonths} months` : null],
+    ['Internship experience', vacancy.acceptsInternshipExperience ? 'Accepted' : 'Not accepted'],
+    ['Project evidence', vacancy.acceptsProjectEvidence ? 'Accepted' : 'Not accepted'],
+  ]
+
+  return (
+    <div className="hr-vacancy-detail">
+      <header>
+        <h1>{vacancy.title}</h1>
+        <strong className="hr-vacancy-status" data-vacancy-status={vacancy.status}>{vacancyStatusLabels[vacancy.status]}</strong>
+      </header>
+      {(underReview || inactive) && (
+        <section className="hr-vacancy-review-notice" aria-labelledby="hr-vacancy-status-notice">
+          <div>
+            <h2 id="hr-vacancy-status-notice">{underReview ? 'Reported vacancy' : 'Vacancy deactivated'}</h2>
+            <p>{underReview
+              ? 'A job seeker reported this vacancy. It is hidden from job discovery, and editing and deletion are paused while an administrator reviews it.'
+              : 'An administrator deactivated this vacancy. The listing and existing applications remain available for reference.'}</p>
+          </div>
+        </section>
+      )}
+      <section className="hr-card hr-vacancy-detail-card">
+        <h2>About the role</h2>
+        <VacancyFields fields={role} overview />
+        <div className="hr-vacancy-detail-copy">
+          <h3>Job description</h3>
+          <p>{vacancy.description || 'No description provided.'}</p>
+        </div>
+      </section>
+      <section className="hr-card hr-vacancy-detail-card hr-vacancy-detail-card--requirements">
+        <h2>Education requirements</h2>
+        <VacancyFields fields={education} />
+        {vacancy.qualificationRequirement && <div className="hr-vacancy-detail-copy">
+          <h3>Qualification details</h3>
+          <p>{vacancy.qualificationRequirement}</p>
+        </div>}
+      </section>
+      <section className="hr-card hr-vacancy-detail-card hr-vacancy-detail-card--requirements">
+        <h2>Experience requirements</h2>
+        <VacancyFields fields={experience} />
+        {vacancy.experienceRequirement && <div className="hr-vacancy-detail-copy">
+          <h3>Experience details</h3>
+          <p>{vacancy.experienceRequirement}</p>
+        </div>}
+      </section>
+      <section className="hr-card hr-vacancy-detail-card hr-vacancy-detail-card--requirements">
+        <h2>Skills</h2>
+        {vacancy.skills?.length ? (
+          <ul className="hr-vacancy-detail-skills">
+            {vacancy.skills.map(skill => (
+              <li key={skill.name}>
+                <div><strong>{skill.name}</strong><span className="hr-vacancy-skill-level">{skill.proficiency?.toLowerCase()}</span></div>
+                <span className="hr-vacancy-skill-requirement" data-mandatory={skill.mandatory}>
+                  {skill.mandatory ? 'Mandatory' : 'Optional'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : <p>No skills listed.</p>}
+      </section>
+      <div className="hr-vacancy-detail-actions">
+        <Button variant="tint" onClick={() => go('vacancies')}>Back to vacancies</Button>
+        {!underReview && !inactive && <Button onClick={() => go(`vacancy/edit/${vacancy.id}`)}>Edit vacancy</Button>}
+      </div>
+    </div>
+  )
+}
+
+function VacancyFields({ fields, overview = false }) {
+  return (
+    <dl className={overview ? 'hr-vacancy-detail-fields hr-vacancy-detail-facts' : 'hr-vacancy-detail-fields'}>
+      {fields.map(([label, value]) => (
+        <div key={label}><dt>{label}</dt><dd>{value || 'Not specified'}</dd></div>
+      ))}
+    </dl>
+  )
+}
+
 export function VacancyEditorPage({ page, flash, go }) {
   const skillCatalogue = useApiLoad(listVacancySkills)
   const skillNames = [...new Set(skillCatalogue.data?.map(skill => skill.skillName))]
@@ -427,6 +553,10 @@ export function VacancyEditorPage({ page, flash, go }) {
 
   if (loading) {
     return <p>Loading vacancy…</p>
+  }
+
+  if (isEditing && ['UNDER_REVIEW', 'INACTIVE'].includes(vacancy.status)) {
+    return <VacancyDetails vacancy={{ ...vacancy, id: vacancyId }} go={go} />
   }
 
   return (

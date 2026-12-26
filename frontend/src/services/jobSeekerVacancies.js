@@ -32,9 +32,13 @@ export function generateVacancyAdvice(id, signal) {
   return postVacancyAction(id, 'ai-advice', signal)
 }
 
-async function postVacancyAction(id, action, signal) {
+export function reportVacancy(id, reason) {
+  return postVacancyAction(id, 'reports', undefined, { reason })
+}
+
+async function postVacancyAction(id, action, signal, body = null) {
   const { data: csrf } = await api.get('/users/csrf', { withCredentials: true, signal })
-  const { data } = await api.post(`${path}/${encodeURIComponent(id)}/${action}`, null, {
+  const { data } = await api.post(`${path}/${encodeURIComponent(id)}/${action}`, body, {
     withCredentials: true,
     signal,
     headers: { [csrf.headerName]: csrf.token },

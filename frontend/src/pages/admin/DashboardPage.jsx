@@ -2,14 +2,15 @@ import { Link } from 'react-router-dom'
 import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
 import Button from '../../components/admin/Button'
-import { useAdminData } from '../../hooks/useAdminData'
 import useApiLoad from '../../hooks/useApiLoad'
 import { listResources } from '../../services/adminApi'
+import { listModeratedVacancies } from '../../services/adminVacancies'
 import { ACCOUNT_ROLES } from '../../data/adminMockData'
 import { plural } from '../../utils/plural'
 
 export default function DashboardPage() {
-  const { vacancies } = useAdminData()
+  const vacancyLoad = useApiLoad(listModeratedVacancies)
+  const vacancies = vacancyLoad.data ?? []
   const resourceLoad = useApiLoad(listResources)
   const resourceTotal = resourceLoad.status === 'ready' ? resourceLoad.data.length : null
   const flagged = vacancies.filter((vacancy) => vacancy.status === 'Flagged')
@@ -26,7 +27,7 @@ export default function DashboardPage() {
         <Link className="adm-stat" to="/admin/vacancies">
           <span className="adm-stat-label">Flagged vacancy</span>
           <span className={flagged.length ? 'adm-stat-value is-danger' : 'adm-stat-value'}>
-            {flagged.length ? plural(flagged.length, 'listing', 'listings') : 'None'}
+            {vacancyLoad.status === 'ready' ? (flagged.length ? plural(flagged.length, 'listing', 'listings') : 'None') : '—'}
           </span>
           <span className="adm-stat-link">Review flagged listing &nbsp;→</span>
         </Link>
@@ -47,11 +48,11 @@ export default function DashboardPage() {
           <div className="adm-next-step">
             <p className="adm-eyebrow">REVIEW PRIORITY</p>
             <h2 className="adm-big-title">
-              {firstFlagged ? 'One vacancy needs review' : 'No vacancies need review'}
+              {vacancyLoad.status !== 'ready' ? 'Vacancy moderation' : firstFlagged ? 'Vacancies need review' : 'No vacancies need review'}
             </h2>
             <p>
               {firstFlagged
-                ? 'A report mentions an upfront fee charged to applicants.'
+                ? 'Job seekers have submitted reports about published listings.'
                 : 'Flagged listings will appear here.'}
             </p>
           </div>
@@ -59,7 +60,7 @@ export default function DashboardPage() {
             <div className="adm-flagged">
               <strong>{firstFlagged.title}</strong>
               <span>
-                {firstFlagged.employer} · Flagged · {firstFlagged.reason}
+                {firstFlagged.employer} · {plural(firstFlagged.reportCount, 'report', 'reports')}
               </span>
             </div>
           )}

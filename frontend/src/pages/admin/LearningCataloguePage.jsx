@@ -14,10 +14,10 @@ import { levelLabel, typeLabel } from '../../data/learningOptions'
 import { formatDuration } from '../../utils/duration'
 
 const COLUMNS = [
-  { label: 'RESOURCE', width: '350fr' },
-  { label: 'SKILLS', width: '180fr' },
-  { label: 'LEVEL / DURATION', width: '280fr' },
-  { label: 'ACTIONS', width: '104px' },
+  { label: 'Resource', width: '350fr' },
+  { label: 'Skills', width: '180fr' },
+  { label: 'Level / Duration', width: '280fr' },
+  { label: 'Actions', width: '104px' },
 ]
 
 const skillNames = (resource) => resource.skills.map((skill) => skill.skillName)

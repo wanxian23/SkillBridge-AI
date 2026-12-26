@@ -4,14 +4,15 @@ import SectionHeading from '../../components/admin/SectionHeading'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
 import Card from '../../components/admin/Card'
-import Button from '../../components/admin/Button'
-import { useAdminData } from '../../hooks/useAdminData'
+import TableAction from '../../components/admin/TableAction'
+import useApiLoad from '../../hooks/useApiLoad'
+import { listModeratedVacancies } from '../../services/adminVacancies'
 
 const COLUMNS = [
-  { label: 'VACANCY / EMPLOYER', width: '350fr' },
-  { label: 'STATUS', width: '180fr' },
-  { label: 'REVIEW REASON', width: '280fr' },
-  { label: 'ACTION', width: '204fr' },
+  { label: 'Vacancy / Employer', width: 'minmax(180px, 2fr)' },
+  { label: 'Status', width: 'minmax(105px, 1fr)' },
+  { label: 'Reports', width: 'minmax(85px, 1fr)' },
+  { label: 'Actions', width: 'minmax(70px, 0.9fr)' },
 ]
 
 const FILTER_OPTIONS = [
@@ -22,7 +23,8 @@ const FILTER_OPTIONS = [
 ]
 
 export default function VacancyModerationPage() {
-  const { vacancies } = useAdminData()
+  const result = useApiLoad(listModeratedVacancies)
+  const vacancies = result.data ?? []
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
 
@@ -48,21 +50,19 @@ export default function VacancyModerationPage() {
   const rows = shown.map((vacancy) => ({
     key: vacancy.id,
     cells: [
-      <>
-        {vacancy.title}
+      <div className="adm-vacancy-listing">
+        <strong>{vacancy.title}</strong>
         <span className="adm-cell-sub">{vacancy.employer}</span>
-      </>,
-      vacancy.status,
-      vacancy.reason || 'No report shown',
-      vacancy.status === 'Flagged' ? (
-        <Button to={`/admin/vacancies/${vacancy.id}/review`} variant="tint">
-          Review listing
-        </Button>
-      ) : vacancy.status === 'Inactive' && vacancy.reason ? (
-        <Button to={`/admin/vacancies/${vacancy.id}/outcome`} variant="tint">
-          View outcome
-        </Button>
-      ) : null,
+      </div>,
+      <span className="adm-vacancy-status" data-status={vacancy.status}>{vacancy.status}</span>,
+      vacancy.reportCount ? `${vacancy.reportCount} ${vacancy.reportCount === 1 ? 'report' : 'reports'}` : 'No reports',
+      <div className="adm-table-actions">
+        {vacancy.status === 'Flagged' ? (
+          <TableAction to={`/admin/vacancies/${vacancy.id}/review`} icon="search" label="Review listing" />
+        ) : vacancy.status === 'Inactive' ? (
+          <TableAction to={`/admin/vacancies/${vacancy.id}/outcome`} icon="view" label="View outcome" />
+        ) : <TableAction to={`/admin/vacancies/${vacancy.id}/review`} icon="view" label="View vacancy" />}
+      </div>,
     ],
   }))
 
@@ -81,10 +81,17 @@ export default function VacancyModerationPage() {
         onFilterChange={setFilter}
         filterOptions={FILTER_OPTIONS}
       />
-      <ManagementTable columns={COLUMNS} rows={rows} />
-      <Card title="A report needs review" tone="tint" compact>
+      {result.status === 'loading' && <p role="status">Loading vacancies…</p>}
+      {result.status === 'error' && <p role="alert">Could not load vacancy moderation.</p>}
+      {result.status === 'ready' && (
+        <section className="adm-vacancy-queue" aria-label="Vacancy moderation queue">
+          <ManagementTable columns={COLUMNS} rows={rows} divided
+            emptyMessage={vacancies.length ? 'No vacancies match your search or filter.' : 'No vacancies to review yet.'} />
+        </section>
+      )}
+      {flagged > 0 && <Card title="A report needs review" tone="tint" compact>
         <p>Check the listing and supporting information before changing its visibility.</p>
-      </Card>
+      </Card>}
     </>
   )
 }

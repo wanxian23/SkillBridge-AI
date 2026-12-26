@@ -174,9 +174,13 @@ export default function BrowseJobPage() {
                         {summaryOnly ? (job.open ? '' : ' · Vacancy unavailable') : ` · Closes ${vacancyClosingDate(job.closingDate)}`}
                       </>}
                     </p>
-                    <SaveJobButton job={job} saved={saved.has(job.id)}
+                    {['UNDER_REVIEW', 'INACTIVE'].includes(application?.vacancyStatus) ? (
+                      <span className="js-vacancy-moderation-notice">
+                        {application.vacancyStatus === 'UNDER_REVIEW' ? 'Vacancy under review' : 'Vacancy deactivated'}
+                      </span>
+                    ) : <SaveJobButton job={job} saved={saved.has(job.id)}
                       disabled={savedStatus !== 'ready' || Boolean(pending[job.id]) || (summaryOnly && !job.open && !saved.has(job.id))}
-                      onClick={() => toggleSaved(job)} />
+                      onClick={() => toggleSaved(job)} />}
                   </div>
                 </Card>
                 )

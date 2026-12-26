@@ -8,6 +8,7 @@
     "type": "noauth"
   },
   "variable": [
+    { "key": "reportedVacancyId", "value": "" },
     { "key": "recruiterApplicationId", "value": "" },
     {
       "key": "verificationReviewId",
@@ -1584,6 +1585,43 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Vacancy reports and moderation",
+      "description": "Set reportedVacancyId to a test vacancy. Sign in as a job seeker and refresh the CSRF token before submitting. Sign in as an admin and refresh the CSRF token before reviewing or deactivating the vacancy.",
+      "item": [
+        {
+          "name": "Submit vacancy report",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"The test listing requests an upfront payment from applicants.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/job-seekers/vacancies/{{reportedVacancyId}}/reports"
+          }
+        },
+        {
+          "name": "List vacancies for moderation",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/vacancies" }
+        },
+        {
+          "name": "Read vacancy reports",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/vacancies/{{reportedVacancyId}}" }
+        },
+        {
+          "name": "Deactivate reported test vacancy",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/api/admin/vacancies/{{reportedVacancyId}}/deactivate"
+          }
         }
       ]
     },

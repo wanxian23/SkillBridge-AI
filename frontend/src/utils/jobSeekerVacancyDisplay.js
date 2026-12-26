@@ -20,6 +20,12 @@ export function vacancyMatchTone(score) {
   return 'mid'
 }
 
+export function vacancyModerationNotice(status) {
+  if (status === 'UNDER_REVIEW') return 'This vacancy was reported and is under review. Your application is still available to view.'
+  if (status === 'INACTIVE') return 'An administrator deactivated this vacancy. Your application is still available to view.'
+  return null
+}
+
 export function vacancySalary({ salaryMin, salaryMax }) {
   if (salaryMin === 0 && salaryMax === 0) return 'Salary not disclosed'
   if (salaryMin === salaryMax) return `${money.format(salaryMin)} per month`

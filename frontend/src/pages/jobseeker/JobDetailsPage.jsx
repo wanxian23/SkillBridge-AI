@@ -5,12 +5,13 @@ import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
 import SaveJobButton from '../../components/jobseeker/SaveJobButton'
+import ReportVacancyButton from '../../components/jobseeker/ReportVacancyButton'
 import MatchScoreExplanation, { DetailMatchScore, MatchScoreNote } from '../../components/MatchScoreExplanation'
 import { getJobSeekerVacancy } from '../../services/jobSeekerVacancies'
 import { listApplications } from '../../services/jobSeekerApplications'
 import useApiLoad from '../../hooks/useApiLoad'
 import useSavedJobs from '../../hooks/useSavedJobs'
-import { experienceLabels, vacancyClosingDate, vacancySalary } from '../../utils/jobSeekerVacancyDisplay'
+import { experienceLabels, vacancyClosingDate, vacancyModerationNotice, vacancySalary } from '../../utils/jobSeekerVacancyDisplay'
 
 const categoryLabels = { SKILLS: 'Skills and proficiency', EDUCATION: 'Education', EXPERIENCE: 'Work experience' }
 const skillLabels = { MET: 'Meets requirement', BELOW_REQUIRED: 'Below required level', UNKNOWN: 'Evidence needed' }
@@ -136,6 +137,7 @@ function JobDetails({ jobId }) {
   const [result, setResult] = useState({ status: 'loading' })
   const { state } = useLocation()
   const [attempt, setAttempt] = useState(0)
+  const [reportedHere, setReportedHere] = useState(false)
   const applications = useApiLoad(listApplications)
   const { status: savedStatus, saved, pending, saveError, toggleSaved, retry: retrySaved } = useSavedJobs()
   const existingApplication = applications.data?.find(application => application.jobId === jobId)
@@ -163,7 +165,8 @@ function JobDetails({ jobId }) {
       <div className="js-page">
         {result.status === 'loading' && <p role="status">Loading vacancy and analysing your profile…</p>}
         {result.status === 'missing' && (
-          <PageHeading title="Vacancy unavailable" subtitle="It may have closed or been removed." />
+          <PageHeading title={reportedHere ? 'Vacancy under review' : 'Vacancy unavailable'}
+            subtitle={reportedHere ? 'The reported vacancy has been hidden while an administrator reviews it.' : 'It may have closed or been removed.'} />
         )}
         {result.status === 'error' && (
           <>
@@ -181,20 +184,29 @@ function JobDetails({ jobId }) {
 
   const { vacancy: job, match, ...details } = result.details
   const jobPath = `/jobseeker/jobs/${job.id}`
+  const moderationNotice = vacancyModerationNotice(details.vacancyStatus)
   return (
     <div className="js-page js-job-details">
       {browseLink}
       <div className="js-job-details-heading">
         <PageHeading title={job.title} subtitle={`${job.company} · ${job.location} · ${job.employmentType}`} />
-        <SaveJobButton job={job} saved={saved.has(job.id)}
-          disabled={savedStatus !== 'ready' || Boolean(pending[job.id]) || (details.openForApplications === false && !saved.has(job.id))}
-          onClick={() => toggleSaved(job)} />
+        {!moderationNotice && <div className="js-job-details-actions">
+          <SaveJobButton job={job} saved={saved.has(job.id)}
+            disabled={savedStatus !== 'ready' || Boolean(pending[job.id]) || (details.openForApplications === false && !saved.has(job.id))}
+            onClick={() => toggleSaved(job)} />
+          <ReportVacancyButton job={job} onReported={() => {
+            setReportedHere(true)
+            setResult({ status: 'loading' })
+            setAttempt(value => value + 1)
+          }} />
+        </div>}
       </div>
       {saveError && <p className="js-error" role="alert">{saveError}</p>}
       {savedStatus === 'error' && <p role="alert">Could not load saved jobs.{' '}
         <button type="button" className="js-text-button" onClick={retrySaved}>Retry</button>
       </p>}
-      {details.openForApplications === false && <p role="status">This vacancy is closed.</p>}
+      {moderationNotice ? <p className="js-vacancy-moderation-notice" role="status">{moderationNotice}</p>
+        : details.openForApplications === false && <p role="status">This vacancy is closed.</p>}
       <Card title="About the role" className="js-vacancy-overview">
         <dl className="js-vacancy-facts">
           <div><dt>Pay</dt><dd>{vacancySalary(job)}</dd></div>

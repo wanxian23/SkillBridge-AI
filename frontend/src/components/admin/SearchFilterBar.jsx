@@ -10,7 +10,7 @@ export default function SearchFilterBar({
   filterOptions,
 }) {
   return (
-    <div className="adm-filters">
+    <div className="adm-filters adm-list-filter-panel" role="group" aria-label="List filters">
       <Field
         label="Search"
         type="search"

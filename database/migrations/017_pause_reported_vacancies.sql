@@ -1,0 +1,6 @@
+UPDATE JOB_VACANCY v
+SET Vacancy_Status = 'UNDER_REVIEW'
+WHERE v.Vacancy_Status = 'PUBLISHED'
+  AND EXISTS (
+      SELECT 1 FROM VACANCY_REPORT report WHERE report.JOB_VACANCY_JobID = v.JobID
+  );

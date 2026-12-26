@@ -18,14 +18,14 @@ public record JobSeekerVacancy(
                          String minimumQualificationLevel, String acceptedFields, boolean acceptsEquivalentQualification,
                          String experienceType, String experienceRequirement, Integer minimumExperienceMonths,
                          boolean acceptsInternshipExperience, boolean acceptsProjectEvidence, Match match,
-                         boolean openForApplications) {
+                         boolean openForApplications, String vacancyStatus) {
         public Detail(JobSeekerVacancy vacancy, String description, String qualificationRequirement,
                       String minimumQualificationLevel, String acceptedFields, boolean acceptsEquivalentQualification,
                       String experienceType, String experienceRequirement, Integer minimumExperienceMonths,
                       boolean acceptsInternshipExperience, boolean acceptsProjectEvidence, Match match) {
             this(vacancy, description, qualificationRequirement, minimumQualificationLevel, acceptedFields,
                     acceptsEquivalentQualification, experienceType, experienceRequirement, minimumExperienceMonths,
-                    acceptsInternshipExperience, acceptsProjectEvidence, match, true);
+                    acceptsInternshipExperience, acceptsProjectEvidence, match, true, "PUBLISHED");
         }
     }
 

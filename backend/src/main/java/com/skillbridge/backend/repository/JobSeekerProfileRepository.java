@@ -111,6 +111,14 @@ public class JobSeekerProfileRepository {
                 """, String.class, userId).isEmpty();
     }
 
+    public void ensureSeekerProfile(String userId) {
+        jdbc.update("""
+                INSERT INTO JOB_SEEKER
+                    (UserID, Location, Career_Summary, Career_Interest, Education_Level, Profile_Visibility, Nationality)
+                VALUES (?, '', '', '', '', 'N', '') ON DUPLICATE KEY UPDATE UserID = UserID
+                """, userId);
+    }
+
     public void saveDetails(String userId, Details details) {
         jdbc.update("UPDATE `USER` SET FullName = ? WHERE UserID = ?", details.name(), userId);
         jdbc.update("""

@@ -1,16 +1,22 @@
 import { useParams } from 'react-router-dom'
 import PageHeading from '../../components/admin/PageHeading'
 import DetailCard from '../../components/admin/DetailCard'
+import VacancyListingDetails from '../../components/admin/VacancyListingDetails'
 import Button from '../../components/admin/Button'
 import NotFoundNotice from '../../components/admin/NotFoundNotice'
-import { useAdminData } from '../../hooks/useAdminData'
+import useApiLoad from '../../hooks/useApiLoad'
+import { getModeratedVacancy } from '../../services/adminVacancies'
 
 export default function VacancyOutcomePage() {
   const { id } = useParams()
-  const { vacancies } = useAdminData()
-  const vacancy = vacancies.find((item) => item.id === id)
+  const result = useApiLoad(getModeratedVacancy, id)
+  const vacancy = result.data?.listing
 
-  if (!vacancy) {
+  if (result.status === 'loading') return <p role="status">Loading vacancy outcome…</p>
+  if (result.status === 'error' && result.error.response?.status !== 404) {
+    return <p role="alert">Could not load the vacancy outcome.</p>
+  }
+  if (vacancy?.status !== 'Inactive') {
     return (
       <NotFoundNotice
         title="Listing status updated"
@@ -24,7 +30,7 @@ export default function VacancyOutcomePage() {
     <>
       <PageHeading
         title="Listing status updated"
-        subtitle={`${vacancy.title} · Sample listing`}
+        subtitle={vacancy.title}
       />
       <DetailCard
         title="Deactivation confirmed"
@@ -38,6 +44,7 @@ export default function VacancyOutcomePage() {
           },
         ]}
       />
+      <VacancyListingDetails listing={vacancy} vacancy={result.data.vacancy} />
       <div>
         <Button to="/admin/vacancies" style={{ width: 240 }}>
           Back to moderation

@@ -104,14 +104,6 @@ public class SkillGapAnalysisRepository {
                 .stream().findFirst();
     }
 
-    public void ensureSeekerProfile(String userId) {
-        jdbc.update("""
-                INSERT INTO JOB_SEEKER
-                    (UserID, Location, Career_Summary, Career_Interest, Education_Level, Profile_Visibility, Nationality)
-                VALUES (?, '', '', '', '', 'N', '') ON DUPLICATE KEY UPDATE UserID = UserID
-                """, userId);
-    }
-
     public String insert(String userId, BigDecimal vacancyId, String snapshot, Match match) {
         String id = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         long matched = match.skills().stream().filter(skill -> "MET".equals(skill.status())).count();

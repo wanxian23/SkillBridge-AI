@@ -6,6 +6,7 @@ import Button from '../../components/jobseeker/Button'
 import useApiLoad from '../../hooks/useApiLoad'
 import { getApplication, listApplications } from '../../services/jobSeekerApplications'
 import { formatApplicationSalary } from '../../utils/applicationSalary'
+import { vacancyModerationNotice } from '../../utils/jobSeekerVacancyDisplay'
 
 const dateFormat = new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeZone: 'Asia/Kuala_Lumpur' })
 const statuses = {
@@ -122,10 +123,12 @@ function ApplicationTimeline({ application }) {
 
 function ApplicationDetails({ application }) {
   const { contact } = application
+  const moderationNotice = vacancyModerationNotice(application.vacancyStatus)
   return (
     <div className="js-columns js-application-columns">
       <Card title="Application details">
         <div><ApplicationStatus status={application.status} /></div>
+        {moderationNotice && <p className="js-vacancy-moderation-notice" role="status">{moderationNotice}</p>}
         <ApplicationTimeline application={application} />
         <dl className="js-application-facts">
           <div><dt>Resume submitted</dt><dd>{application.resumeTitle}</dd></div>

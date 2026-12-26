@@ -470,7 +470,7 @@
   outline-offset: 3px;
   border-radius: 12px;
 }
-.js-job-card :is(.js-save-job, .js-button) {
+.js-job-card :is(.js-job-icon-action, .js-button) {
   position: relative;
   z-index: 1;
 }
@@ -483,7 +483,7 @@
   justify-content: space-between;
   gap: 12px;
 }
-.js-job-card__footer .js-save-job {
+.js-job-card__footer .js-job-icon-action {
   flex-shrink: 0;
 }
 .js-practice {
@@ -1749,8 +1749,80 @@
   align-items: flex-start;
   gap: 16px;
 }
-.js-job-details-heading .js-save-job {
+.js-job-details-heading .js-job-icon-action {
   flex: 0 0 44px;
+}
+.js-vacancy-moderation-notice {
+  padding: 10px 12px;
+  border: 1px solid #e8d3a7;
+  border-radius: 8px;
+  background: #fff6df;
+  color: #704900;
+  font-size: 14px;
+}
+.js-job-details-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.js-job-icon-action { position: relative; display: inline-flex; }
+.js-report-action { --job-icon-hint-color: #7e2330; }
+.js-report-job {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #e8c4c7;
+  border-radius: 8px;
+  background: #fdf1f2;
+  color: #992c3a;
+  cursor: pointer;
+}
+.js-report-job:hover:not([aria-disabled="true"]) { background: #f9e1e4; }
+.js-report-job[aria-disabled="true"] { cursor: default; }
+.js-job-icon-hint {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--js-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--job-icon-hint-color, var(--js-accent));
+  font-size: 13px;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.js-job-icon-action:hover .js-job-icon-hint,
+.js-job-icon-action button:focus-visible + .js-job-icon-hint { visibility: visible; }
+.js-report-reason {
+  display: grid;
+  gap: 8px;
+  margin-block: 16px;
+  font-weight: 600;
+}
+.js-report-reason textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #c9d9d1;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+.auth-message .js-report-error { color: #9b2738; }
+.js-report-confirmation .auth-message-detail {
+  border: 1px solid #e8c4c7;
+  background: #fdf1f2;
+  color: #7e2330;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+@media (max-width: 620px) {
+  .js-job-details-heading { flex-wrap: wrap; }
 }
 .js-vacancy-views {
   display: flex;

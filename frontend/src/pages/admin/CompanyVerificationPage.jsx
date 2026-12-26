@@ -3,6 +3,7 @@ import PageHeading from '../../components/admin/PageHeading'
 import Button from '../../components/admin/Button'
 import LoadNotice from '../../components/admin/LoadNotice'
 import ManagementTable from '../../components/admin/ManagementTable'
+import TableAction from '../../components/admin/TableAction'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import SectionHeading from '../../components/admin/SectionHeading'
 import useApiLoad from '../../hooks/useApiLoad'
@@ -11,10 +12,10 @@ import { companyVerificationDate, companyVerificationLabel } from '../../data/co
 
 const columns = [
   { label: 'Company', width: 'minmax(0, 2fr)' },
-  { label: 'Company representative', width: 'minmax(0, 1.4fr)' },
-  { label: 'Last activity', width: 'minmax(0, 1.2fr)' },
+  { label: 'Company Representative', width: 'minmax(0, 1.4fr)' },
+  { label: 'Last Activity', width: 'minmax(0, 1.2fr)' },
   { label: 'Status', width: 'var(--adm-verification-status-width)' },
-  { label: 'Action', width: '156px' },
+  { label: 'Actions', width: '64px' },
 ]
 
 const filters = [
@@ -42,14 +43,12 @@ function verificationRow(company) {
         {companyVerificationLabel(company.status)}
       </span>,
       <div className="adm-table-actions">
-        <Button
+        <TableAction
           to={`/admin/companies/${company.id}${pending ? '' : '/decision'}`}
           variant={pending ? 'primary' : 'tint'}
-          icon={pending ? 'search' : 'arrow'}
-          iconPosition={pending ? 'start' : 'end'}
-        >
-          {pending ? 'Review' : 'View decision'}
-        </Button>
+          icon={pending ? 'search' : 'view'}
+          label={pending ? 'Review submission' : 'View decision'}
+        />
       </div>,
     ],
   }
@@ -74,7 +73,7 @@ export default function CompanyVerificationPage() {
       <PageHeading title="Company verification"
         subtitle="Review employer identity and authority before enabling recruitment."
         context="ADMINISTRATOR · Employer verification" showUser={false}
-        action={<Button to="/admin/company-profile-changes" variant="outline">Profile change requests</Button>} />
+        action={<Button to="/admin/company-profile-changes">Profile change requests</Button>} />
       {result.status !== 'ready' ? (
         <LoadNotice status={result.status} what="the verification queue" onRetry={() => setReload(value => value + 1)} />
       ) : (

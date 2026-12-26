@@ -95,6 +95,12 @@ The following features are planned for development. They are not yet implemented
 
 Job matching uses versioned Java scoring rules. AI-assisted explanations and personalised career development are planned separately.
 
+### Vacancy reports and moderation
+
+Job seekers can use the flag beside the bookmark on Job Details to submit a reason. The first report puts the vacancy under review and hides it from Browse Jobs and Saved Jobs. Existing applicants can still view the vacancy and their application, with a moderation notice. Admins can see the submitted reason under **Vacancy moderation** and deactivate the listing.
+
+Apply [migration 016](database/migrations/016_vacancy_reports.sql) and [migration 017](database/migrations/017_pause_reported_vacancies.sql) to an existing database. Fresh Docker volumes use the updated schema.
+
 ### Recruiter Applicant AI Assistant
 
 Open **Applicants**, select an application, and open **Applicant AI Assistant**. Try “What evidence in this resume supports the required skills?” or “Which vacancy requirements still need confirmation?”

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import '../../styles/auth.css'
 
-export default function AuthMessage({ label, title, message, detail, action, secondary, onDismiss, tone, className }) {
+export default function AuthMessage({ label, title, message, detail, action, secondary, onDismiss, tone, className, children }) {
   const dialog = useRef(null)
   const titleId = useId()
   const messageId = useId()
@@ -26,10 +26,11 @@ export default function AuthMessage({ label, title, message, detail, action, sec
         event.preventDefault()
         if (onDismiss) finish(onDismiss)
       }}>
-      <p className={`auth-message-label${tone === 'error' ? ' is-danger' : ''}`}>{label}</p>
+      <p className={`auth-message-label${tone === 'error' || tone === 'warning' ? ' is-danger' : ''}`}>{label}</p>
       <h2 id={titleId}>{title}</h2>
       <p id={messageId}>{message}</p>
       {detail && <p id={detailId} className="auth-message-detail">{detail}</p>}
+      {children}
       <div className="auth-message-actions">
         {secondary && (
           <button type="button" autoFocus={action.danger} onClick={() => finish(secondary.run)}>

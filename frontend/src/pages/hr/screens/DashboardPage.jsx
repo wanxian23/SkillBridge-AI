@@ -21,6 +21,7 @@ export function DashboardPage({ go, recruiterProfile }) {
   const applications = useApiLoad(listRecruiterApplications)
   const published = (vacancies.data || []).filter(item => item.status === 'PUBLISHED')
   const drafts = (vacancies.data || []).filter(item => item.status === 'DRAFT')
+  const underReview = (vacancies.data || []).filter(item => item.status === 'UNDER_REVIEW')
   const applicants = applications.data || []
   const metrics = [
     { label: 'Published vacancies', value: published.length, route: 'vacancies', action: 'Manage vacancies' },
@@ -44,6 +45,18 @@ export function DashboardPage({ go, recruiterProfile }) {
       </header>
       {(vacancies.status === 'error' || applications.status === 'error') && (
         <p role="alert">Some dashboard data could not be loaded. Refresh the page to try again.</p>
+      )}
+      {underReview.length > 0 && (
+        <section className="hr-vacancy-review-notice" aria-labelledby="hr-vacancy-review-title">
+          <div>
+            <h2 id="hr-vacancy-review-title">{underReview.length === 1 ? 'Vacancy under review' : `${underReview.length} vacancies under review`}</h2>
+            <p>{underReview.length === 1
+              ? 'A job seeker reported this listing. It is hidden from job discovery while an administrator reviews it.'
+              : 'Job seekers reported these listings. They are hidden from job discovery while an administrator reviews them.'}</p>
+            <ul>{underReview.map(vacancy => <li key={vacancy.id}>{vacancy.title}</li>)}</ul>
+          </div>
+          <Button onClick={() => go('vacancies')}>Manage vacancies</Button>
+        </section>
       )}
       <div className="hr-dashboard-metrics">
         {metrics.map(metric => (

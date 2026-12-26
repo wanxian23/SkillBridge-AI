@@ -31,7 +31,7 @@ public class JobSeekerApplicationService {
     private static final ZoneId MALAYSIA = ZoneId.of("Asia/Kuala_Lumpur");
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String APPLICATIONS = """
-            SELECT a.ApplicationID, a.Application_Status, a.Applied_At, a.Updated_At, v.JobID, v.Job_Title, v.Location,
+            SELECT a.ApplicationID, a.Application_Status, a.Applied_At, a.Updated_At, v.JobID, v.Job_Title, v.Location, v.Vacancy_Status,
                    a.Expect_Salary_Min, a.Expect_Salary_Max, a.Salary_Currency, a.Salary_Period,
                    r.Company_Name, r.Job_Position, contact.FullName, contact.Email, contact.Phone,
                    COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.Resume_Snapshot, '$.title')), resume.Resume_Title) AS ResumeTitle
@@ -55,7 +55,7 @@ public class JobSeekerApplicationService {
 
     public record Application(String id, String jobId, String title, String company, String location, String status,
                               Instant appliedAt, Instant updatedAt, String resumeTitle, Contact contact,
-                              SalaryExpectation expectedSalary, String salaryCurrency) {}
+                              SalaryExpectation expectedSalary, String salaryCurrency, String vacancyStatus) {}
     public record SalaryExpectation(
             @NotNull @DecimalMin("0.01") @Digits(integer = 8, fraction = 2) BigDecimal min,
             @NotNull @DecimalMin("0.01") @Digits(integer = 8, fraction = 2) BigDecimal max,
@@ -130,13 +130,14 @@ public class JobSeekerApplicationService {
         var max = row.getBigDecimal("Expect_Salary_Max");
         var salary = min == null || max == null ? null : new SalaryExpectation(min, max, row.getString("Salary_Period"));
         String status = row.getString("Application_Status");
-        Contact contact = "ACCEPTED".equals(status)
+        String vacancyStatus = row.getString("Vacancy_Status");
+        Contact contact = "ACCEPTED".equals(status) && !"UNDER_REVIEW".equals(vacancyStatus) && !"INACTIVE".equals(vacancyStatus)
                 ? new Contact(row.getString("FullName"), row.getString("Job_Position"), row.getString("Email"), row.getString("Phone"))
                 : null;
         return new Application(row.getString("ApplicationID"), row.getString("JobID"), row.getString("Job_Title"),
                 row.getString("Company_Name"), row.getString("Location"), row.getString("Application_Status"),
                 row.getTimestamp("Applied_At").toInstant(), updated == null ? null : updated.toInstant(),
-                row.getString("ResumeTitle"), contact, salary, row.getString("Salary_Currency"));
+                row.getString("ResumeTitle"), contact, salary, row.getString("Salary_Currency"), vacancyStatus);
     }
 
     private static BigDecimal numericId(String value) {

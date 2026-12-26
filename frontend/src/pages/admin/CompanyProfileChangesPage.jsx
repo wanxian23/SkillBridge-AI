@@ -429,7 +429,7 @@ export default function CompanyProfileChangesPage() {
 
     if (requests.length === 0) {
       return (
-        <Card title="No profile change requests">
+        <Card title="No profile change requests" className="adm-profile-change-empty">
           <p>
             Requests to change verified company details or replace SSM evidence
             will appear here.
@@ -440,7 +440,7 @@ export default function CompanyProfileChangesPage() {
 
     if (visibleRequests.length === 0) {
       return (
-        <Card title="No matching requests">
+        <Card title="No matching requests" className="adm-profile-change-empty">
           <p>Try another search term or choose a different status filter.</p>
         </Card>
       )
@@ -485,14 +485,14 @@ export default function CompanyProfileChangesPage() {
         context="ADMINISTRATOR · Employer verification"
         showUser={false}
         action={(
-          <Button to="/admin/companies" variant="outline">
+          <Button to="/admin/companies">
             Initial verification queue
           </Button>
         )}
       />
 
       {result.status === 'ready' && requests.length > 0 && (
-        <section className="adm-profile-change-tools" aria-label="Request filters">
+        <section className="adm-profile-change-tools adm-list-filter-panel" aria-label="Request filters">
           <RequestStatusFilters
             view={view}
             counts={counts}

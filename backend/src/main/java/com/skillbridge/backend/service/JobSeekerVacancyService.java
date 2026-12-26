@@ -79,7 +79,7 @@ public class JobSeekerVacancyService {
         String snapshot = json.writeValueAsString(assessment.inputs());
         String analysisId = analyses.findSnapshot(userId, vacancyId, match.scoringVersion(), snapshot)
                 .orElseGet(() -> {
-                    analyses.ensureSeekerProfile(userId);
+                    profiles.ensureSeekerProfile(userId);
                     return analyses.insert(userId, vacancyId, snapshot, match);
                 });
         return new SavedAnalysis(analysisId, detail);
@@ -101,7 +101,7 @@ public class JobSeekerVacancyService {
         var detail = new Detail(vacancy.vacancy(), vacancy.description(), vacancy.qualificationRequirement(),
                 vacancy.minimumQualificationLevel(), vacancy.acceptedFields(), vacancy.acceptsEquivalentQualification(),
                 vacancy.experienceType(), vacancy.experienceRequirement(), vacancy.minimumExperienceMonths(),
-                vacancy.acceptsInternshipExperience(), vacancy.acceptsProjectEvidence(), match, open.isPresent());
+                vacancy.acceptsInternshipExperience(), vacancy.acceptsProjectEvidence(), match, open.isPresent(), vacancy.vacancyStatus());
         return new Assessment(detail, new AnalysisInputs(today.toString(),
                 vacancy.minimumQualificationLevel(), vacancy.acceptedFields(), vacancy.acceptsEquivalentQualification(),
                 vacancy.experienceType(), vacancy.minimumExperienceMonths(), vacancy.acceptsInternshipExperience(),

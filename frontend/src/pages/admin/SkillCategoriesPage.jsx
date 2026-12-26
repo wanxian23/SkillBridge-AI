@@ -13,10 +13,10 @@ import useApiLoad from '../../hooks/useApiLoad'
 import { createSkill, deleteSkill, errorMessage, listSkills, updateSkill } from '../../services/adminApi'
 
 const COLUMNS = [
-  { label: 'SKILL', width: '220fr' },
-  { label: 'CATEGORY', width: '170fr' },
-  { label: 'DESCRIPTION', width: '370fr' },
-  { label: 'ACTIONS', width: '104px' },
+  { label: 'Skill', width: '220fr' },
+  { label: 'Category', width: '170fr' },
+  { label: 'Description', width: '370fr' },
+  { label: 'Actions', width: '104px' },
 ]
 
 const EMPTY = { skillName: '', skillCategory: '', skillDescription: '' }
