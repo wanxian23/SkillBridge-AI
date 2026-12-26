@@ -40,7 +40,7 @@ public class JobSeekerVacancyService {
 
     public List<BrowseResult> list(String userId) {
         LocalDate today = LocalDate.now(MALAYSIA);
-        var openVacancies = vacancies.list(today);
+        var openVacancies = vacancies.list(userId, today);
         if (openVacancies.isEmpty()) return List.of();
 
         var skillsByVacancy = vacancies.listSkills(userId, today);
@@ -50,7 +50,7 @@ public class JobSeekerVacancyService {
             var skills = skillsByVacancy.getOrDefault(detail.vacancy().id(), List.of());
             var match = JobMatchScoring.score(detail, skills, education, experience, today);
             return new BrowseResult(detail.vacancy(), skills.stream().map(Skill::name).toList(),
-                    match.score(), match.status());
+                    match.score(), match.status(), detail.vacancyStatus());
         }).sorted(Comparator.comparing(BrowseResult::score, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
     }
@@ -90,7 +90,7 @@ public class JobSeekerVacancyService {
 
         LocalDate today = LocalDate.now(MALAYSIA);
         BigDecimal vacancyId = new BigDecimal(id);
-        var open = vacancies.find(vacancyId, today);
+        var open = vacancies.find(vacancyId, userId, today);
         Detail vacancy = (includeAppliedVacancies ? open.or(() -> vacancies.findApplied(vacancyId, userId)) : open)
                 .orElseThrow(() -> new ResourceNotFoundException("Vacancy not found."));
         var skills = vacancies.skills(vacancyId, userId);

@@ -5,12 +5,13 @@ import { reportVacancy } from '../../services/jobSeekerVacancies'
 const theme = 'auth-message--jobseeker'
 const reasonLimit = 1000
 
-export default function ReportVacancyButton({ job, onReported }) {
+export default function ReportVacancyButton({ job, onReported, reported = false }) {
   const [step, setStep] = useState(null)
   const [reason, setReason] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [submission, setSubmission] = useState(null)
+  const isReported = reported || Boolean(submission)
 
   function close() {
     setStep(null)
@@ -36,16 +37,16 @@ export default function ReportVacancyButton({ job, onReported }) {
   return (
     <>
       <span className="js-job-icon-action js-report-action">
-        <button type="button" className="js-report-job" aria-disabled={Boolean(submission)}
-          aria-label={`${submission ? 'Vacancy reported' : 'Report vacancy'}: ${job.title}`}
-          onClick={() => { if (!submission) setStep('reason') }}>
+        <button type="button" className="js-report-job" aria-disabled={isReported}
+          aria-label={`${isReported ? 'Vacancy reported' : 'Report vacancy'}: ${job.title}`}
+          onClick={() => { if (!isReported) setStep('reason') }}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" stroke="currentColor"
             strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none">
             <path d="M5 21V4" />
-            <path d="M5 5c5-5 9 4 14 0v10c-5 4-9-5-14 0" fill={submission ? 'currentColor' : 'none'} />
+            <path d="M5 5c5-5 9 4 14 0v10c-5 4-9-5-14 0" fill={isReported ? 'currentColor' : 'none'} />
           </svg>
         </button>
-        <span className="js-job-icon-hint" aria-hidden="true">{submission ? 'Vacancy reported' : 'Report vacancy'}</span>
+        <span className="js-job-icon-hint" aria-hidden="true">{isReported ? 'Vacancy reported' : 'Report vacancy'}</span>
       </span>
       {step === 'reason' && (
         <AuthMessage key="reason" className={theme} label="Vacancy report" title="Report this vacancy?"
@@ -73,7 +74,7 @@ export default function ReportVacancyButton({ job, onReported }) {
       {step === 'submitted' && (
         <AuthMessage key="submitted" className={theme} label="Vacancy report" onDismiss={onReported}
           title={submission.created ? 'Report submitted' : 'Vacancy already reported'}
-          message={submission.created ? 'The vacancy is hidden while an administrator reviews your report.' : 'Your earlier report is already available for review.'}
+          message={submission.created ? 'An administrator will review your report.' : 'Your earlier report is already on record.'}
           action={{ label: 'Done', run: onReported }} />
       )}
     </>

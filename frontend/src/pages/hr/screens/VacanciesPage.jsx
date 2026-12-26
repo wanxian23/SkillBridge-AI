@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { Button } from '../HrShared'
 import AuthMessage from '../../../components/auth/AuthMessage'
+import VacancyDeactivationNotice from '../../../components/VacancyDeactivationNotice'
 import trashIcon from '../../../assets/icons/trash.svg'
 import editIcon from '../../../assets/icons/pencil-square.svg'
 import applicantsIcon from '../../../assets/icons/person.svg'
@@ -150,18 +151,13 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
 
   return (
     <>
-      <header className="hr-page-title">
-        <h1>Manage vacancies</h1>
-        <p>Manage your roles, requirements and applications.</p>
-      </header>
-
-      <div className="hr-vacancy-toolbar">
+      <header className="hr-page-title hr-vacancy-page-title">
         <div>
-          <h2>Your vacancies</h2>
-          <p>{publishedCount} published · {draftCount} draft</p>
+          <h1>Manage vacancies</h1>
+          <p>Manage your roles, requirements and applications.</p>
         </div>
         <Button onClick={() => go('vacancy/new')}>Create vacancy</Button>
-      </div>
+      </header>
 
       <div className="hr-list-filter-panel hr-vacancy-search-row" role="group" aria-label="Vacancy filters">
         <label className="hr-vacancy-field">
@@ -188,12 +184,16 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
       </div>
 
       {error && <p className="hr-form-error" role="alert">{error}</p>}
-      <section className="hr-card hr-vacancies-list">
+      <section className="hr-card hr-vacancies-list" aria-labelledby="hr-vacancies-list-title">
+        <header className="hr-vacancy-list-heading">
+          <h2 id="hr-vacancies-list-title">Your vacancies</h2>
+          <p>{publishedCount} published · {draftCount} draft</p>
+        </header>
         <div className="hr-vacancies-head">
-          <strong>ROLE / LOCATION</strong>
-          <strong>STATUS</strong>
-          <strong>APPLICATIONS</strong>
-          <strong>ACTIONS</strong>
+          <strong>Role / Location</strong>
+          <strong>Status</strong>
+          <strong>Applications</strong>
+          <strong>Actions</strong>
         </div>
         {loading ? (
           <p className="hr-vacancy-empty">Loading vacancies…</p>
@@ -397,16 +397,22 @@ function VacancyDetails({ vacancy, go }) {
   return (
     <div className="hr-vacancy-detail">
       <header>
-        <h1>{vacancy.title}</h1>
-        <strong className="hr-vacancy-status" data-vacancy-status={vacancy.status}>{vacancyStatusLabels[vacancy.status]}</strong>
+        <div className="hr-vacancy-detail-heading">
+          <h1>{vacancy.title}</h1>
+          <strong className="hr-vacancy-status" data-vacancy-status={vacancy.status}>{vacancyStatusLabels[vacancy.status]}</strong>
+        </div>
+        {!underReview && !inactive && <Button onClick={() => go(`vacancy/edit/${vacancy.id}`)}>Edit vacancy</Button>}
       </header>
-      {(underReview || inactive) && (
+      {inactive && (
+        <VacancyDeactivationNotice>
+          An administrator deactivated this vacancy. The listing and existing applications remain available for reference.
+        </VacancyDeactivationNotice>
+      )}
+      {underReview && (
         <section className="hr-vacancy-review-notice" aria-labelledby="hr-vacancy-status-notice">
           <div>
-            <h2 id="hr-vacancy-status-notice">{underReview ? 'Reported vacancy' : 'Vacancy deactivated'}</h2>
-            <p>{underReview
-              ? 'A job seeker reported this vacancy. It is hidden from job discovery, and editing and deletion are paused while an administrator reviews it.'
-              : 'An administrator deactivated this vacancy. The listing and existing applications remain available for reference.'}</p>
+            <h2 id="hr-vacancy-status-notice">Reported vacancy</h2>
+            <p>A job seeker reported this vacancy. It is hidden from job discovery, and editing and deletion are paused while an administrator reviews it.</p>
           </div>
         </section>
       )}
@@ -449,10 +455,6 @@ function VacancyDetails({ vacancy, go }) {
           </ul>
         ) : <p>No skills listed.</p>}
       </section>
-      <div className="hr-vacancy-detail-actions">
-        <Button variant="tint" onClick={() => go('vacancies')}>Back to vacancies</Button>
-        {!underReview && !inactive && <Button onClick={() => go(`vacancy/edit/${vacancy.id}`)}>Edit vacancy</Button>}
-      </div>
     </div>
   )
 }

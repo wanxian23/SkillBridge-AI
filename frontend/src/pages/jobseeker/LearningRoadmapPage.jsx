@@ -38,7 +38,7 @@ function SavedRoadmaps() {
           {roadmaps => (
         <div className="js-saved-list-panel">
         <div className="js-saved-list-head" aria-hidden="true">
-          <span>Vacancy &amp; company</span><span>Progress</span><span>Saved on</span><span>Action</span>
+          <span>Vacancy &amp; Company</span><span>Progress</span><span>Saved on</span><span>Action</span>
         </div>
         <ul className="js-saved-roadmaps" aria-label="Saved learning roadmaps">
           {roadmaps.map(roadmap => (

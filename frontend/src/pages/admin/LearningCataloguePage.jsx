@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import PageHeading from '../../components/admin/PageHeading'
-import SectionHeading from '../../components/admin/SectionHeading'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
 import Card from '../../components/admin/Card'
@@ -101,10 +100,6 @@ export default function LearningCataloguePage() {
       <PageHeading
         title="Maintain learning resources"
         subtitle="Manage external courses, skill tags and the resources available for role-based recommendations."
-      />
-      <SectionHeading
-        title="Resource catalogue"
-        subtitle={`${shown.length} of ${resources.length} resources shown`}
         action={
           <Button to="/admin/learning/new" style={{ width: 220 }}>
             Add resource
@@ -119,7 +114,8 @@ export default function LearningCataloguePage() {
         onFilterChange={setFilter}
         filterOptions={filterOptions}
       />
-      <ManagementTable columns={COLUMNS} rows={rows} divided />
+      <ManagementTable title="Resource catalogue" subtitle={`${shown.length} of ${resources.length} resources shown`}
+        columns={COLUMNS} rows={rows} divided />
       {deletion?.succeeded && (
         <FeedbackDialog
           status="Success"

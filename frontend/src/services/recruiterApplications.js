@@ -19,9 +19,9 @@ export async function getRecruiterApplication(id, signal) {
   return data
 }
 
-export async function updateRecruiterApplication(id, status) {
+export async function updateRecruiterApplication(id, status, message) {
   const { data: csrf } = await api.get('/users/csrf', { withCredentials: true })
-  const { data } = await api.patch(`${path}/${encodeURIComponent(id)}/status`, { status }, {
+  const { data } = await api.patch(`${path}/${encodeURIComponent(id)}/status`, { status, message }, {
     withCredentials: true,
     headers: { [csrf.headerName]: csrf.token },
   })

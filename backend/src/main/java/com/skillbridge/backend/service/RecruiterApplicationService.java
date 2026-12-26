@@ -1,6 +1,7 @@
 package com.skillbridge.backend.service;
 
 import com.skillbridge.backend.dto.JobSeekerVacancy.Match;
+import com.skillbridge.backend.repository.JobSeekerProfileRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,10 @@ import java.sql.ResultSet;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Comparator;
 import java.util.Map;
@@ -21,6 +26,7 @@ import java.util.Set;
 @Service
 public class RecruiterApplicationService {
     private static final Set<String> DECISIONS = Set.of("IN_REVIEW", "SHORTLISTED", "ACCEPTED", "REJECTED");
+    private static final Set<String> MESSAGE_REQUIRED = Set.of("SHORTLISTED", "ACCEPTED", "REJECTED");
     private static final String APPLICATION_COLUMNS = """
             SELECT a.ApplicationID, a.Application_Status, a.Applied_At, a.Updated_At,
                    a.Expect_Salary_Min, a.Expect_Salary_Max, a.Salary_Period,
@@ -36,11 +42,14 @@ public class RecruiterApplicationService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final JobSeekerVacancyService vacancies;
+    private final JobSeekerProfileRepository profiles;
 
-    public RecruiterApplicationService(JdbcTemplate jdbc, ObjectMapper json, JobSeekerVacancyService vacancies) {
+    public RecruiterApplicationService(JdbcTemplate jdbc, ObjectMapper json, JobSeekerVacancyService vacancies,
+                                       JobSeekerProfileRepository profiles) {
         this.jdbc = jdbc;
         this.json = json;
         this.vacancies = vacancies;
+        this.profiles = profiles;
     }
 
     @Transactional(readOnly = true)
@@ -65,22 +74,37 @@ public class RecruiterApplicationService {
     }
 
     @Transactional
-    public Application update(String recruiter, String id, String status) {
+    public Application update(String recruiter, String id, String status, String message) {
         requireApproved(recruiter);
         if (status == null || !DECISIONS.contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid application status.");
         }
         Application current = find(recruiter, id);
-        if (current.status().equals(status)) return current;
-        if (Set.of("ACCEPTED", "REJECTED", "WITHDRAWN").contains(current.status())) {
+        boolean sameStatus = current.status().equals(status);
+        boolean addMissingMessage = sameStatus && current.needsDecisionMessage();
+        if (sameStatus && !addMissingMessage) return current;
+        if (!addMissingMessage && Set.of("ACCEPTED", "REJECTED", "WITHDRAWN").contains(current.status())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This application is already closed.");
         }
-        int changed = jdbc.update("""
+        String decisionMessage = null;
+        if (MESSAGE_REQUIRED.contains(status)) {
+            if (message == null || message.isBlank() || message.length() > 2000) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a message to the applicant of up to 2,000 characters.");
+            }
+            decisionMessage = message.strip();
+        }
+        int changed = addMissingMessage ? jdbc.update("""
                 UPDATE JOB_APPLICATION a
                 JOIN JOB_VACANCY v ON v.JobID = a.JOB_VACANCY_JobID
-                SET a.Application_Status = ?, a.Updated_At = CURRENT_TIMESTAMP
+                SET a.Decision_Message = ?
                 WHERE a.ApplicationID = ? AND v.RECRUITER_UserID = ? AND a.Application_Status = ?
-                """, status, id, recruiter, current.status());
+                  AND (a.Decision_Message IS NULL OR TRIM(a.Decision_Message) = '')
+                """, decisionMessage, id, recruiter, current.status()) : jdbc.update("""
+                UPDATE JOB_APPLICATION a
+                JOIN JOB_VACANCY v ON v.JobID = a.JOB_VACANCY_JobID
+                SET a.Application_Status = ?, a.Decision_Message = ?, a.Updated_At = CURRENT_TIMESTAMP
+                WHERE a.ApplicationID = ? AND v.RECRUITER_UserID = ? AND a.Application_Status = ?
+                """, status, decisionMessage, id, recruiter, current.status());
         if (changed == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Application changed. Refresh and try again.");
         }
@@ -88,11 +112,47 @@ public class RecruiterApplicationService {
     }
 
     private Application find(String recruiter, String id) {
-        var row = jdbc.query(APPLICATION_COLUMNS + ", a.Resume_Snapshot, seeker.Phone\n" + APPLICATION_SOURCE + " AND a.ApplicationID = ?",
+        return score(findRow(recruiter, id), true);
+    }
+
+    private ApplicationRow findRow(String recruiter, String id) {
+        return jdbc.query(APPLICATION_COLUMNS + """
+                , a.Resume_Snapshot, seeker.Phone, a.Decision_Message,
+                  (SELECT j.DateOfBirth FROM JOB_SEEKER j
+                   WHERE j.UserID = seeker.UserID AND j.Profile_Visibility = 'Y') AS SharedBirthDate
+                """ + APPLICATION_SOURCE + " AND a.ApplicationID = ?",
                 (result, index) -> map(result, true), recruiter, id)
                 .stream().findFirst().orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
-        return score(row, true);
+    }
+
+    @Transactional(readOnly = true)
+    public AssistantContext assistantContext(String recruiter, String id) {
+        requireApproved(recruiter);
+        var row = findRow(recruiter, id);
+        var profile = profiles.getDetails(row.seekerId());
+        Map<String, Object> evidence = new LinkedHashMap<>();
+        if ("Y".equals(profile.visibility())) {
+            var additional = profiles.getAdditionalProfile(row.seekerId());
+            evidence.put("location", profile.location());
+            evidence.put("careerInterests", profile.interest());
+            evidence.put("careerSummary", profile.summary());
+            evidence.put("employmentStatus", profile.employment());
+            evidence.put("skillsSummary", profile.skills());
+            evidence.put("skillEvidence", profile.evidence());
+            evidence.put("preferredLocation", additional.preferredLocation());
+            evidence.put("preferredWorkMode", additional.preferredWorkMode());
+            evidence.put("preferredEmploymentType", additional.preferredEmploymentType());
+            evidence.put("noticePeriodDays", additional.noticePeriodDays());
+            evidence.put("educationLevel", additional.educationLevel());
+            evidence.put("graduationYear", additional.graduationYear());
+            evidence.put("linkedInUrl", additional.linkedInUrl());
+            evidence.put("portfolioUrl", additional.portfolioUrl());
+            evidence.put("education", profiles.listEducation(row.seekerId()).stream().limit(12).toList());
+            evidence.put("experience", profiles.listExperience(row.seekerId()).stream().limit(12).toList());
+            evidence.put("skills", profiles.listSkills(row.seekerId()).stream().limit(50).toList());
+        }
+        return new AssistantContext(score(row, true), evidence);
     }
 
     private void requireApproved(String recruiter) {
@@ -107,27 +167,35 @@ public class RecruiterApplicationService {
     private Application score(ApplicationRow row, boolean includeBreakdown) {
         var item = row.application();
         var match = vacancies.detail(item.jobId(), row.seekerId()).match();
-        return new Application(item.id(), item.jobId(), item.title(), item.name(), item.email(), item.phone(), item.status(),
+        return new Application(item.id(), item.jobId(), item.title(), item.name(), item.email(), item.phone(), item.age(), item.status(),
                 item.appliedAt(), item.updatedAt(), item.salaryMin(), item.salaryMax(), item.salaryPeriod(), item.resume(),
-                match.score(), match.status(), includeBreakdown ? match : null);
+                match.score(), match.status(), includeBreakdown ? match : null, item.needsDecisionMessage());
     }
 
     private ApplicationRow map(ResultSet row, boolean includeResume) throws SQLException {
         String snapshot = includeResume ? row.getString("Resume_Snapshot") : null;
         Map<String, Object> resume = snapshot == null ? null : json.readValue(snapshot, new TypeReference<>() {});
         var updated = row.getTimestamp("Updated_At");
+        LocalDate birthDate = includeResume ? row.getObject("SharedBirthDate", LocalDate.class) : null;
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kuala_Lumpur"));
+        Integer age = birthDate != null && birthDate.isBefore(today) ? Period.between(birthDate, today).getYears() : null;
+        String status = row.getString("Application_Status");
+        String message = includeResume ? row.getString("Decision_Message") : null;
+        boolean needsDecisionMessage = includeResume && MESSAGE_REQUIRED.contains(status) && (message == null || message.isBlank());
         return new ApplicationRow(row.getString("SeekerID"), new Application(row.getString("ApplicationID"), row.getString("JobID"), row.getString("Job_Title"),
                 row.getString("FullName"), includeResume ? row.getString("Email") : null,
-                includeResume ? row.getString("Phone") : null,
-                row.getString("Application_Status"), row.getTimestamp("Applied_At").toInstant(),
+                includeResume ? row.getString("Phone") : null, age,
+                status, row.getTimestamp("Applied_At").toInstant(),
                 updated == null ? null : updated.toInstant(), row.getBigDecimal("Expect_Salary_Min"),
-                row.getBigDecimal("Expect_Salary_Max"), row.getString("Salary_Period"), resume, null, null, null));
+                row.getBigDecimal("Expect_Salary_Max"), row.getString("Salary_Period"), resume, null, null, null, needsDecisionMessage));
     }
 
     private record ApplicationRow(String seekerId, Application application) {}
 
-    public record Application(String id, String jobId, String title, String name, String email, String phone, String status,
+    public record AssistantContext(Application application, Map<String, Object> profileEvidence) {}
+
+    public record Application(String id, String jobId, String title, String name, String email, String phone, Integer age, String status,
                               Instant appliedAt, Instant updatedAt, java.math.BigDecimal salaryMin,
                               java.math.BigDecimal salaryMax, String salaryPeriod, Map<String, Object> resume,
-                              BigDecimal matchScore, String matchStatus, Match match) {}
+                              BigDecimal matchScore, String matchStatus, Match match, boolean needsDecisionMessage) {}
 }

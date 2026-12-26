@@ -32,16 +32,12 @@ export function DashboardPage({ go, recruiterProfile }) {
 
   return (
     <>
-      <div className="hr-dashboard-context">
-        <span>HR / RECRUITER</span>
-        <span>{recruiterProfile?.name || 'HR / RECRUITER'}</span>
-      </div>
       <header className="hr-dashboard-heading">
         <div>
           <h1>Recruitment overview</h1>
           <p>{recruiterProfile?.companyDisplayName || 'Your company'} · Track roles and applications.</p>
         </div>
-        <Button onClick={() => go('vacancy/new')}>Create vacancy <span>→</span></Button>
+        <Button onClick={() => go('vacancy/new')}>Create vacancy</Button>
       </header>
       {(vacancies.status === 'error' || applications.status === 'error') && (
         <p role="alert">Some dashboard data could not be loaded. Refresh the page to try again.</p>
@@ -69,17 +65,16 @@ export function DashboardPage({ go, recruiterProfile }) {
       </div>
       <div className="hr-dashboard-panels">
         <section className="hr-card hr-pipeline-card">
-          <div className="hr-eyebrow">YOUR HIRING PIPELINE</div>
-          <h2>Your published vacancies</h2>
+          <h2>Published vacancies</h2>
           {published.map(vacancy => (
             <button className="hr-pipeline-row" key={vacancy.id}
               onClick={() => go(`applicants/all?vacancyId=${encodeURIComponent(vacancy.id)}`)}>
-              <span><strong>{vacancy.title}</strong><small>{vacancy.location} · Published</small></span>
-              <b>{vacancy.applicationCount} applicants</b>
+              <span><strong>{vacancy.title}</strong><small>{vacancy.location}</small></span>
+              <b>{vacancy.applicationCount} {vacancy.applicationCount === 1 ? 'applicant' : 'applicants'}</b>
             </button>
           ))}
           {vacancies.status === 'ready' && published.length === 0 && <p>No published vacancies yet.</p>}
-          <Button onClick={() => go('vacancies')}>Manage vacancies <span>→</span></Button>
+          <Button variant="tint" onClick={() => go('vacancies')}>Manage vacancies</Button>
         </section>
         <section className="hr-card hr-snapshot-card">
           <h2>Recent applications</h2>
@@ -87,11 +82,11 @@ export function DashboardPage({ go, recruiterProfile }) {
             <button className="hr-snapshot-row" key={application.id}
               onClick={() => go(`applicants/detail/${encodeURIComponent(application.id)}`)}>
               <span><strong>{application.name}</strong><small>{application.title}</small></span>
-              <b>{statusLabels[application.status]}</b>
+              <span className="hr-app-status" data-status={application.status}>{statusLabels[application.status] || application.status}</span>
             </button>
           ))}
           {applications.status === 'ready' && applicants.length === 0 && <p>No applications yet.</p>}
-          <Button onClick={() => go('applicants/all')}>Review applicants <span>→</span></Button>
+          <Button variant="tint" onClick={() => go('applicants/all')}>Review applicants</Button>
         </section>
       </div>
       {drafts.length > 0 && (

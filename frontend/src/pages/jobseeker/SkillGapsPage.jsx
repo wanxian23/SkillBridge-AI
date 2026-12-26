@@ -50,7 +50,7 @@ function SavedSkillGaps({ analysisId }) {
           {analyses => (
           <div className="js-saved-list-panel">
           <div className="js-saved-list-head" aria-hidden="true">
-            <span>Vacancy &amp; company</span><span>Match result</span><span>Analysed at</span><span>Action</span>
+            <span>Vacancy &amp; Company</span><span>Match Result</span><span>Analysed at</span><span>Action</span>
           </div>
           <ul className="js-saved-roadmaps" aria-label="Saved skill gap analyses">
             {analyses.map(analysis => (
@@ -95,18 +95,30 @@ function AnalysisDetails({ saved }) {
     <div className="js-page">
       <PageHeading title={analysis.title} subtitle={`${analysis.company} · Saved skill gap analysis`} />
       <Card title="Saved comparison">
-        <div className="js-vacancy-analysis-summary">
-          <AnalysisScore analysis={analysis} />
-          <time dateTime={analysis.analysedAt}>Analysed {dateFormat.format(new Date(analysis.analysedAt))}</time>
+        <div className="js-saved-comparison-summary">
+          <div className="js-vacancy-match js-saved-comparison-match" data-match-tone={vacancyMatchTone(analysis.score)}>
+            <span>Overall match</span>
+            <strong>{analysis.score == null ? 'Unavailable' : `${numberFormat.format(analysis.score)}%`}</strong>
+            {analysis.status === 'PROVISIONAL' && <small>Provisional</small>}
+          </div>
+          <dl className="js-saved-comparison-meta">
+            <div>
+              <dt>Analysed on</dt>
+              <dd><time dateTime={analysis.analysedAt}>{dateFormat.format(new Date(analysis.analysedAt))}</time></dd>
+            </div>
+            {analysis.possibleUpperBound != null && <div>
+              <dt>Possible match with confirmed evidence</dt>
+              <dd>{numberFormat.format(analysis.possibleUpperBound)}%</dd>
+            </div>}
+          </dl>
         </div>
-        {analysis.possibleUpperBound != null && <p>Possible match with confirmed evidence · {numberFormat.format(analysis.possibleUpperBound)}%</p>}
         <dl className="js-vacancy-facts js-saved-score-cards">
           {categories.map(category => (
             <div key={category.category}>
               <dt>{categoryNames[category.category]}</dt>
               <dd>{category.status === 'NOT_APPLICABLE' ? 'Not scored' : category.earnedPoints == null
                 ? 'Evidence needed'
-                : <><strong>{numberFormat.format(category.earnedPoints)}</strong> <span> / {category.weight} pts</span></>}</dd>
+                : <><strong>{numberFormat.format(category.earnedPoints)}</strong><span>/ {category.weight} pts</span></>}</dd>
             </div>
           ))}
         </dl>

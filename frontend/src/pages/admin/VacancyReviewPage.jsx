@@ -3,13 +3,77 @@ import { useNavigate, useParams } from 'react-router-dom'
 import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
 import Button from '../../components/admin/Button'
+import FeedbackDialog from '../../components/admin/FeedbackDialog'
 import VacancyListingDetails from '../../components/admin/VacancyListingDetails'
 import DecisionPanel from '../../components/admin/DecisionPanel'
+import RestoreVacancyDialog from '../../components/admin/RestoreVacancyDialog'
 import NotFoundNotice from '../../components/admin/NotFoundNotice'
 import useApiLoad from '../../hooks/useApiLoad'
-import { deactivateReportedVacancy, getModeratedVacancy } from '../../services/adminVacancies'
+import { deactivateReportedVacancy, getModeratedVacancy, getVacancyReportPage } from '../../services/adminVacancies'
 
 const reportDate = new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium' })
+const reportNumber = new Intl.NumberFormat('en-MY')
+
+function loadReportPage(key, signal) {
+  if (!key) return Promise.resolve(null)
+  const [id, page] = key.split(':')
+  return getVacancyReportPage(id, page, signal)
+}
+
+function SubmittedReports({ id, initialReports, initialTotal }) {
+  const [page, setPage] = useState(1)
+  const [attempt, setAttempt] = useState(0)
+  const result = useApiLoad(loadReportPage, page === 1 ? null : `${id}:${page}`, attempt)
+  const reports = page === 1 ? initialReports : result.data?.reports
+  const currentPage = result.data?.page ?? page
+  const total = result.data?.total ?? initialTotal
+  const offset = (currentPage - 1) * initialReports.length
+  const loading = page !== 1 && result.status === 'loading'
+  const groups = [
+    { title: 'Current review', reports: reports?.filter(report => report.currentRound) },
+    { title: 'Previous reviews', reports: reports?.filter(report => !report.currentRound) },
+  ]
+
+  return (
+    <Card className="adm-vacancy-report-card">
+      <header className="adm-vacancy-report-heading">
+        <h2>Submitted reports</h2>
+        <p className="adm-vacancy-report-count" role="status">
+          {loading ? 'Loading reports…' : reports?.length
+            ? `Showing ${reportNumber.format(offset + 1)}–${reportNumber.format(offset + reports.length)} of ${reportNumber.format(total)} reports`
+            : `${reportNumber.format(total)} reports`}
+        </p>
+      </header>
+      {groups.map(group => group.reports?.length > 0 && (
+        <div className="adm-vacancy-report-group" key={group.title}>
+          <h3>{group.title}</h3>
+          <ul>
+            {group.reports.map((report, index) => (
+              <li key={offset + index}>
+                {report.reportedAt && (
+                  <time className="adm-vacancy-report-date" dateTime={report.reportedAt}>
+                    {reportDate.format(new Date(report.reportedAt))}
+                  </time>
+                )}
+                <p>{report.reason}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {result.status === 'error' && <p role="alert">Could not load this page of reports.</p>}
+      {(total > initialReports.length || page > 1) && (
+        <nav className="adm-vacancy-report-pagination" aria-label="Submitted report pages">
+          <Button variant="outline" disabled={loading || page === 1} onClick={() => setPage(Math.max(1, currentPage - 1))}>Previous</Button>
+          {result.status === 'error'
+            ? <Button variant="outline" onClick={() => setAttempt(value => value + 1)}>Retry</Button>
+            : <Button variant="outline" disabled={loading || offset + (reports?.length ?? 0) >= total}
+                onClick={() => setPage(currentPage + 1)}>Next</Button>}
+        </nav>
+      )}
+    </Card>
+  )
+}
 
 export default function VacancyReviewPage() {
   const { id } = useParams()
@@ -17,6 +81,8 @@ export default function VacancyReviewPage() {
   const result = useApiLoad(getModeratedVacancy, id)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [showDeactivate, setShowDeactivate] = useState(false)
+  const [confirmRestore, setConfirmRestore] = useState(false)
 
   if (result.status === 'loading') return <p role="status">Loading vacancy reports…</p>
   if (result.status === 'error' && result.error.response?.status !== 404) {
@@ -56,44 +122,41 @@ export default function VacancyReviewPage() {
       />
       <div className={canDeactivate ? 'adm-columns adm-vacancy-review' : 'adm-vacancy-review'}>
         <div className="adm-vacancy-review-content">
-          {reports.length > 0 && (
-            <Card title={reports.length === 1 ? 'Submitted report' : 'Submitted reports'} className="adm-vacancy-report-card">
-              <ul>
-                {reports.map((report, index) => (
-                  <li key={index}>
-                    <div className="adm-vacancy-report-meta">
-                      <span>{reports.length === 1 ? 'Reason for reporting' : `Report ${index + 1}`}</span>
-                      {report.reportedAt && (
-                        <time dateTime={report.reportedAt}>{reportDate.format(new Date(report.reportedAt))}</time>
-                      )}
-                    </div>
-                    <p>{report.reason}</p>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-          {reports.length > 0 && <hr className="adm-vacancy-review-divider" />}
+          {listing.reportCount > 0 && <>
+            <SubmittedReports key={id} id={id} initialReports={reports} initialTotal={listing.reportCount} />
+            <hr className="adm-vacancy-review-divider" />
+          </>}
           <VacancyListingDetails listing={listing} vacancy={vacancy} />
         </div>
         {canDeactivate && (
           <div>
             <DecisionPanel
-              title="Deactivate this listing?"
-              description="The listing will remain hidden from job discovery. Existing applicants can still view their applications."
-              confirmLabel={saving ? 'Deactivating…' : 'Deactivate vacancy'}
+              title="Review decision"
+              description="Restore the vacancy if the report is unfounded, or deactivate it to remove it from job discovery."
+              confirmLabel="Deactivate vacancy"
               confirmVariant="danger-solid"
-              onConfirm={confirmDeactivation}
+              onConfirm={() => { setError(''); setShowDeactivate(true) }}
               confirmDisabled={saving}
+              altLabel="Restore vacancy"
+              onAlt={() => setConfirmRestore(true)}
+              altDisabled={saving}
+              altVariant="primary"
               cancelLabel="Cancel review"
               cancelTo="/admin/vacancies"
               cancelVariant="outline"
             />
-            {error && <p className="adm-field-error" role="alert">{error}</p>}
           </div>
         )}
       </div>
-      {!canDeactivate && <div><Button to="/admin/vacancies" variant="outline">Back to moderation</Button></div>}
+      {showDeactivate && <FeedbackDialog tone="warning" status="Confirm status change"
+        title="Deactivate this vacancy?"
+        message={`“${listing.title}” will be hidden from job seekers and stop accepting new applications. Existing applicants can still view their applications.`}
+        details={error || undefined}
+        primary={{ label: saving ? 'Deactivating…' : 'Confirm deactivation', danger: true, disabled: saving, keepOpen: true, onClick: confirmDeactivation }}
+        secondary={saving ? undefined : { label: 'Cancel', onClick: () => setShowDeactivate(false) }}
+        onClose={saving ? undefined : () => setShowDeactivate(false)} />}
+      {confirmRestore && <RestoreVacancyDialog id={id} expectedStatus="UNDER_REVIEW"
+        onClose={() => setConfirmRestore(false)} onRestored={() => navigate(`/admin/vacancies/${id}/outcome`)} />}
     </>
   )
 }

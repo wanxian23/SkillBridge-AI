@@ -223,7 +223,7 @@ export function RecruiterApplicationsPage() {
               <table className="hr-app-table">
                 <thead><tr>
                   <th scope="col">Applicant</th><th scope="col">Vacancy</th><th scope="col">Applied</th>
-                  <th scope="col" className="hr-app-table-center">Match score</th>
+                  <th scope="col" className="hr-app-table-center">Match Score</th>
                   <th scope="col" className="hr-app-table-center">Status</th>
                   <th scope="col" className="hr-app-table-center">Action</th>
                 </tr></thead>
@@ -265,25 +265,40 @@ export function RecruiterApplicationDetails({ id }) {
   const [resumeLayout, setResumeLayout] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const [decision, setDecision] = useState('')
+  const [decisionMessage, setDecisionMessage] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [saved, setSaved] = useState(null)
+  const [messageAdded, setMessageAdded] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const result = useApiLoad(getRecruiterApplication, id, attempt)
   const application = saved || result.data
+  const addingMessage = Boolean(application?.needsDecisionMessage && decision === application.status)
   const resume = application?.resume
   const resumeDocument = useMemo(() => resume ? buildResumeDocument(resume) : null, [resume])
+  const messagePlaceholder = {
+    SHORTLISTED: 'Example: You’ve been shortlisted. Please check your email this week for interview scheduling details.',
+    ACCEPTED: 'Example: We’d like to offer you the role. Please reply to our email to confirm your proposed start date.',
+    REJECTED: 'Example: This role requires hands-on SQL reporting experience. We encourage you to apply again after building a reporting project.',
+  }[decision]
+
+  function dismissDecision() {
+    setConfirming(false)
+    if (addingMessage) setDecision('')
+  }
 
   async function confirmDecision() {
+    if (saving || !decision || (messagePlaceholder && !decisionMessage.trim())) return
     setSaving(true)
     setError('')
     try {
-      setSaved(await updateRecruiterApplication(id, decision))
+      setSaved(await updateRecruiterApplication(id, decision, decisionMessage.trim()))
+      setMessageAdded(addingMessage)
       setDecision('')
+      setDecisionMessage('')
       setConfirming(false)
     } catch (failure) {
       setError(failure.response?.data?.message || 'Could not update this application. Refresh and try again.')
-      setConfirming(false)
     } finally {
       setSaving(false)
     }
@@ -305,6 +320,7 @@ export function RecruiterApplicationDetails({ id }) {
             <dl className="hr-app-facts">
               <div><dt>Vacancy</dt><dd>{application.title}</dd></div>
               <div><dt>Applied on</dt><dd>{formatDate(application.appliedAt)}</dd></div>
+              {application.age != null && <div><dt>Age</dt><dd>{application.age} years</dd></div>}
               {application.email && <div><dt>Email</dt><dd><a href={`mailto:${application.email}`}>{application.email}</a></dd></div>}
               {application.phone?.trim() && <div><dt>Phone</dt><dd><a href={`tel:${application.phone}`}>{application.phone}</a></dd></div>}
               <div><dt>Expected salary</dt><dd>{application.salaryMin == null ? 'Not provided' : formatApplicationSalary({
@@ -333,7 +349,11 @@ export function RecruiterApplicationDetails({ id }) {
               <>
                 <label className="hr-app-filter">
                   New status
-                  <select value={decision} disabled={saving} onChange={event => { setDecision(event.target.value); setError('') }}>
+                  <select value={decision} disabled={saving} onChange={event => {
+                    setDecision(event.target.value)
+                    setDecisionMessage('')
+                    setError('')
+                  }}>
                     <option value="">Select a status</option>
                     {reviewStatuses.filter(status => status !== application.status).map(status => (
                       <option key={status} value={status}>{statuses[status]}</option>
@@ -344,8 +364,16 @@ export function RecruiterApplicationDetails({ id }) {
                   disabled={!decision || saving} onClick={() => setConfirming(true)}>Review status change</button>
               </>
             )}
-            {saved && !decision && <p className="hr-app-success" role="status">Status updated to {statuses[saved.status]}.</p>}
-            {error && <p className="hr-app-error" role="alert">{error}</p>}
+            {application.needsDecisionMessage && <button type="button" className="hr-app-button"
+              disabled={saving} onClick={() => {
+                if (!addingMessage) setDecisionMessage('')
+                setDecision(application.status)
+                setError('')
+                setConfirming(true)
+              }}>Add message to applicant</button>}
+            {saved && !decision && <p className="hr-app-success" role="status">
+              {messageAdded ? 'Message saved.' : `Status updated to ${statuses[saved.status]}.`}
+            </p>}
           </section>
           {resumeDocument && <ResumeExport document={resumeDocument} paper={paper} layout={resumeLayout} />}
         </aside>
@@ -353,13 +381,24 @@ export function RecruiterApplicationDetails({ id }) {
       <ApplicantAssistant key={application.id} applicationId={application.id}
         applicant={application.name} vacancy={application.title} />
       {confirming && (
-        <AuthMessage label="Confirmation" title="Update application status?"
-          message={`Change ${application.name}’s status from ${statuses[application.status]} to ${statuses[decision]}?`}
-          detail={closed.has(decision) ? 'This decision closes the application.' : 'The applicant will see the new status in My Applications.'}
-          action={{ label: saving ? 'Updating…' : 'Confirm update', run: confirmDecision,
-            disabled: saving, danger: decision === 'REJECTED', keepOpen: true }}
-          secondary={saving ? undefined : { label: 'Cancel', run: () => setConfirming(false) }}
-          onDismiss={saving ? undefined : () => setConfirming(false)} />
+        <AuthMessage label="Confirmation" title={addingMessage ? 'Add a message to the applicant' : 'Update application status?'}
+          message={addingMessage ? `Add a message for ${application.name} about the ${statuses[decision].toLowerCase()} decision.`
+            : `Change ${application.name}’s status from ${statuses[application.status]} to ${statuses[decision]}?`}
+          detail={addingMessage ? 'The applicant will see your message in My Applications.' : closed.has(decision)
+            ? 'This decision closes the application. The applicant will see your message in My Applications.'
+            : messagePlaceholder ? 'The applicant will see your message in My Applications.'
+              : 'The applicant will see the new status in My Applications.'}
+          action={{ label: saving ? 'Saving…' : addingMessage ? 'Save message' : 'Confirm update', run: confirmDecision,
+            disabled: saving || Boolean(messagePlaceholder && !decisionMessage.trim()), danger: !addingMessage && decision === 'REJECTED', keepOpen: true }}
+          secondary={saving ? undefined : { label: 'Cancel', run: dismissDecision }}
+          onDismiss={saving ? undefined : dismissDecision}>
+          {messagePlaceholder && <label className="hr-app-decision-message">
+            <span>{decision === 'REJECTED' ? 'Reason for rejection' : 'Message to applicant'} <span aria-hidden="true">*</span></span>
+            <textarea value={decisionMessage} onChange={event => setDecisionMessage(event.target.value)}
+              placeholder={messagePlaceholder} rows={4} maxLength={2000} required disabled={saving} />
+          </label>}
+          {error && <p className="hr-app-error" role="alert">{error}</p>}
+        </AuthMessage>
       )}
     </div>
   )

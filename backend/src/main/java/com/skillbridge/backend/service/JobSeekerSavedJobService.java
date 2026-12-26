@@ -19,10 +19,15 @@ public class JobSeekerSavedJobService {
     private static final ZoneId MALAYSIA = ZoneId.of("Asia/Kuala_Lumpur");
     private static final String SAVED = """
             SELECT v.JobID, v.Job_Title, r.Company_Name, v.Location, v.Job_Category, v.Employment_Type, v.Exp_Req_Type,
-                   v.Vacancy_Status, v.Closing_Date, s.Saved_At
+                   CASE WHEN v.Vacancy_Status = 'UNDER_REVIEW' AND NOT EXISTS (
+                       SELECT 1 FROM VACANCY_REPORT report
+                       WHERE report.JOB_VACANCY_JobID = v.JobID AND report.JOB_SEEKER_UserID = s.JOB_SEEKER_UserID
+                         AND report.Report_Round = v.Report_Round
+                   ) THEN 'PUBLISHED' ELSE v.Vacancy_Status END AS Vacancy_Status,
+                   v.Closing_Date, s.Saved_At
             FROM SAVED_JOB s JOIN JOB_VACANCY v ON v.JobID = s.JOB_VACANCY_JobID
             JOIN RECRUITER r ON r.UserID = v.RECRUITER_UserID
-            WHERE s.JOB_SEEKER_UserID = ? AND v.Vacancy_Status NOT IN ('UNDER_REVIEW', 'INACTIVE')
+            WHERE s.JOB_SEEKER_UserID = ? AND v.Vacancy_Status <> 'INACTIVE'
             """;
 
     private final JdbcTemplate jdbc;
@@ -32,7 +37,8 @@ public class JobSeekerSavedJobService {
     }
 
     public record SavedJob(String id, String title, String company, String location, String category,
-                           String employmentType, String experienceType, boolean open, Instant savedAt) {}
+                           String employmentType, String experienceType, boolean open, Instant savedAt,
+                           String vacancyStatus) {}
 
     public List<SavedJob> list(String owner) {
         return jdbc.query(SAVED + " ORDER BY s.Saved_At DESC, v.JobID DESC", this::savedJob, owner);
@@ -44,7 +50,7 @@ public class JobSeekerSavedJobService {
         jdbc.update("""
                 INSERT INTO SAVED_JOB (JOB_SEEKER_UserID, JOB_VACANCY_JobID)
                 SELECT ?, v.JobID FROM JOB_VACANCY v
-                WHERE v.JobID = ? AND v.Vacancy_Status = 'PUBLISHED' AND v.Closing_Date >= ?
+                WHERE v.JobID = ? AND v.Vacancy_Status IN ('PUBLISHED', 'UNDER_REVIEW') AND v.Closing_Date >= ?
                 ON DUPLICATE KEY UPDATE Saved_At = SAVED_JOB.Saved_At
                 """, owner, jobId, LocalDate.now(MALAYSIA));
         return jdbc.query(SAVED + " AND v.JobID = ?", this::savedJob, owner, jobId).stream().findFirst()
@@ -56,11 +62,12 @@ public class JobSeekerSavedJobService {
     }
 
     private SavedJob savedJob(ResultSet row, int index) throws SQLException {
-        boolean open = "PUBLISHED".equals(row.getString("Vacancy_Status"))
+        String status = row.getString("Vacancy_Status");
+        boolean open = ("PUBLISHED".equals(status) || "UNDER_REVIEW".equals(status))
                 && !row.getTimestamp("Closing_Date").toLocalDateTime().toLocalDate().isBefore(LocalDate.now(MALAYSIA));
         return new SavedJob(row.getString("JobID"), row.getString("Job_Title"), row.getString("Company_Name"),
                 row.getString("Location"), row.getString("Job_Category"), row.getString("Employment_Type"),
-                row.getString("Exp_Req_Type"), open, row.getTimestamp("Saved_At").toInstant());
+                row.getString("Exp_Req_Type"), open, row.getTimestamp("Saved_At").toInstant(), status);
     }
 
     private static BigDecimal numericId(String id) {

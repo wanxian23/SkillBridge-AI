@@ -5,7 +5,6 @@ import LoadNotice from '../../components/admin/LoadNotice'
 import ManagementTable from '../../components/admin/ManagementTable'
 import TableAction from '../../components/admin/TableAction'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
-import SectionHeading from '../../components/admin/SectionHeading'
 import useApiLoad from '../../hooks/useApiLoad'
 import { listCompanyVerifications } from '../../services/adminApi'
 import { companyVerificationDate, companyVerificationLabel } from '../../data/companyVerification'
@@ -78,12 +77,11 @@ export default function CompanyVerificationPage() {
         <LoadNotice status={result.status} what="the verification queue" onRetry={() => setReload(value => value + 1)} />
       ) : (
         <section className="adm-verification-queue">
-          <SectionHeading title="Verification submissions"
-            subtitle={`${rows.length} of ${result.data.length} submissions shown`} />
           <SearchFilterBar query={query} onQueryChange={setQuery}
             searchPlaceholder="Company, representative, or reference"
             filter={filter} onFilterChange={setFilter} filterOptions={filters} />
-          <ManagementTable columns={columns} rows={rows} divided
+          <ManagementTable title="Verification submissions" subtitle={`${rows.length} of ${result.data.length} submissions shown`}
+            columns={columns} rows={rows} divided
             emptyMessage={result.data.length ? 'No submissions match your search or filter.' : 'No submissions yet.'} />
         </section>
       )}

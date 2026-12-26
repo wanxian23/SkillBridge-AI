@@ -48,7 +48,7 @@ function ResumeList({ resumes }) {
   return (
         <div className="js-saved-list-panel js-resume-list">
           <div className="js-saved-list-head" aria-hidden="true">
-            <span>Resume title</span><span>Status</span><span>Last activity</span><span>Actions</span>
+            <span>Resume Title</span><span>Status</span><span>Last Activity</span><span>Actions</span>
           </div>
           <ul className="js-saved-roadmaps" aria-label="Saved resumes">
             {resumes.map(resume => (

@@ -452,7 +452,7 @@ export default function CompanyProfileChangesPage() {
     )
 
     return (
-      <>
+      <Card title="Profile change requests">
         <p className="adm-profile-change-result-count" aria-live="polite">
           Showing {firstRequestIndex + 1}–{lastRequestIndex} of{' '}
           {visibleRequests.length} requests
@@ -473,7 +473,7 @@ export default function CompanyProfileChangesPage() {
           pageCount={pageCount}
           onChange={handlePageChange}
         />
-      </>
+      </Card>
     )
   }
 

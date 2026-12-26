@@ -3,6 +3,7 @@ package com.skillbridge.backend.controller;
 import com.skillbridge.backend.service.VacancyModerationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -38,9 +39,21 @@ public class VacancyModerationController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(moderation.get(id));
     }
 
+    @GetMapping("/api/admin/vacancies/{id}/reports")
+    public ResponseEntity<VacancyModerationService.ReportPage> reports(@PathVariable String id,
+            @RequestParam(defaultValue = "1") int page) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(moderation.reports(id, page));
+    }
+
     @PostMapping("/api/admin/vacancies/{id}/deactivate")
     public ResponseEntity<Void> deactivate(@PathVariable String id) {
         moderation.deactivate(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/api/admin/vacancies/{id}/restore")
+    public ResponseEntity<Void> restore(@PathVariable String id, @Valid @RequestBody RestoreRequest request) {
+        moderation.restore(id, request.expectedStatus());
         return ResponseEntity.noContent().build();
     }
 
@@ -51,4 +64,5 @@ public class VacancyModerationController {
     }
 
     public record ReportRequest(@NotBlank @Size(max = 1000) String reason) {}
+    public record RestoreRequest(@NotBlank @Pattern(regexp = "UNDER_REVIEW|INACTIVE") String expectedStatus) {}
 }

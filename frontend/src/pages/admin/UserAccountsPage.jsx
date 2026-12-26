@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import PageHeading from '../../components/admin/PageHeading'
-import SectionHeading from '../../components/admin/SectionHeading'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
 import Card from '../../components/admin/Card'
@@ -113,7 +112,6 @@ export default function UserAccountsPage() {
         title="Manage user accounts"
         subtitle="Search by name or filter by role and status."
       />
-      <SectionHeading title="Account directory" subtitle={subtitle} />
       <SearchFilterBar
         query={query}
         onQueryChange={setQuery}
@@ -122,7 +120,7 @@ export default function UserAccountsPage() {
         onFilterChange={setFilter}
         filterOptions={FILTER_OPTIONS}
       />
-      <ManagementTable columns={COLUMNS} rows={rows} divided />
+      <ManagementTable title="Account directory" subtitle={subtitle} columns={COLUMNS} rows={rows} divided />
       <Card title="Review before changing access" tone="tint" compact>
         <p>
           Account status controls access to SkillBridge AI. Company verification is reviewed

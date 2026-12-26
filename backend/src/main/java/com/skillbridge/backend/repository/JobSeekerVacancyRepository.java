@@ -23,14 +23,18 @@ public class JobSeekerVacancyRepository {
                    v.Career_Level, v.Salary_Min, v.Salary_Max, v.Closing_Date, v.Exp_Req_Type,
                    v.Job_Description, v.Qualification_Req, v.Min_Qualification_Level, v.Accepted_Fields,
                    v.Accepts_Equivalent, v.Exp_Req, v.Min_Exp_Month, v.Accepts_Intern_Exp, v.Accepts_Proj_Evidence,
-                   v.Vacancy_Status
+                   CASE WHEN v.Vacancy_Status = 'UNDER_REVIEW' AND NOT EXISTS (
+                       SELECT 1 FROM VACANCY_REPORT report
+                       WHERE report.JOB_VACANCY_JobID = v.JobID AND report.JOB_SEEKER_UserID = ?
+                         AND report.Report_Round = v.Report_Round
+                   ) THEN 'PUBLISHED' ELSE v.Vacancy_Status END AS Vacancy_Status
             """;
     private static final String VACANCIES = """
             FROM JOB_VACANCY v
             JOIN RECRUITER r ON r.UserID = v.RECRUITER_UserID
             """;
     private static final String OPEN = """
-            WHERE v.Vacancy_Status = 'PUBLISHED' AND v.Closing_Date >= ?
+            WHERE v.Vacancy_Status IN ('PUBLISHED', 'UNDER_REVIEW') AND v.Closing_Date >= ?
             """;
     private static final String SKILLS = """
             SELECT v.JobID, s.SkillID, s.Skill_Name, requirement.Required_Proficiency,
@@ -57,14 +61,14 @@ public class JobSeekerVacancyRepository {
         return skillsByVacancy;
     }
 
-    public List<Detail> list(LocalDate today) {
+    public List<Detail> list(String owner, LocalDate today) {
         return jdbc.query(DETAILS + VACANCIES + OPEN + " ORDER BY v.Posted_At DESC, v.JobID DESC",
-                (rs, row) -> detail(rs), today.atStartOfDay());
+                (rs, row) -> detail(rs), owner, today.atStartOfDay());
     }
 
-    public Optional<Detail> find(BigDecimal id, LocalDate today) {
+    public Optional<Detail> find(BigDecimal id, String owner, LocalDate today) {
         return jdbc.query(DETAILS + VACANCIES + OPEN + " AND v.JobID = ?",
-                (rs, row) -> detail(rs), today.atStartOfDay(), id).stream().findFirst();
+                (rs, row) -> detail(rs), owner, today.atStartOfDay(), id).stream().findFirst();
     }
 
     public Optional<Detail> findApplied(BigDecimal id, String owner) {
@@ -72,7 +76,7 @@ public class JobSeekerVacancyRepository {
                 WHERE v.JobID = ? AND EXISTS (
                     SELECT 1 FROM JOB_APPLICATION a WHERE a.JOB_VACANCY_JobID = v.JobID AND a.JOB_SEEKER_UserID = ?
                 )
-                """, (rs, row) -> detail(rs), id, owner).stream().findFirst();
+                """, (rs, row) -> detail(rs), owner, id, owner).stream().findFirst();
     }
 
     public List<Skill> skills(BigDecimal id, String userId) {

@@ -10,7 +10,7 @@ public record JobSeekerVacancy(
         LocalDate closingDate, String experienceType) {
 
     public record BrowseResult(JobSeekerVacancy vacancy, List<String> skillNames, BigDecimal score,
-                               String matchStatus) {}
+                               String matchStatus, String vacancyStatus) {}
 
     public record SavedAnalysis(String analysisId, Detail detail) {}
 

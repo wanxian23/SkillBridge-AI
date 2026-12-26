@@ -7,6 +7,7 @@ import useApiLoad from '../../hooks/useApiLoad'
 import { getApplication, listApplications } from '../../services/jobSeekerApplications'
 import { formatApplicationSalary } from '../../utils/applicationSalary'
 import { vacancyModerationNotice } from '../../utils/jobSeekerVacancyDisplay'
+import VacancyDeactivationNotice from '../../components/VacancyDeactivationNotice'
 
 const dateFormat = new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeZone: 'Asia/Kuala_Lumpur' })
 const statuses = {
@@ -75,7 +76,6 @@ export function ApplicationStatusPage() {
 
   return (
     <div className="js-page">
-      <div className="js-actions"><Button to="/jobseeker/applications" variant="tint">Back to my applications</Button></div>
       <PageHeading title="Application status" subtitle={application ? `${application.title} · ${application.company}` : undefined} />
       {result.status === 'loading' && <p role="status">Loading application…</p>}
       {result.status === 'error' && <Card title={notFound ? 'Application unavailable' : 'Could not load application'}>
@@ -98,7 +98,6 @@ function ApplicationTimeline({ application }) {
   if (['ACCEPTED', 'REJECTED', 'WITHDRAWN'].includes(status)) stages[3] = status
   return (
     <section className="js-application-timeline" aria-label="Application progress">
-      <h3>Application progress</h3>
       <ol>
         {stages.map(stage => {
           const current = stage === status
@@ -124,12 +123,33 @@ function ApplicationTimeline({ application }) {
 function ApplicationDetails({ application }) {
   const { contact } = application
   const moderationNotice = vacancyModerationNotice(application.vacancyStatus)
+  const showDecision = ['SHORTLISTED', 'ACCEPTED', 'REJECTED'].includes(application.status)
   return (
+    <>
+      <Card>
+        <div className="js-application-update-meta">
+          <div className="js-application-update-heading">
+            <h2>Latest update</h2>
+            <time className="js-application-update-date" dateTime={application.updatedAt || application.appliedAt}>
+              {application.updatedAt ? 'Updated' : 'Submitted'} {applicationDate(application.updatedAt || application.appliedAt)}
+            </time>
+          </div>
+          <ApplicationStatus status={application.status} />
+        </div>
+        {application.vacancyStatus === 'INACTIVE'
+          ? <VacancyDeactivationNotice>{moderationNotice}</VacancyDeactivationNotice>
+          : moderationNotice && <p className="js-vacancy-moderation-notice" role="status">{moderationNotice}</p>}
+        {showDecision && <section className="js-application-decision-message">
+          <h3>Message from the recruiter</h3>
+          <p>{application.decisionMessage?.trim() || 'The recruiter hasn’t added a message yet.'}</p>
+        </section>}
+      </Card>
     <div className="js-columns js-application-columns">
-      <Card title="Application details">
-        <div><ApplicationStatus status={application.status} /></div>
-        {moderationNotice && <p className="js-vacancy-moderation-notice" role="status">{moderationNotice}</p>}
+      <Card title="Application progress">
         <ApplicationTimeline application={application} />
+      </Card>
+      <div className="js-stack">
+      <Card title="Application details">
         <dl className="js-application-facts">
           <div><dt>Resume submitted</dt><dd>{application.resumeTitle}</dd></div>
           {application.expectedSalary && <div><dt>Expected salary</dt>
@@ -145,6 +165,8 @@ function ApplicationDetails({ application }) {
           {contact.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}
         </div>
       </Card>}
+      </div>
     </div>
+    </>
   )
 }

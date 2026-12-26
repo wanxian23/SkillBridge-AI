@@ -12,10 +12,25 @@ export async function getModeratedVacancy(id, signal) {
   return data
 }
 
-export async function deactivateReportedVacancy(id) {
+export async function getVacancyReportPage(id, page, signal) {
+  const { data } = await api.get(`${path}/${encodeURIComponent(id)}/reports`, {
+    params: { page }, withCredentials: true, signal,
+  })
+  return data
+}
+
+async function changeVacancyStatus(id, action, body = null) {
   const { data: csrf } = await api.get('/users/csrf', { withCredentials: true })
-  await api.post(`${path}/${encodeURIComponent(id)}/deactivate`, null, {
+  await api.post(`${path}/${encodeURIComponent(id)}/${action}`, body, {
     withCredentials: true,
     headers: { [csrf.headerName]: csrf.token },
   })
+}
+
+export function deactivateReportedVacancy(id) {
+  return changeVacancyStatus(id, 'deactivate')
+}
+
+export function restoreReportedVacancy(id, expectedStatus) {
+  return changeVacancyStatus(id, 'restore', { expectedStatus })
 }

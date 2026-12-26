@@ -21,7 +21,7 @@ export function vacancyMatchTone(score) {
 }
 
 export function vacancyModerationNotice(status) {
-  if (status === 'UNDER_REVIEW') return 'This vacancy was reported and is under review. Your application is still available to view.'
+  if (status === 'UNDER_REVIEW') return 'Your report is under review by an administrator.'
   if (status === 'INACTIVE') return 'An administrator deactivated this vacancy. Your application is still available to view.'
   return null
 }

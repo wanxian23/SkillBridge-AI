@@ -12,6 +12,7 @@ import { listApplications } from '../../services/jobSeekerApplications'
 import useApiLoad from '../../hooks/useApiLoad'
 import useSavedJobs from '../../hooks/useSavedJobs'
 import { experienceLabels, vacancyClosingDate, vacancyModerationNotice, vacancySalary } from '../../utils/jobSeekerVacancyDisplay'
+import VacancyDeactivationNotice from '../../components/VacancyDeactivationNotice'
 
 const categoryLabels = { SKILLS: 'Skills and proficiency', EDUCATION: 'Education', EXPERIENCE: 'Work experience' }
 const skillLabels = { MET: 'Meets requirement', BELOW_REQUIRED: 'Below required level', UNKNOWN: 'Evidence needed' }
@@ -137,7 +138,6 @@ function JobDetails({ jobId }) {
   const [result, setResult] = useState({ status: 'loading' })
   const { state } = useLocation()
   const [attempt, setAttempt] = useState(0)
-  const [reportedHere, setReportedHere] = useState(false)
   const applications = useApiLoad(listApplications)
   const { status: savedStatus, saved, pending, saveError, toggleSaved, retry: retrySaved } = useSavedJobs()
   const existingApplication = applications.data?.find(application => application.jobId === jobId)
@@ -165,8 +165,7 @@ function JobDetails({ jobId }) {
       <div className="js-page">
         {result.status === 'loading' && <p role="status">Loading vacancy and analysing your profile…</p>}
         {result.status === 'missing' && (
-          <PageHeading title={reportedHere ? 'Vacancy under review' : 'Vacancy unavailable'}
-            subtitle={reportedHere ? 'The reported vacancy has been hidden while an administrator reviews it.' : 'It may have closed or been removed.'} />
+          <PageHeading title="Vacancy unavailable" subtitle="It may have closed or been removed." />
         )}
         {result.status === 'error' && (
           <>
@@ -185,17 +184,18 @@ function JobDetails({ jobId }) {
   const { vacancy: job, match, ...details } = result.details
   const jobPath = `/jobseeker/jobs/${job.id}`
   const moderationNotice = vacancyModerationNotice(details.vacancyStatus)
+  const underReview = details.vacancyStatus === 'UNDER_REVIEW'
   return (
     <div className="js-page js-job-details">
-      {browseLink}
       <div className="js-job-details-heading">
-        <PageHeading title={job.title} subtitle={`${job.company} · ${job.location} · ${job.employmentType}`} />
-        {!moderationNotice && <div className="js-job-details-actions">
+        <div className="js-job-details-heading-copy">
+          <PageHeading title={job.title} subtitle={`${job.company} · ${job.location} · ${job.employmentType}`} />
+        </div>
+        {details.vacancyStatus !== 'INACTIVE' && <div className="js-job-details-actions">
           <SaveJobButton job={job} saved={saved.has(job.id)}
             disabled={savedStatus !== 'ready' || Boolean(pending[job.id]) || (details.openForApplications === false && !saved.has(job.id))}
             onClick={() => toggleSaved(job)} />
-          <ReportVacancyButton job={job} onReported={() => {
-            setReportedHere(true)
+          <ReportVacancyButton job={job} reported={underReview} onReported={() => {
             setResult({ status: 'loading' })
             setAttempt(value => value + 1)
           }} />
@@ -205,7 +205,9 @@ function JobDetails({ jobId }) {
       {savedStatus === 'error' && <p role="alert">Could not load saved jobs.{' '}
         <button type="button" className="js-text-button" onClick={retrySaved}>Retry</button>
       </p>}
-      {moderationNotice ? <p className="js-vacancy-moderation-notice" role="status">{moderationNotice}</p>
+      {details.vacancyStatus === 'INACTIVE'
+        ? <VacancyDeactivationNotice>{existingApplication ? moderationNotice : 'This vacancy no longer accepts applications.'}</VacancyDeactivationNotice>
+        : moderationNotice ? <p className="js-vacancy-moderation-notice" role="status">{moderationNotice}</p>
         : details.openForApplications === false && <p role="status">This vacancy is closed.</p>}
       <Card title="About the role" className="js-vacancy-overview">
         <dl className="js-vacancy-facts">

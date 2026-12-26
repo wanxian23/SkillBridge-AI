@@ -1589,6 +1589,15 @@
       ]
     },
     {
+      "name": "Job Seeker dashboard",
+      "item": [
+        {
+          "name": "Get signed-in job seeker's dashboard",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/job-seekers/dashboard" }
+        }
+      ]
+    },
+    {
       "name": "Vacancy reports and moderation",
       "description": "Set reportedVacancyId to a test vacancy. Sign in as a job seeker and refresh the CSRF token before submitting. Sign in as an admin and refresh the CSRF token before reviewing or deactivating the vacancy.",
       "item": [
@@ -1621,6 +1630,18 @@
             "method": "POST",
             "header": [{ "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }],
             "url": "{{baseUrl}}/api/admin/vacancies/{{reportedVacancyId}}/deactivate"
+          }
+        },
+        {
+          "name": "Restore reported test vacancy",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"expectedStatus\": \"INACTIVE\"\n}" },
+            "url": "{{baseUrl}}/api/admin/vacancies/{{reportedVacancyId}}/restore"
           }
         }
       ]

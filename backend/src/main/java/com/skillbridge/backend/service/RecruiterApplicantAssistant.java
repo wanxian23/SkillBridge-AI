@@ -23,12 +23,15 @@ public class RecruiterApplicantAssistant {
             evidence from evidence still needed when both are relevant. For interview questions, use a numbered
             list and relate each question to a specific vacancy requirement or evidence gap.
             Attribute material facts to Application details, Submitted resume, Vacancy requirements, Current profile match,
-            or Submitted professional links. Distinguish self-reported claims from
+            Current job seeker profile, or Professional links. When the current profile and submitted resume differ,
+            identify both sources rather than merging them. Distinguish self-reported claims from
             verified information. If evidence is missing, say what is missing and do not infer a deficiency.
             Explain the supplied Java score as recorded, including provisional status if applicable.
             For expected salary, use the applicant's submitted amount or range and state the recorded currency
             and period. Treat it as the applicant's expectation, not the vacancy's advertised salary.
             If expectedSalary is null, say the applicant did not provide one. If its period is missing, say so.
+            If asked for age, repeat the supplied age in years. If age is null, say it is unavailable.
+            Never infer age from other evidence or use age in any assessment or match explanation.
             Never calculate a new score, rank candidates, recommend a hiring decision, infer sensitive
             traits, or disclose personal contact information. You may suggest job-related interview questions.
             Professional links are submitted references only. You cannot open links or confirm their contents.
@@ -47,13 +50,15 @@ public class RecruiterApplicantAssistant {
     }
 
     public Reply ask(String recruiter, String id, String question, List<String> previousQuestions) {
-        var application = applications.get(recruiter, id);
+        var context = applications.assistantContext(recruiter, id);
+        var application = context.application();
         var salary = application.salaryMin() == null ? null : new ExpectedSalary(application.salaryMin(),
                 application.salaryMax() == null ? application.salaryMin() : application.salaryMax(),
                 "MYR", application.salaryPeriod());
-        var details = new ApplicationDetails(application.status(), application.appliedAt(), application.updatedAt(), salary);
+        var details = new ApplicationDetails(application.status(), application.appliedAt(), application.updatedAt(), salary, application.age());
         var facts = Map.of("vacancyTitle", application.title(), "currentProfileMatch", application.match(),
                 "applicationDetails", details,
+                "currentJobSeekerProfile", context.profileEvidence(),
                 "submittedResume", resumeEvidence(application.resume()), "question", question.strip(),
                 "previousQuestions", previousQuestions == null ? List.of() : previousQuestions);
         String answer = gemini.generateJson(INSTRUCTIONS, facts, SCHEMA).path("answer").asString("").strip();
@@ -98,7 +103,7 @@ public class RecruiterApplicantAssistant {
 
     public record Reply(String answer) {}
 
-    record ApplicationDetails(String status, Instant appliedAt, Instant updatedAt, ExpectedSalary expectedSalary) {}
+    record ApplicationDetails(String status, Instant appliedAt, Instant updatedAt, ExpectedSalary expectedSalary, Integer age) {}
 
     record ExpectedSalary(BigDecimal min, BigDecimal max, String currency, String period) {}
 }

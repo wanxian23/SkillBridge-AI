@@ -288,18 +288,16 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
       {sidebar}
       <main className="hr-main">
         <div className={`hr-content ${page === 'dashboard' ? 'hr-dashboard-content' : ''}`}>
-          {page !== 'dashboard' && (
-            <div className="hr-dashboard-context">
-              <span>{verificationPage ? `HR / RECRUITER · ${recruiterName}` : 'HR / RECRUITER'}</span>
-              <span>
-                {verificationPage
-                  ? ''
-                  : applicantPage
-                    ? [recruiterName, companyName].filter(Boolean).join(' · ')
-                    : `${recruiterName} · HR / RECRUITER`}
-              </span>
-            </div>
-          )}
+          <div className="hr-dashboard-context">
+            <span>{verificationPage ? `HR / RECRUITER · ${recruiterName}` : 'HR / RECRUITER'}</span>
+            <span>
+              {verificationPage
+                ? ''
+                : applicantPage
+                  ? [recruiterName, companyName].filter(Boolean).join(' · ')
+                  : `${recruiterName} · HR / RECRUITER`}
+            </span>
+          </div>
           {content}
         </div>
         <Footer />

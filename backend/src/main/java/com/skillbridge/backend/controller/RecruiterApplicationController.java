@@ -26,7 +26,7 @@ public class RecruiterApplicationController {
         this.assistant = assistant;
     }
 
-    public record StatusUpdate(@NotBlank String status) {}
+    public record StatusUpdate(@NotBlank String status, @Size(max = 2000) String message) {}
 
     public record AssistantQuestion(@NotBlank @Size(max = 1000) String question,
                                     @Size(max = 4) List<@NotBlank @Size(max = 1000) String> previousQuestions) {}
@@ -55,7 +55,7 @@ public class RecruiterApplicationController {
     @PatchMapping("/{id}/status")
     public ResponseEntity<Application> update(Authentication recruiter, @PathVariable String id,
             @Valid @RequestBody StatusUpdate request) {
-        return response(applications.update(recruiter.getName(), id, request.status()));
+        return response(applications.update(recruiter.getName(), id, request.status(), request.message()));
     }
 
     private static <T> ResponseEntity<T> response(T value) {

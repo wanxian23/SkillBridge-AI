@@ -3023,10 +3023,10 @@
   justify-content: space-between;
   gap: 14px 20px;
   padding: 16px 20px;
-  border: 1px solid #e8d3a7;
+  border: 1px solid #e8c4c7;
   border-radius: 12px;
-  background: #fff8e8;
-  color: #604115;
+  background: #fdf1f2;
+  color: #7e2330;
 }
 .hr-vacancy-review-notice > div { flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere; }
 .hr-vacancy-review-notice h2 { margin: 0; font-size: 17px; }
@@ -3040,9 +3040,19 @@
 .hr-vacancy-detail > header {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px 16px;
+}
+.hr-vacancy-detail-heading {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
+  min-width: 0;
+  flex: 1 1 240px;
 }
+.hr-vacancy-detail > header > button { margin-inline-start: auto; }
 .hr-vacancy-detail h1 {
   margin: 0;
   font-size: clamp(24px, 3vw, 32px);
@@ -3129,7 +3139,6 @@
   background: #e8efff;
   color: #234db0;
 }
-.hr-vacancy-detail-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .hr-draft-banner {
   height: 128px;
   flex: none;
@@ -3315,6 +3324,83 @@
   }
 }
 
+.hr-dashboard-heading {
+  height: auto;
+  flex-flow: row wrap;
+  align-items: flex-start;
+  gap: 12px 20px;
+}
+.hr-dashboard-heading h1 { margin: 0 0 5px; }
+.hr-dashboard-heading p { font-size: 16px; line-height: 1.5; }
+.hr-dashboard-heading .hr-button { width: auto; min-height: 44px; padding-inline: 20px; }
+
+.hr-dashboard-metrics,
+.hr-dashboard-panels { height: auto; }
+.hr-dashboard-metric { gap: 8px; border-color: #d6e0ed; }
+.hr-dashboard-metric > span, .hr-dashboard-metric > b { font-size: 14px; }
+.hr-dashboard-metric > strong { font-variant-numeric: tabular-nums; }
+.hr-dashboard-metric:hover, .hr-draft-banner:hover { border-color: #8aa7e3; }
+
+.hr-dashboard-panels { gap: 16px; }
+.hr-pipeline-card,
+.hr-snapshot-card {
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  align-items: stretch;
+  padding: 20px;
+  border-radius: 12px;
+}
+.hr-dashboard-panels h2 { margin: 0 0 14px; font-size: 20px; line-height: 1.35; }
+.hr-dashboard-panels section > p { margin: 0 0 16px; color: #4c6076; font-size: 14px; }
+.hr-pipeline-row,
+.hr-snapshot-row {
+  height: auto;
+  min-height: 60px;
+  gap: 12px;
+  padding: 12px 4px;
+}
+.hr-pipeline-row + .hr-pipeline-row,
+.hr-snapshot-row + .hr-snapshot-row {
+  border-top: 1px solid #e1e8f2;
+}
+.hr-pipeline-row:hover, .hr-snapshot-row:hover { background: #f3f6fc; }
+.hr-pipeline-row > span:first-child,
+.hr-snapshot-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.hr-dashboard-panels button strong { font-size: 15px; line-height: 1.4; }
+.hr-dashboard-panels button small { font-size: 13px; line-height: 1.5; }
+.hr-pipeline-row > b { font-size: 13px; }
+.hr-snapshot-row > .hr-app-status { flex-shrink: 0; }
+.hr-dashboard-panels section > .hr-button {
+  align-self: flex-start;
+  justify-content: center;
+  width: auto;
+  min-height: 40px;
+  height: auto;
+  margin-top: auto;
+  padding-inline: 16px;
+}
+.hr-dashboard-panels :is(.hr-pipeline-row, .hr-snapshot-row):has(+ .hr-button) { margin-bottom: 12px; }
+
+.hr-draft-banner {
+  height: auto;
+  min-height: 0;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 20px;
+  border: 1px solid #d6e0ed;
+  border-radius: 12px;
+}
+.hr-draft-banner > span { min-width: 0; overflow-wrap: anywhere; }
+.hr-draft-banner > span strong { font-size: 16px; }
+.hr-draft-banner > b { font-size: 14px; }
+
+@media (min-width:851px) {
+  .hr-dashboard-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+
 /*Shared recruiter page context*/
 
 .hr-content:not(.hr-dashboard-content) {
@@ -3348,37 +3434,35 @@
   margin: 0;
 }
 
-.hr-vacancy-toolbar {
-  height: 48px;
+.hr-page-title.hr-vacancy-page-title {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: 12px 20px;
+  height: auto;
 }
 
-.hr-vacancy-toolbar>div {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.hr-vacancy-list-heading {
+  margin-bottom: 20px;
 }
 
-.hr-vacancy-toolbar h2 {
+.hr-vacancy-list-heading h2 {
   font-size: 24px;
   line-height: 29px;
   color: #14263b;
-  margin: 0;
+  margin: 0 0 6px;
   font-weight: 600;
 }
 
-.hr-vacancy-toolbar p {
+.hr-vacancy-list-heading p {
   font-size: 14px;
   line-height: 20px;
   color: #4c6076;
   margin: 0;
 }
 
-.hr-vacancy-toolbar>.hr-button {
+.hr-vacancy-page-title > .hr-button {
   height: 48px;
   width: 220px;
   border-radius: 8px;
@@ -3487,20 +3571,30 @@
   margin-top: 2px;
 }
 
-.hr-vacancy-status[data-vacancy-status="UNDER_REVIEW"] {
-  justify-self: center;
-  padding: 4px 9px;
-  border-radius: 6px;
-  background: #fff1ce;
-  color: #704900;
-}
-
 .hr-vacancy-status,.hr-vacancy-apps {
   font-size: 14px;
   line-height: 21px;
   color: #234db0;
   font-weight: 600;
 }
+
+.hr-vacancy-row .hr-vacancy-status {
+  justify-self: center;
+  min-width: 104px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #e8efff;
+  font-size: 13px;
+}
+.hr-vacancy-row .hr-vacancy-status[data-vacancy-status="PUBLISHED"] { background: #dcf5ed; color: #17624f; }
+.hr-vacancy-status[data-vacancy-status="UNDER_REVIEW"] {
+  justify-self: center;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #fce8eb;
+  color: #982d40;
+}
+.hr-vacancy-row .hr-vacancy-status[data-vacancy-status="INACTIVE"] { background: #fce8eb; color: #982d40; }
 
 .hr-vacancy-apps {
   color: #14263b;
@@ -3586,26 +3680,8 @@
     font-size: 11px;
   }
 
-  .hr-vacancy-toolbar {
-    height: auto;
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .hr-vacancy-toolbar>.hr-button {
-    width: 100%;
-  }
-
-  .hr-vacancy-toolbar>div {
-    gap: 7px;
-  }
-
   .hr-vacancy-search-row {
     grid-template-columns: 1fr;
-  }
-
-  .hr-vacancy-toolbar {
-    margin-bottom: 18px;
   }
 
   .hr-vacancies-list {

@@ -789,6 +789,10 @@ textarea.adm-input {
   min-width: 720px;
 }
 
+.adm-table > .adm-section-heading { margin-bottom: 20px; }
+.admin-shell .adm-table > .adm-section-heading h2 { margin-bottom: 6px; }
+.adm-table > .adm-section-heading p { margin: 0; }
+
 .adm-table-inner--divided {
   gap: 0;
 }
@@ -927,18 +931,36 @@ textarea.adm-input {
   padding-top: 14px;
   border-top: 1px solid var(--adm-line);
 }
-.adm-vacancy-report-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-bottom: 6px;
+.adm-vacancy-report-group + .adm-vacancy-report-group { margin-top: 6px; }
+.adm-vacancy-report-group h3 {
+  margin: 0 0 12px;
+  color: var(--adm-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.adm-vacancy-report-date {
+  display: block;
+  margin-bottom: 4px;
   color: var(--adm-muted);
   font-size: 13px;
 }
-.adm-vacancy-report-meta span { font-weight: 600; }
 .adm-vacancy-report-card li p { color: var(--adm-ink); }
+.adm-vacancy-report-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.adm-vacancy-report-card .adm-vacancy-report-count { font-size: 13px; }
+.adm-vacancy-report-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--adm-line);
+}
 .adm-vacancy-detail-skills {
   margin: 0;
   padding: 0;

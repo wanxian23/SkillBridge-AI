@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import PageHeading from '../../components/admin/PageHeading'
-import SectionHeading from '../../components/admin/SectionHeading'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
 import Card from '../../components/admin/Card'
@@ -72,7 +71,6 @@ export default function VacancyModerationPage() {
         title="Vacancy moderation"
         subtitle="Review listing details and decide whether a listing can remain published."
       />
-      <SectionHeading title="Moderation queue" subtitle={subtitle} />
       <SearchFilterBar
         query={query}
         onQueryChange={setQuery}
@@ -85,7 +83,7 @@ export default function VacancyModerationPage() {
       {result.status === 'error' && <p role="alert">Could not load vacancy moderation.</p>}
       {result.status === 'ready' && (
         <section className="adm-vacancy-queue" aria-label="Vacancy moderation queue">
-          <ManagementTable columns={COLUMNS} rows={rows} divided
+          <ManagementTable title="Moderation queue" subtitle={subtitle} columns={COLUMNS} rows={rows} divided
             emptyMessage={vacancies.length ? 'No vacancies match your search or filter.' : 'No vacancies to review yet.'} />
         </section>
       )}

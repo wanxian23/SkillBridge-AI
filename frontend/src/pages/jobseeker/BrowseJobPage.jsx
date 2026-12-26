@@ -152,8 +152,9 @@ export default function BrowseJobPage() {
             <>
               <h3>{results.length} {view === 'all' ? (results.length === 1 ? 'open vacancy' : 'open vacancies')
                 : `${view} ${results.length === 1 ? 'job' : 'jobs'}`}</h3>
-              {results.map(({ vacancy: job, skillNames, score, matchStatus, summaryOnly, application }) => {
+              {results.map(({ vacancy: job, skillNames, score, matchStatus, summaryOnly, application, vacancyStatus }) => {
                 const destination = application || !summaryOnly || job.open ? `/jobseeker/jobs/${job.id}` : null
+                const listingStatus = vacancyStatus ?? application?.vacancyStatus ?? job.vacancyStatus
                 return (
                 <Card key={job.id} className={destination ? 'js-job-card js-hover-surface' : 'js-job-card'}>
                   <div className="js-vacancy-card-header">
@@ -163,7 +164,12 @@ export default function BrowseJobPage() {
                       ) : job.title}</h2>
                       <p>{job.company} · {job.location}</p>
                     </div>
-                    {!summaryOnly && <VacancyMatch score={score} status={matchStatus} />}
+                    {(!summaryOnly || listingStatus === 'UNDER_REVIEW') && (
+                      <div className="js-vacancy-score-status">
+                        {listingStatus === 'UNDER_REVIEW' && <span className="js-vacancy-review-badge">Your report is under review</span>}
+                        {!summaryOnly && <VacancyMatch score={score} status={matchStatus} />}
+                      </div>
+                    )}
                   </div>
                   {job.employmentType && <strong>{summaryOnly ? job.employmentType : `${vacancySalary(job)} · ${job.employmentType}`}</strong>}
                   {skillNames.length > 0 && <p>{skillNames.join(', ')}</p>}
@@ -174,11 +180,8 @@ export default function BrowseJobPage() {
                         {summaryOnly ? (job.open ? '' : ' · Vacancy unavailable') : ` · Closes ${vacancyClosingDate(job.closingDate)}`}
                       </>}
                     </p>
-                    {['UNDER_REVIEW', 'INACTIVE'].includes(application?.vacancyStatus) ? (
-                      <span className="js-vacancy-moderation-notice">
-                        {application.vacancyStatus === 'UNDER_REVIEW' ? 'Vacancy under review' : 'Vacancy deactivated'}
-                      </span>
-                    ) : <SaveJobButton job={job} saved={saved.has(job.id)}
+                    {listingStatus === 'INACTIVE' && <span className="js-vacancy-moderation-notice">Vacancy deactivated</span>}
+                    {listingStatus !== 'INACTIVE' && <SaveJobButton job={job} saved={saved.has(job.id)}
                       disabled={savedStatus !== 'ready' || Boolean(pending[job.id]) || (summaryOnly && !job.open && !saved.has(job.id))}
                       onClick={() => toggleSaved(job)} />}
                   </div>

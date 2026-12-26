@@ -95,11 +95,21 @@ The following features are planned for development. They are not yet implemented
 
 Job matching uses versioned Java scoring rules. AI-assisted explanations and personalised career development are planned separately.
 
+### Job Seeker dashboard
+
+The dashboard loads the highest-scoring open vacancy the job seeker has yet to apply for, priority gaps from their latest saved analysis, and progress on a saved roadmap. Profile completeness counts five sections: personal information, career direction, job preferences, education, and skills. The dashboard uses the signed-in job seeker's records through `GET /api/job-seekers/dashboard`.
+
 ### Vacancy reports and moderation
 
-Job seekers can use the flag beside the bookmark on Job Details to submit a reason. The first report puts the vacancy under review and hides it from Browse Jobs and Saved Jobs. Existing applicants can still view the vacancy and their application, with a moderation notice. Admins can see the submitted reason under **Vacancy moderation** and deactivate the listing.
+Job seekers can use the flag beside the bookmark on Job Details to submit a reason. A reported vacancy stays available to job seekers until an admin deactivates it. Only job seekers who submitted a report see the under-review notice. After deactivation, existing applicants can still view the vacancy and their applications. In **Vacancy moderation**, admins can deactivate or restore a listing. Restoring retains the original report and returns a deactivated vacancy to job discovery if the closing date has not passed.
 
-Apply [migration 016](database/migrations/016_vacancy_reports.sql) and [migration 017](database/migrations/017_pause_reported_vacancies.sql) to an existing database. Fresh Docker volumes use the updated schema.
+Each job seeker can report a vacancy once per review round. Restoring the vacancy starts a new round so the same job seeker can submit a new report while earlier reports remain in history.
+
+Apply [migration 016](database/migrations/016_vacancy_reports.sql), [migration 017](database/migrations/017_pause_reported_vacancies.sql), and [migration 018](database/migrations/018_vacancy_report_rounds.sql) once, in order, to an existing database. Fresh Docker volumes use the updated schema.
+
+Apply [migration 019](database/migrations/019_vacancy_report_review_index.sql) to an existing database to index the admin's paginated vacancy reports. The review page shows five reports at a time, with the newest reports in the current round first.
+
+Apply [migration 020](database/migrations/020_application_decision_message.sql) before starting the updated backend on an existing database. Recruiters must enter a message when shortlisting, approving, or rejecting an applicant. The applicant can read the message for their current decision in My Applications.
 
 ### Recruiter Applicant AI Assistant
 

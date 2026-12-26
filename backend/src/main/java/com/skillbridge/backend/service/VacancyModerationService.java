@@ -20,6 +20,7 @@ import java.util.List;
 
 @Service
 public class VacancyModerationService {
+    private static final int REPORT_PAGE_SIZE = 5;
     private static final ZoneId MALAYSIA = ZoneId.of("Asia/Kuala_Lumpur");
     private static final String COLUMNS = """
             SELECT v.JobID, v.Job_Title, r.Company_Name, v.Vacancy_Status,
@@ -47,38 +48,28 @@ public class VacancyModerationService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Job seeker account not found.");
         }
         profiles.ensureSeekerProfile(seekerId);
-        String status = jdbc.query("""
-                SELECT v.Vacancy_Status FROM JOB_VACANCY v WHERE v.JobID = ?
-                  AND (v.Vacancy_Status = 'UNDER_REVIEW' OR (v.Vacancy_Status = 'PUBLISHED' AND (v.Closing_Date >= ? OR EXISTS (
+        var vacancy = jdbc.query("""
+                SELECT v.Vacancy_Status, v.Report_Round FROM JOB_VACANCY v WHERE v.JobID = ?
+                  AND v.Vacancy_Status IN ('PUBLISHED', 'UNDER_REVIEW') AND (v.Closing_Date >= ? OR EXISTS (
                       SELECT 1 FROM JOB_APPLICATION a
                       WHERE a.JOB_VACANCY_JobID = v.JobID AND a.JOB_SEEKER_UserID = ?
-                  )))) FOR UPDATE
-                """, (row, index) -> row.getString(1), id,
+                  )) FOR UPDATE
+                """, (row, index) -> new ReportingVacancy(row.getString("Vacancy_Status"), row.getLong("Report_Round")), id,
                 LocalDate.now(MALAYSIA).atStartOfDay(), seekerId)
                 .stream().findFirst().orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "This vacancy is unavailable for reporting."));
-        if ("UNDER_REVIEW".equals(status)) {
-            boolean alreadyReported = Boolean.TRUE.equals(jdbc.queryForObject("""
-                    SELECT EXISTS (SELECT 1 FROM VACANCY_REPORT WHERE JOB_VACANCY_JobID = ? AND JOB_SEEKER_UserID = ?)
-                    """, Boolean.class, id, seekerId));
-            if (alreadyReported) return new Submission(false);
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This vacancy is already under review.");
-        }
         try {
             jdbc.update("""
-                    INSERT INTO VACANCY_REPORT (JOB_VACANCY_JobID, JOB_SEEKER_UserID, Reason)
-                    VALUES (?, ?, ?)
-                    """, id, seekerId, reason.strip());
+                    INSERT INTO VACANCY_REPORT (JOB_VACANCY_JobID, JOB_SEEKER_UserID, Report_Round, Reason)
+                    VALUES (?, ?, ?, ?)
+                    """, id, seekerId, vacancy.round(), reason.strip());
         } catch (DuplicateKeyException duplicate) {
-            pause(id);
             return new Submission(false);
         }
-        pause(id);
+        if ("PUBLISHED".equals(vacancy.status())) {
+            jdbc.update("UPDATE JOB_VACANCY SET Vacancy_Status = 'UNDER_REVIEW' WHERE JobID = ?", id);
+        }
         return new Submission(true);
-    }
-
-    private void pause(BigDecimal id) {
-        jdbc.update("UPDATE JOB_VACANCY SET Vacancy_Status = 'UNDER_REVIEW' WHERE JobID = ?", id);
     }
 
     @Transactional(readOnly = true)
@@ -95,11 +86,31 @@ public class VacancyModerationService {
                 .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vacancy not found."));
         VacancyResponse vacancy = vacancies.find(listing.recruiterId(), id);
         if (vacancy == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Vacancy not found.");
-        List<Report> reports = jdbc.query("""
-                SELECT Reason, Reported_At FROM VACANCY_REPORT WHERE JOB_VACANCY_JobID = ?
-                ORDER BY Reported_At DESC
-                """, (row, index) -> new Report(row.getString("Reason"), row.getObject("Reported_At", LocalDateTime.class)), id);
-        return new Review(listing.summary(), vacancy, reports);
+        return new Review(listing.summary(), vacancy, readReports(id, 0));
+    }
+
+    @Transactional(readOnly = true)
+    public ReportPage reports(String vacancyId, int page) {
+        if (page < 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must be at least 1.");
+        BigDecimal id = parseId(vacancyId);
+        int total = jdbc.query(COLUMNS + SOURCE + " AND v.JobID = ?",
+                (row, index) -> row.getInt("Report_Count"), id).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vacancy not found."));
+        int lastPage = total == 0 ? 1 : (total - 1) / REPORT_PAGE_SIZE + 1;
+        int currentPage = Math.min(page, lastPage);
+        return new ReportPage(readReports(id, (currentPage - 1) * REPORT_PAGE_SIZE), currentPage, total);
+    }
+
+    private List<Report> readReports(BigDecimal id, int offset) {
+        return jdbc.query("""
+                SELECT r.Reason, r.Reported_At, (r.Report_Round = v.Report_Round) AS Current_Round
+                FROM VACANCY_REPORT r JOIN JOB_VACANCY v ON v.JobID = r.JOB_VACANCY_JobID
+                WHERE r.JOB_VACANCY_JobID = ?
+                ORDER BY r.Report_Round DESC, r.Reported_At DESC, r.JOB_SEEKER_UserID DESC
+                LIMIT ? OFFSET ?
+                """, (row, index) -> new Report(row.getString("Reason"),
+                        row.getObject("Reported_At", LocalDateTime.class), row.getBoolean("Current_Round")),
+                id, REPORT_PAGE_SIZE, offset);
     }
 
     @Transactional
@@ -110,6 +121,22 @@ public class VacancyModerationService {
                 """, parseId(vacancyId));
         if (changed == 0 && !"Inactive".equals(get(vacancyId).listing().status())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The vacancy has no reports to review.");
+        }
+    }
+
+    @Transactional
+    public void restore(String vacancyId, String expectedStatus) {
+        int changed = jdbc.update("""
+                UPDATE JOB_VACANCY
+                SET Vacancy_Status = 'PUBLISHED', Report_Round = Report_Round + 1
+                WHERE JobID = ? AND Vacancy_Status = ?
+                  AND Vacancy_Status IN ('UNDER_REVIEW', 'INACTIVE')
+                """, parseId(vacancyId), expectedStatus);
+        if (changed == 0) {
+            var current = get(vacancyId).listing();
+            if (!"Published".equals(current.status()) || current.reportCount() == 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "The vacancy status changed. Refresh before restoring it.");
+            }
         }
     }
 
@@ -130,8 +157,10 @@ public class VacancyModerationService {
     }
 
     public record Submission(boolean created) {}
+    private record ReportingVacancy(String status, long round) {}
     public record Listing(String id, String title, String employer, String status, int reportCount) {}
     private record OwnedListing(Listing summary, String recruiterId) {}
-    public record Report(String reason, LocalDateTime reportedAt) {}
+    public record Report(String reason, LocalDateTime reportedAt, boolean currentRound) {}
+    public record ReportPage(List<Report> reports, int page, int total) {}
     public record Review(Listing listing, VacancyResponse vacancy, List<Report> reports) {}
 }

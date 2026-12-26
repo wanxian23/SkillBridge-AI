@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import PageHeading from '../../components/admin/PageHeading'
-import SectionHeading from '../../components/admin/SectionHeading'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
 import Card from '../../components/admin/Card'
@@ -141,10 +140,7 @@ export default function SkillCategoriesPage() {
 
   return (
     <>
-      <PageHeading title="Manage skills" subtitle="Maintain the shared skills used across SkillBridge AI." />
-      <SectionHeading
-        title="Skill catalogue"
-        subtitle={`${shown.length} of ${skills.length} skills shown`}
+      <PageHeading title="Manage skills" subtitle="Maintain the shared skills used across SkillBridge AI."
         action={<Button disabled={Boolean(draft)} onClick={() => startEditing()}>Add skill</Button>}
       />
       {draft && (
@@ -173,7 +169,8 @@ export default function SkillCategoriesPage() {
         onFilterChange={setFilter}
         filterOptions={[{ value: '', label: 'All categories' }, ...categories]}
       />
-      <ManagementTable columns={COLUMNS} rows={rows} divided emptyMessage={skills.length ? undefined : 'No skills yet.'} />
+      <ManagementTable title="Skill catalogue" subtitle={`${shown.length} of ${skills.length} skills shown`}
+        columns={COLUMNS} rows={rows} divided emptyMessage={skills.length ? undefined : 'No skills yet.'} />
       {saveDialog?.kind === 'confirm' && (
         <FeedbackDialog
           status="Confirm changes"

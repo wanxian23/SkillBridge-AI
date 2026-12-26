@@ -22,6 +22,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +32,13 @@ public class JobSeekerApplicationService {
     private static final ZoneId MALAYSIA = ZoneId.of("Asia/Kuala_Lumpur");
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String APPLICATIONS = """
-            SELECT a.ApplicationID, a.Application_Status, a.Applied_At, a.Updated_At, v.JobID, v.Job_Title, v.Location, v.Vacancy_Status,
+            SELECT a.ApplicationID, a.Application_Status, a.Applied_At, a.Updated_At, v.JobID, v.Job_Title, v.Location,
+                   a.Decision_Message,
+                   CASE WHEN v.Vacancy_Status = 'UNDER_REVIEW' AND NOT EXISTS (
+                       SELECT 1 FROM VACANCY_REPORT report
+                       WHERE report.JOB_VACANCY_JobID = v.JobID AND report.JOB_SEEKER_UserID = a.JOB_SEEKER_UserID
+                         AND report.Report_Round = v.Report_Round
+                   ) THEN 'PUBLISHED' ELSE v.Vacancy_Status END AS Vacancy_Status,
                    a.Expect_Salary_Min, a.Expect_Salary_Max, a.Salary_Currency, a.Salary_Period,
                    r.Company_Name, r.Job_Position, contact.FullName, contact.Email, contact.Phone,
                    COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.Resume_Snapshot, '$.title')), resume.Resume_Title) AS ResumeTitle
@@ -55,7 +62,7 @@ public class JobSeekerApplicationService {
 
     public record Application(String id, String jobId, String title, String company, String location, String status,
                               Instant appliedAt, Instant updatedAt, String resumeTitle, Contact contact,
-                              SalaryExpectation expectedSalary, String salaryCurrency, String vacancyStatus) {}
+                              SalaryExpectation expectedSalary, String salaryCurrency, String vacancyStatus, String decisionMessage) {}
     public record SalaryExpectation(
             @NotNull @DecimalMin("0.01") @Digits(integer = 8, fraction = 2) BigDecimal min,
             @NotNull @DecimalMin("0.01") @Digits(integer = 8, fraction = 2) BigDecimal max,
@@ -64,7 +71,10 @@ public class JobSeekerApplicationService {
     public record ResumeReview(Map<String, Object> resume, String revision) {}
 
     public List<Application> list(String owner) {
-        return jdbc.query(APPLICATIONS + " ORDER BY a.Applied_At DESC, a.ApplicationID DESC", this::application, owner);
+        // Sort the mapped summaries to keep resume snapshot expressions out of MySQL's sort buffer.
+        return jdbc.query(APPLICATIONS, this::application, owner).stream()
+                .sorted(Comparator.comparing(Application::appliedAt).thenComparing(Application::id).reversed())
+                .toList();
     }
 
     public Application get(String owner, String id) {
@@ -99,7 +109,7 @@ public class JobSeekerApplicationService {
 
         if (jdbc.queryForList("""
                 SELECT JobID FROM JOB_VACANCY
-                WHERE JobID = ? AND Vacancy_Status = 'PUBLISHED' AND Closing_Date >= ? FOR UPDATE
+                WHERE JobID = ? AND Vacancy_Status IN ('PUBLISHED', 'UNDER_REVIEW') AND Closing_Date >= ? FOR UPDATE
                 """, BigDecimal.class, vacancy, LocalDate.now(MALAYSIA)).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This vacancy is no longer accepting applications.");
         }
@@ -131,13 +141,14 @@ public class JobSeekerApplicationService {
         var salary = min == null || max == null ? null : new SalaryExpectation(min, max, row.getString("Salary_Period"));
         String status = row.getString("Application_Status");
         String vacancyStatus = row.getString("Vacancy_Status");
-        Contact contact = "ACCEPTED".equals(status) && !"UNDER_REVIEW".equals(vacancyStatus) && !"INACTIVE".equals(vacancyStatus)
+        Contact contact = "ACCEPTED".equals(status) && !"INACTIVE".equals(vacancyStatus)
                 ? new Contact(row.getString("FullName"), row.getString("Job_Position"), row.getString("Email"), row.getString("Phone"))
                 : null;
         return new Application(row.getString("ApplicationID"), row.getString("JobID"), row.getString("Job_Title"),
                 row.getString("Company_Name"), row.getString("Location"), row.getString("Application_Status"),
                 row.getTimestamp("Applied_At").toInstant(), updated == null ? null : updated.toInstant(),
-                row.getString("ResumeTitle"), contact, salary, row.getString("Salary_Currency"), vacancyStatus);
+                row.getString("ResumeTitle"), contact, salary, row.getString("Salary_Currency"), vacancyStatus,
+                row.getString("Decision_Message"));
     }
 
     private static BigDecimal numericId(String value) {

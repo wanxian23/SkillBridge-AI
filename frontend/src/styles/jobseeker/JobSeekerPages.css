@@ -295,6 +295,7 @@
   padding: 24px;
   border-radius: 14px;
 }
+.js-dashboard-priorities .js-tags { flex-wrap: wrap; overflow-wrap: anywhere; }
 .js-page .js-feature-title {
   font-size: 24px;
   font-weight: 700;
@@ -1210,17 +1211,16 @@
   color: #922c3f;
   background: #fde9ed;
 }
-.js-page .js-application-status[data-status="IN_REVIEW"],
-.js-page .js-application-status[data-status="SHORTLISTED"] {
+.js-page .js-application-status[data-status="IN_REVIEW"] {
   color: #704900;
   background: #fff0c9;
 }
-.js-application-timeline {
-  padding-top: 16px;
-  border-top: 1px solid var(--js-line);
+.js-page .js-application-status[data-status="SHORTLISTED"] {
+  background: #eee7ff;
+  color: #59399a;
 }
 .js-application-timeline ol {
-  margin: 16px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -1264,6 +1264,7 @@
 .js-application-timeline li[data-state="current"][data-status="REJECTED"] {
   color: #922c3f;
 }
+.js-application-timeline li[data-state="current"][data-status="SHORTLISTED"] { color: #59399a; }
 .js-application-timeline__current {
   display: inline-block;
   margin-inline-start: 8px;
@@ -1289,7 +1290,8 @@
   font-size: 14px;
 }
 .js-application-columns {
-  grid-template-columns: minmax(0, 714fr) minmax(300px, 400fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
 }
 .js-application-columns > .js-card {
   gap: 16px;
@@ -1752,12 +1754,51 @@
 .js-job-details-heading .js-job-icon-action {
   flex: 0 0 44px;
 }
+.js-job-details-heading-copy { min-width: 0; }
+.js-vacancy-score-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.js-application-update-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.js-application-update-heading {
+  display: grid;
+  gap: 4px;
+}
+.js-application-update-meta > .js-application-status { margin-inline-start: auto; }
+.js-application-update-date { color: var(--js-muted); font-size: 14px; }
+.js-application-decision-message {
+  padding: 14px 16px;
+  border: 1px solid #c4dcd1;
+  border-radius: 8px;
+  background: #f5faf7;
+}
+.js-application-decision-message h3 { margin: 0 0 6px; font-size: 1rem; }
+.js-application-decision-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.js-vacancy-review-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #fce8eb;
+  color: #982d40;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 .js-vacancy-moderation-notice {
   padding: 10px 12px;
-  border: 1px solid #e8d3a7;
+  border: 1px solid #e8c4c7;
   border-radius: 8px;
-  background: #fff6df;
-  color: #704900;
+  background: #fdf1f2;
+  color: #7e2330;
   font-size: 14px;
 }
 .js-job-details-actions {
@@ -2036,15 +2077,49 @@
   background: #f5faf7;
 }
 
+.js-saved-comparison-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin-bottom: 16px;
+}
+
+.js-vacancy-match.js-saved-comparison-match {
+  min-width: min(9rem, 100%);
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.js-saved-comparison-match:not([data-match-tone="unavailable"]) > strong {
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+.js-saved-comparison-meta {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+
+.js-saved-comparison-meta dt { color: var(--js-muted); font-size: 0.8125rem; }
+.js-saved-comparison-meta dd { margin: 2px 0 0; color: var(--js-ink); font-size: 0.875rem; font-weight: 600; }
+
 .js-vacancy-facts.js-saved-score-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   margin-bottom: 0;
 }
 
-.js-saved-score-cards > div {
+.js-vacancy-facts.js-saved-score-cards > div {
   display: grid;
   align-content: start;
-  gap: 8px;
-  padding: 16px;
+  gap: 6px;
+  padding: 12px 14px;
+  background: #fff;
 }
 
 .js-saved-score-cards dt {
@@ -2066,7 +2141,7 @@
 
 .js-saved-score-cards dd strong {
   color: var(--js-accent);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   line-height: 1.15;
 }
 
