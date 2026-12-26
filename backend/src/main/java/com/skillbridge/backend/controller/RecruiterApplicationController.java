@@ -1,26 +1,46 @@
 package com.skillbridge.backend.controller;
 
 import com.skillbridge.backend.service.RecruiterApplicationService;
+import com.skillbridge.backend.service.RecruiterApplicantAssistant;
 import com.skillbridge.backend.service.RecruiterApplicationService.Application;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/recruiters/applications")
 public class RecruiterApplicationController {
     private final RecruiterApplicationService applications;
+    private final RecruiterApplicantAssistant assistant;
 
-    public RecruiterApplicationController(RecruiterApplicationService applications) {
+    public RecruiterApplicationController(RecruiterApplicationService applications, RecruiterApplicantAssistant assistant) {
         this.applications = applications;
+        this.assistant = assistant;
     }
 
     public record StatusUpdate(@NotBlank String status) {}
+
+    public record AssistantQuestion(@NotBlank @Size(max = 1000) String question,
+                                    @Size(max = 4) List<@NotBlank @Size(max = 1000) String> previousQuestions) {}
+
+    @PostMapping("/{id}/assistant")
+    public ResponseEntity<?> ask(Authentication recruiter, @PathVariable String id,
+            @Valid @RequestBody AssistantQuestion request) {
+        try {
+            return response(assistant.ask(recruiter.getName(), id, request.question(), request.previousQuestions()));
+        } catch (ResponseStatusException failure) {
+            return ResponseEntity.status(failure.getStatusCode()).cacheControl(CacheControl.noStore())
+                    .body(Map.of("message", failure.getReason()));
+        }
+    }
 
     @GetMapping
     public ResponseEntity<List<Application>> list(Authentication recruiter, @RequestParam(required = false) String vacancyId) {

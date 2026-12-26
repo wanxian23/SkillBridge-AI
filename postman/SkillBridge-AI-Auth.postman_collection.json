@@ -1608,6 +1608,21 @@
           }
         },
         {
+          "name": "Ask Applicant AI Assistant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Which vacancy requirements have evidence, and which still need confirmation?\"\n}"
+            },
+            "url": "{{baseUrl}}/api/recruiters/applications/{{recruiterApplicationId}}/assistant"
+          }
+        },
+        {
           "name": "Update application status",
           "request": {
             "method": "PATCH",

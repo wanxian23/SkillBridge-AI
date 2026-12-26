@@ -95,7 +95,17 @@ The following features are planned for development. They are not yet implemented
 
 Job matching uses versioned Java scoring rules. AI-assisted explanations and personalised career development are planned separately.
 
+### Recruiter Applicant AI Assistant
+
+Open **Applicants**, select an application, and open **Applicant AI Assistant**. Try “What evidence in this resume supports the required skills?” or “Which vacancy requirements still need confirmation?”
+
+Query uses the same server-side Gemini configuration as Skill Gap Analysis. It receives the selected application's expected salary, status and submission dates, job-related fields from the submitted resume, and the current Java match breakdown. Professional links are treated as applicant-supplied references. Query does not open the links, recalculate the score, or change the application status.
+
+The endpoint is `POST /api/recruiters/applications/{id}/assistant`. It requires an approved recruiter, ownership of the vacancy, and a CSRF token. Requests contain a question and up to four optional previous questions for follow-up context. Chat history is held in the applicant review screen and does not require a database migration. Use fictional applications for demonstrations because selected resume and match evidence are sent to Gemini.
+
 ### Job seeker vacancy matching
+
+The HR **Applicants** list applies the same Java scoring rules to each applicant’s current saved profile and the vacancy’s requirements. It sorts by documented score from highest to lowest, with unavailable scores last and newest applications first when scores tie. Applicant details show the category breakdown, recorded evidence, and provisional status. The submitted resume remains the original application snapshot. The score supports review and does not set the application status.
 
 #### Connect a Gemini API key
 
@@ -163,7 +173,7 @@ The team has implemented the shared authentication flow. The role workspaces con
 | Backend APIs and authentication | Registration, sign-in, current user and sign-out endpoints implemented |
 | Application database tables | Initialized from `database/schema.sql` on a new MySQL volume |
 | Job matching | Live Browse Jobs and Job Details with a Java scoring breakdown. |
-| AI-assisted features | Optional Gemini advice in Skill Gap Analysis. Other AI features are in development. |
+| AI-assisted features | Optional Gemini advice in Skill Gap Analysis and vacancy-specific Q&A in the Applicant AI Assistant. |
 
 The workspace screens still show demo content. Access to each workspace is checked against the signed-in user's backend role.
 

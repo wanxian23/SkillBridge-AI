@@ -55,7 +55,6 @@ public class GeminiVacancyAdviceService {
     }
 
     public Advice generate(Match match) {
-        if (apiKey.isBlank() || model.isBlank()) throw unavailable();
         List<Skill> gaps = match.skills().stream().filter(skill -> !"MET".equals(skill.status()))
                 .sorted(Comparator.comparing(Skill::mandatory).reversed()).limit(3).toList();
         var skillFacts = new ArrayList<Map<String, Object>>();
@@ -79,11 +78,16 @@ public class GeminiVacancyAdviceService {
                 "steps", Map.of("type", "array", "minItems", gaps.size(), "maxItems", gaps.size(), "items", stepSchema)),
                 "required", List.of("summary", "steps"));
 
+        return parse(generateJson(INSTRUCTIONS, facts, schema), gaps);
+    }
+
+    JsonNode generateJson(String instructions, Object facts, Map<String, Object> schema) {
+        if (apiKey.isBlank() || model.isBlank()) throw unavailable();
         try {
             var response = client.post().uri("/v1beta/models/{model}:generateContent", model)
                     .header("x-goog-api-key", apiKey).contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of(
-                            "systemInstruction", Map.of("parts", List.of(Map.of("text", INSTRUCTIONS))),
+                            "systemInstruction", Map.of("parts", List.of(Map.of("text", instructions))),
                             "contents", List.of(Map.of("parts", List.of(Map.of("text", json.writeValueAsString(facts))))),
                             "generationConfig", Map.of("responseMimeType", "application/json",
                                     "responseJsonSchema", schema, "maxOutputTokens", 1000)))
@@ -96,7 +100,7 @@ public class GeminiVacancyAdviceService {
             for (JsonNode part : candidate.path("content").path("parts")) {
                 if (!part.path("thought").asBoolean(false)) text.append(part.path("text").asString(""));
             }
-            return parse(json.readTree(text.toString()), gaps);
+            return json.readTree(text.toString());
         } catch (RestClientException | tools.jackson.core.JacksonException failure) {
             throw unavailable();
         }

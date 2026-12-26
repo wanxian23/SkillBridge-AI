@@ -158,7 +158,7 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
         <Button onClick={() => go('vacancy/new')}>Create vacancy</Button>
       </div>
 
-      <div className="hr-vacancy-search-row">
+      <div className="hr-list-filter-panel hr-vacancy-search-row" role="group" aria-label="Vacancy filters">
         <label className="hr-vacancy-field">
           <span>Search vacancies</span>
           <input

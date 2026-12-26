@@ -84,6 +84,19 @@
   font-weight: bold;
   color: #475467;
 }
+.resume-document.resume-document--a4 {
+  width: 210mm;
+  height: 297mm;
+  aspect-ratio: auto;
+  padding: 16mm 18mm 20mm;
+  border: 0;
+  display: flow-root;
+  overflow: hidden;
+}
+@media screen {
+  .resume-pages .resume-document--a4 { zoom: var(--resume-scale, 1); }
+  .resume-pages .resume-document--a4[data-inactive] { display: none; }
+}
 @page resume-a4 {
   size: A4 portrait;
   margin: 16mm 18mm;
@@ -98,5 +111,14 @@
   }
   .resume-document__header {
     break-inside: avoid;
+  }
+  .resume-pages .resume-document--a4 {
+    width: auto;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+  }
+  .resume-pages .resume-document--a4 + .resume-document--a4 {
+    break-before: page;
   }
 }

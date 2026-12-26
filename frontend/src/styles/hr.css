@@ -3271,11 +3271,19 @@
   font-size: 14px;
 }
 
+.hr-list-filter-panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #d6e0ed;
+  border-radius: 12px;
+  background: #fff;
+}
+
 .hr-vacancy-search-row {
   display: grid;
   grid-template-columns: minmax(0,764fr) minmax(230px,346fr);
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
 .hr-vacancy-field {

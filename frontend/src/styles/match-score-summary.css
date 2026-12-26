@@ -1,0 +1,126 @@
+.match-score-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--match-summary-background, #f6f8fc);
+}
+
+.match-score-summary__details {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.match-score-explanation {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.match-score-explanation strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.match-score-note {
+  flex-basis: 100%;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.match-score-summary .match-score-note p {
+  margin: 0;
+}
+
+.match-breakdown-heading {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.js-vacancy-analysis .match-breakdown-heading {
+  margin-bottom: 12px;
+}
+
+.match-detail-score {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 9rem;
+  padding: 14px 16px;
+  border: 1px solid #c9dfd6;
+  border-radius: 10px;
+  background: #eef7f3;
+  color: #184d3f;
+  text-align: center;
+  line-height: 1.25;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.match-detail-score strong {
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-detail-score[data-match-tone="full"] {
+  border-color: #9fc9b8;
+  background: #d6eee3;
+  color: #174c3c;
+}
+
+.match-detail-score[data-match-tone="mid"] {
+  border-color: #ebd5a6;
+  background: #fff6df;
+  color: #704900;
+}
+
+.match-detail-score[data-match-tone="low"] {
+  border-color: #efcdd0;
+  background: #fceff0;
+  color: #85333d;
+}
+
+.match-detail-score[data-match-tone="unavailable"] {
+  border-color: #e1e7e4;
+  background: #f6f8f7;
+  color: #4e5f58;
+}
+
+.match-detail-score[data-match-tone="unavailable"] strong {
+  font-size: 14px;
+}
+
+.match-score-breakdown {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  gap: 10px;
+  margin: 4px 0 0;
+}
+
+.match-score-breakdown > div {
+  padding: 9px 10px;
+  border: 1px solid #dce5e2;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.match-score-breakdown dt,
+.match-score-breakdown dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.match-score-breakdown dd span {
+  display: block;
+  margin-top: 2px;
+  color: #4c6076;
+  font-size: 12px;
+  font-weight: 400;
+}

@@ -8,7 +8,7 @@ const margins = { top: 907, bottom: 907, left: 1020, right: 1020 }
 const textWidth = page.width - margins.left - margins.right
 const noBorder = { style: BorderStyle.NONE }
 
-export async function createResumeDocx(resume) {
+export async function createResumeDocx(resume, pages = [resume.sections]) {
   const name = new Paragraph({
     heading: HeadingLevel.TITLE,
     children: [new TextRun({ text: resume.name, bold: true, color: '101828', size: 44 })],
@@ -31,13 +31,14 @@ export async function createResumeDocx(resume) {
       properties: { page: { size: page, margin: margins } },
       children: [
         ...(resume.photo ? [await photoHeader(header, resume.photo)] : header),
-        ...resume.sections.flatMap(section => [new Paragraph({
+        ...pages.flatMap((sections, pageIndex) => sections.flatMap((section, sectionIndex) => [new Paragraph({
           heading: HeadingLevel.HEADING_1,
+          pageBreakBefore: pageIndex > 0 && sectionIndex === 0,
           keepNext: true,
           spacing: { before: 520, after: 120, line: 250 },
           border: { bottom: { color: '00796F', style: BorderStyle.SINGLE, size: 5, space: 1 } },
           children: [new TextRun({ text: section.title.toUpperCase(), bold: true, color: '006F67', size: 20, characterSpacing: 20 })],
-        }), ...section.blocks.flatMap(blockParagraphs)]),
+        }), ...section.blocks.flatMap(blockParagraphs)])),
       ],
     }],
   })

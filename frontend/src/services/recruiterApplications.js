@@ -27,3 +27,13 @@ export async function updateRecruiterApplication(id, status) {
   })
   return data
 }
+
+export async function askApplicantAssistant(id, question, previousQuestions, signal) {
+  const { data: csrf } = await api.get('/users/csrf', { withCredentials: true, signal })
+  const { data } = await api.post(`${path}/${encodeURIComponent(id)}/assistant`, { question, previousQuestions }, {
+    withCredentials: true,
+    headers: { [csrf.headerName]: csrf.token },
+    signal,
+  })
+  return data
+}

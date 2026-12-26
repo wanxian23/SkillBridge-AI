@@ -1,15 +1,15 @@
 import '../../styles/jobseeker/ResumeDocument.css'
 
-export default function ResumeDocument({ document, paperRef }) {
+export default function ResumeDocument({ document, paperRef, showHeader = true, className = '', inactive = false }) {
   return (
-    <article ref={paperRef} className="resume-document" aria-label="Resume preview">
-      <header className="resume-document__header">
+    <article ref={paperRef} className={`resume-document ${className}`} aria-label="Resume preview" data-inactive={inactive || undefined}>
+      {showHeader && <header className="resume-document__header">
         <div>
           <h2>{document.name}</h2>
           {document.contact && <p className="resume-document__contact">{document.contact}</p>}
         </div>
         {document.photo && <img src={document.photo} alt="Resume photo" />}
-      </header>
+      </header>}
       {document.sections.map(section => (
         <section key={section.title}>
           <h3>{section.title}</h3>
