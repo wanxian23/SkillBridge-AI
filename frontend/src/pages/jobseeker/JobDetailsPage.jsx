@@ -5,11 +5,12 @@ import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
 import SaveJobButton from '../../components/jobseeker/SaveJobButton'
+import MatchScoreExplanation, { DetailMatchScore, MatchScoreNote } from '../../components/MatchScoreExplanation'
 import { getJobSeekerVacancy } from '../../services/jobSeekerVacancies'
 import { listApplications } from '../../services/jobSeekerApplications'
 import useApiLoad from '../../hooks/useApiLoad'
 import useSavedJobs from '../../hooks/useSavedJobs'
-import { experienceLabels, vacancyClosingDate, vacancyMatchTone, vacancySalary } from '../../utils/jobSeekerVacancyDisplay'
+import { experienceLabels, vacancyClosingDate, vacancySalary } from '../../utils/jobSeekerVacancyDisplay'
 
 const categoryLabels = { SKILLS: 'Skills and proficiency', EDUCATION: 'Education', EXPERIENCE: 'Work experience' }
 const skillLabels = { MET: 'Meets requirement', BELOW_REQUIRED: 'Below required level', UNKNOWN: 'Evidence needed' }
@@ -228,28 +229,25 @@ function JobDetails({ jobId }) {
         </div>
       </Card>
       <Card title="How your profile compares" className="js-vacancy-analysis">
-        <div className="js-vacancy-analysis-summary">
-          <div className="js-vacancy-match js-vacancy-match--detail" data-match-tone={vacancyMatchTone(match.score)}>
-            <span className="js-vacancy-match__label">Documented match</span>
-            <strong>{match.score === null ? 'Unavailable' : `${points.format(match.score)}%`}</strong>
-          </div>
-          <div className="js-vacancy-match-context">
-            {match.status === 'PROVISIONAL' ? <>
-              <strong>Provisional match</strong>
-              <p>Some requirements need more profile evidence.</p>
+        <div className="js-vacancy-analysis-summary match-score-summary">
+          <DetailMatchScore score={match.score} />
+          <div className="js-vacancy-match-context match-score-summary__details">
+            <MatchScoreExplanation match={match} />
+            {match.status === 'PROVISIONAL' && <>
+              <p><strong>Provisional match.</strong> Some requirements need more profile evidence.</p>
               {match.possibleUpperBound !== null && (
                 <p>Could reach <strong>{points.format(match.possibleUpperBound)}%</strong> if that evidence is confirmed.</p>
               )}
-            </> : <p>{match.status === 'UNAVAILABLE'
-              ? 'This vacancy has no requirements that can be scored.'
-              : 'Based on the vacancy requirements and evidence in your saved profile.'}</p>}
+            </>}
           </div>
+          <MatchScoreNote score={match.score} profileLabel="your saved profile" />
         </div>
+        <h3 className="match-breakdown-heading">Detailed breakdown</h3>
         <div className="js-vacancy-category-stack">
           {match.categories.map((category) => (
             <section className="js-vacancy-category" key={category.name}>
               <div className="js-vacancy-category-heading">
-                <h3>{categoryLabels[category.name]}</h3>
+                <h4>{categoryLabels[category.name]}</h4>
                 <span>{category.status === 'NOT_APPLICABLE'
                   ? 'Not scored'
                   : <><strong>{points.format(category.earnedPoints)}</strong> / {category.weight} pts</>}</span>

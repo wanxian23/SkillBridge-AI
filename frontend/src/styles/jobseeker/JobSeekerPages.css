@@ -1871,15 +1871,6 @@
   font-size: 0.875rem;
 }
 
-.js-vacancy-match--detail {
-  min-width: 9rem;
-  padding: 14px 16px;
-}
-
-.js-vacancy-match--detail:not([data-match-tone="unavailable"]) strong {
-  font-size: 2rem;
-}
-
 .js-vacancy-match.js-saved-analysis-score {
   padding: 4px 8px;
   border-radius: 6px;
@@ -2069,7 +2060,6 @@
   margin-top: 12px;
 }
 
-.js-vacancy-analysis-summary,
 .js-vacancy-category-heading {
   display: flex;
   flex-wrap: wrap;
@@ -2077,12 +2067,16 @@
   gap: 10px 16px;
 }
 
+.js-vacancy-analysis-summary {
+  --match-summary-background: #f4f8f6;
+}
+
 .js-vacancy-category-heading {
   justify-content: space-between;
   align-items: baseline;
 }
 
-.js-vacancy-category-heading h3,
+.js-vacancy-category-heading h4,
 .js-vacancy-category p,
 .js-vacancy-match-context p {
   margin: 0;
