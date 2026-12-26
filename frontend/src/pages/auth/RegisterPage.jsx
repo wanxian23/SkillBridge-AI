@@ -13,12 +13,12 @@ const roles = {
   jobseeker: {
     code: 'J', label: 'Job Seeker', icon: briefcase, short: 'Find roles and build your skills.',
     title: 'Build your career with clarity.',
-    description: 'Create your Job Seeker profile, prepare your resume and compare your skills with entry-level IT opportunities in Malaysia.',
+    description: 'Create your profile, prepare your resume, and compare your skills with entry-level IT opportunities in Malaysia.',
   },
   recruiter: {
     code: 'R', label: 'HR / Recruiter', icon: person, short: 'Post vacancies and review applicants.',
     title: 'Connect with emerging talent.',
-    description: 'Create an HR / Recruiter account to manage entry-level IT vacancies and review applicant skills and qualifications.',
+    description: 'Manage entry-level IT vacancies and review applicant skills and qualifications.',
   },
 }
 
@@ -84,8 +84,9 @@ function RegistrationForm({ role }) {
   }
   return (
     <>
+      <p className="auth-step">Step 3 of 3 · {roles[role].label}</p>
       <h1 id="auth-title">Create your account</h1>
-      <p className="auth-subtitle">Step 3 of 3 · {roles[role].label} · Email</p>
+      <p className="auth-subtitle">Enter your details to sign up with email.</p>
       <form noValidate onSubmit={submit}>
         <AuthField label="Full name" name="fullName" autoComplete="name" required placeholder="Enter your full name"
           value={values.fullName} onChange={change} error={errors.fullName} />
@@ -147,8 +148,9 @@ function GoogleRegistrationForm({ role }) {
 
   return (
     <div className="auth-form-column">
+      <p className="auth-step">Step 3 of 3 · {selected.label}</p>
       <h1 id="auth-title">Complete your account</h1>
-      <p className="auth-step">Step 3 of 3 · {selected.label} · Google</p>
+      <p className="auth-subtitle">Enter your details and select your Google account.</p>
       <form noValidate onSubmit={submit}>
         <AuthField label="Full name" name="fullName" autoComplete="name" required maxLength={100}
           error={errors.fullName} onChange={clearError} />
@@ -182,9 +184,9 @@ export default function RegisterPage() {
     <AuthLayout title={google ? 'One last step to get started.' : selected?.title || 'Choose your next step.'}
       description={google ? `Complete your ${selected.label} profile after connecting your Google account.` : selected?.description || 'Find entry-level IT roles and build your skills as a Job Seeker, or post vacancies and review applicants as HR / Recruiter.'}>
       {!selected ? <>
+        <p className="auth-step">Step 1 of 3</p>
         <h1 id="auth-title">Create an account</h1>
         <p className="auth-subtitle">Choose the account that matches what you want to do.</p>
-        <p className="auth-step">STEP 1 OF 3</p>
         <div className="auth-role-list">
           {Object.entries(roles).map(([key, item]) => (
             <Link className="auth-role" key={key} to={`/register?role=${key}`}>
@@ -194,14 +196,15 @@ export default function RegisterPage() {
             </Link>
           ))}
         </div>
-        <Link className="auth-back" to="/login">Already registered? Sign in</Link>
+        <p className="auth-account-switch">Already registered? <Link to="/login">Sign in</Link></p>
       </> : email ? <RegistrationForm key={role} role={role} /> : google ? <GoogleRegistrationForm key={role} role={role} /> : <>
+        <p className="auth-step">Step 2 of 3 · {selected.label}</p>
         <h1 id="auth-title">Choose how to sign up</h1>
-        <div className="auth-badges auth-step-badges"><span>Step 2 of 3</span><span>{selected.label}</span></div>
-        <p className="auth-subtitle">Choose how you want to create your {selected.label} account. Continue with email or use Google to authorise access before completing your profile.</p>
-        <Link className="auth-button" to={`/register?role=${role}&method=email`}>Continue with email</Link>
-        <div className="auth-divider">or</div>
-        <Link className="auth-button" to={`/register?role=${role}&method=google`}>Continue with Google</Link>
+        <p className="auth-subtitle">Use your email address or a Google account.</p>
+        <div className="auth-methods">
+          <Link className="auth-button" to={`/register?role=${role}&method=email`}>Continue with email</Link>
+          <Link className="auth-button auth-button--secondary" to={`/register?role=${role}&method=google`}>Continue with Google</Link>
+        </div>
         <Link className="auth-back" to="/register">Change account type</Link>
       </>}
     </AuthLayout>

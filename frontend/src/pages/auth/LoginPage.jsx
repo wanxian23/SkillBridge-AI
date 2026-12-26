@@ -67,8 +67,8 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Welcome back to SkillBridge AI"
-      description="Explore entry-level IT roles, understand your match and grow your skills. Recruiters can manage vacancies and review applicants.">
+    <AuthLayout title="Pick up where you left off."
+      description="Sign in to find matching roles, continue a learning roadmap, or manage recruitment.">
       <div className="auth-form-column">
         <h1 id="auth-title">Sign in</h1>
         <p className="auth-subtitle">Enter your email and password, or use Google below.</p>
@@ -77,13 +77,11 @@ export default function LoginPage() {
             placeholder="you@example.com" value={values.email} onChange={change} error={errors.email} />
           <AuthField label="Password" name="password" type="password" autoComplete="current-password" required
             placeholder="Enter your password" value={values.password} onChange={change} error={errors.password} />
+          <div className="auth-password-help"><Link to="/forgot-password">Forgot password?</Link></div>
           <button className="auth-button" type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
         </form>
         <GoogleOption onCredential={credential => signIn('google/login', { credential })} />
-        <div className="auth-actions">
-          <Link to="/forgot-password">Forgot password?</Link>
-          <Link to="/register">Create account</Link>
-        </div>
+        <p className="auth-account-switch">New to SkillBridge? <Link to="/register">Create an account</Link></p>
         <p className="auth-notice" role="status">{notice}</p>
       </div>
       {outcome?.user && (

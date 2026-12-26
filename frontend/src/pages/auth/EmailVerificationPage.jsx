@@ -70,8 +70,7 @@ export default function EmailVerificationPage() {
   }
 
   return (
-    <AuthLayout title="Verify your email"
-      description="Confirm your email address to finish creating your account and open your workspace.">
+    <AuthLayout title="Verify your email" description="Confirm your email address to finish creating your account and open your workspace.">
       <h1 id="auth-title">{message === 'verified' ? 'Email verified' : changingEmail ? 'Change email address' : 'Verify your email'}</h1>
       {account?.verificationRequired && (
         <>

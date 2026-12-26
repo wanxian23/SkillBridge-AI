@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import logo from '../../assets/images/skillbridge-ai-icon-reversed.svg'
+import logo from '../../assets/images/skillbridge-ai-icon.png'
 
-export default function AuthHeader({ welcome = false }) {
+export default function AuthHeader() {
   return (
     <>
       <a className="auth-skip" href="#auth-content">Skip to content</a>
@@ -13,7 +13,7 @@ export default function AuthHeader({ welcome = false }) {
           </Link>
           <div className="auth-nav-links">
             <Link to="/login">Sign in</Link>
-            <Link className="auth-nav-signup" to="/register">{welcome ? 'Register' : 'Sign up'}</Link>
+            <Link className="auth-nav-signup" to="/register">Sign up</Link>
           </div>
         </nav>
       </header>
