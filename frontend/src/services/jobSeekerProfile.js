@@ -1,5 +1,6 @@
 import api from './api'
 import { fileToBase64 } from './recruiter'
+import { photoBlobToDataUrl } from '../utils/photoCrop'
 
 const path = '/job-seekers/profile'
 const withCookies = { withCredentials: true }
@@ -16,6 +17,11 @@ export async function listJobSeekerSkills(_arg, signal) {
 
 export function jobSeekerPhotoUrl(savedPath) {
   return savedPath === '/api/job-seekers/profile/photo' ? api.getUri({ url: `${path}/photo` }) : ''
+}
+
+export async function getJobSeekerPhotoData(signal) {
+  const { data } = await api.get(`${path}/photo`, { ...withCookies, responseType: 'blob', signal })
+  return photoBlobToDataUrl(data)
 }
 
 export async function updateJobSeekerProfile(profile, photoFile) {

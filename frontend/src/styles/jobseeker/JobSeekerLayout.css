@@ -25,6 +25,20 @@ Colour code	Purpose
     
 }
 
+/* Resume Preview fills the viewport when short and grows with its A4 pages. */
+.jobseeker-main--resume-preview {
+    height: 100vh;
+    min-height: 100vh;
+    overflow-y: auto;
+}
+.jobseeker-main--resume-preview .jobseeker-content {
+    flex: 0 0 auto;
+    min-height: auto;
+}
+.jobseeker-main--resume-preview > .footer {
+    margin-top: auto;
+}
+
 /* Header Styling */
 .jobseeker-header {
     color: #113D35;

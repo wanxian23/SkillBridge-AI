@@ -31,6 +31,7 @@ public class JobSeekerResumeService {
     private static final List<String> EXPERIENCE_FIELDS = List.of("jobTitle", "company", "employmentType", "location",
             "startDate", "endDate", "dates", "responsibilities");
     private static final List<String> SKILL_FIELDS = List.of("name", "proficiency", "description");
+    private static final List<String> PROJECT_FIELDS = List.of("name", "details");
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -84,10 +85,14 @@ public class JobSeekerResumeService {
         String ai = generatedByAi ? "Y" : "N";
         var education = entries(input, "education", EDUCATION_FIELDS);
         var experience = entries(input, "experience", EXPERIENCE_FIELDS);
+        var projects = entries(input, "projects", PROJECT_FIELDS);
         if (input.containsKey("education")) content.put("education", education);
         if (input.containsKey("experience")) content.put("experience", experience);
+        if (input.containsKey("projects")) content.put("projects", projects);
         content.put("skillEntries", entries(input, "skillEntries", SKILL_FIELDS));
-        boolean hasEvidence = hasText(content, "project", "projectDescription") || hasText(content, "extraWork")
+        boolean hasEvidence = projects.stream().anyMatch(entry -> hasText(entry, "name", "details"))
+                || !input.containsKey("projects") && hasText(content, "project", "projectDescription")
+                || hasText(content, "extraWork")
                 || education.stream().anyMatch(entry -> hasText(entry, "qualification", "institution"))
                 || experience.stream().anyMatch(entry -> hasText(entry, "jobTitle", "responsibilities"))
                 || !input.containsKey("education") && hasText(content, "qualification", "institution")

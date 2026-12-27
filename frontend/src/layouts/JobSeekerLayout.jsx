@@ -10,7 +10,9 @@ import '../styles/jobseeker/JobSeekerPages.css'
 const loadAccount = (_key, signal) => getCurrentUser(signal)
 
 export default function JobSeekerLayout() {
-  const { key } = useLocation()
+  const location = useLocation()
+  const { key } = location
+  const isResumePreview = /^\/jobseeker\/resume-studio\/[^/]+\/preview\/?$/.test(location.pathname)
   const account = useApiLoad(loadAccount, key)
   const fullName = account.data?.fullName || ''
 
@@ -18,7 +20,7 @@ export default function JobSeekerLayout() {
     <div className="jobseeker-layout">
       <JobSeekerSidebar fullName={fullName} />
 
-      <div className="jobseeker-main">
+      <div className={`jobseeker-main${isResumePreview ? ' jobseeker-main--resume-preview' : ''}`}>
         <JobSeekerHeader fullName={fullName} />
 
         <main className="jobseeker-content">

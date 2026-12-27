@@ -1,15 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
+import PhotoCropControls from '../../components/jobseeker/PhotoCropControls'
+import ResumeImportPanel from '../../components/jobseeker/ResumeImportPanel'
 import { reviewResumeDraft, getResume } from '../../services/resumeDrafts'
-import { getJobSeekerProfile } from '../../services/jobSeekerProfile'
+import { getJobSeekerPhotoData, getJobSeekerProfile } from '../../services/jobSeekerProfile'
 import { resumeFields } from '../../data/jobseekerMockData'
 import useApiLoad from '../../hooks/useApiLoad'
 import { getCurrentUser } from '../../services/auth'
-import { fillResumeFromProfile, profileResumeFields, resumeEntries } from '../../utils/resumeEntries'
-import { applyResumeSuggestion, collectResumeAiFields, formatRefereeSuggestion, isCurrentSuggestion } from '../../utils/resumeAiReview'
+import { fillResumeFromProfile, importedResumeFields, profileResumeFields, resumeEntries } from '../../utils/resumeEntries'
+import {
+  applyResumeSuggestion, batchResumeAiFields, collectResumeAiFields, formatRefereeSuggestion, isCurrentSuggestion,
+} from '../../utils/resumeAiReview'
+import { cropPhoto, initialPhotoCrop, photoBlobToDataUrl } from '../../utils/photoCrop'
 
 const educationFields = [
   ['qualification', 'Qualification'], ['institution', 'Institution'], ['qualificationLevel', 'Qualification level'],
@@ -21,7 +26,8 @@ const experienceFields = [
   ['location', 'Location'], ['startDate', 'Start date or year'], ['endDate', 'End date, year or Present'],
   ['responsibilities', 'Responsibilities and achievements', true],
 ]
-const skillFields = [['name', 'Skill'], ['proficiency', 'Proficiency'], ['description', 'How you applied this skill', true]]
+const skillFields = [['name', 'Skill'], ['proficiency', 'Proficiency']]
+const projectFields = [['name', 'Project name'], ['details', 'Project details', true]]
 
 // A small input component keeps the editor fields consistent and easy to read.
 function Field({ label, name, resume, onChange, placeholder, type = 'text', multiline = false }) {
@@ -103,6 +109,35 @@ function ResumeEditor({ resumeId, existing }) {
   const [aiError, setAiError] = useState('')
   const [reviews, setReviews] = useState([])
   const [reviewSummary, setReviewSummary] = useState(null)
+  const [photoUrl, setPhotoUrl] = useState('')
+  const [photoCrop, setPhotoCrop] = useState(initialPhotoCrop)
+  const [photoChanged, setPhotoChanged] = useState(false)
+  const [useProfilePhoto, setUseProfilePhoto] = useState(Boolean(existing?.useProfilePhoto))
+  const [profilePhoto, setProfilePhoto] = useState(existing?.useProfilePhoto ? existing.photo : '')
+  const [availableProfilePhoto, setAvailableProfilePhoto] = useState('')
+  const [profilePhotoStatus, setProfilePhotoStatus] = useState('loading')
+  const [photoCheck, setPhotoCheck] = useState(0)
+  const [preparingPreview, setPreparingPreview] = useState(false)
+  const photoSource = useProfilePhoto ? profilePhoto : photoUrl || resume.photo
+
+  useEffect(() => () => {
+    if (photoUrl) URL.revokeObjectURL(photoUrl)
+  }, [photoUrl])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getJobSeekerPhotoData(controller.signal).then(photo => {
+      if (controller.signal.aborted) return
+      setAvailableProfilePhoto(photo)
+      setProfilePhotoStatus('ready')
+    }).catch(failure => {
+      if (controller.signal.aborted) return
+      setAvailableProfilePhoto('')
+      setProfilePhotoStatus(failure.response?.status === 404 ? 'missing' : 'error')
+      setUseProfilePhoto(false)
+    })
+    return () => controller.abort()
+  }, [photoCheck])
   function updateField(name, value) {
     setResume(current => ({ ...current, [name]: value }))
   }
@@ -141,18 +176,26 @@ function ResumeEditor({ resumeId, existing }) {
       setAiError('Enter a resume title or target role first.')
       return
     }
-    if (items.length > 100 || items.some(item => item.source.length > 5000)) {
-      setAiError('AI review supports up to 100 filled fields and 5,000 characters per field.')
+    if (items.some(item => item.source.length > 5000)) {
+      setAiError('AI review supports up to 5,000 characters per field.')
       return
     }
     setGenerating(true)
     try {
-      const suggestions = await reviewResumeDraft({
-        title: resume.title.trim(),
-        skills: skills.slice(0, 2000),
-        fields: items.map(({ id, section, source }) => ({ id, section, text: source })),
-      })
-      const byId = new Map(suggestions.map(item => [item.id, item.text]))
+      const byId = new Map()
+      for (const batch of batchResumeAiFields(items)) {
+        try {
+          const suggestions = await reviewResumeDraft({
+            title: resume.title.trim(),
+            skills: skills.slice(0, 2000),
+            fields: batch.map(({ id, section, source }) => ({ id, section, text: source })),
+          })
+          for (const suggestion of suggestions) byId.set(suggestion.id, suggestion.text)
+        } catch (failure) {
+          setAiError(failure.response?.data?.message || 'Some suggestions could not be loaded. Try again.')
+          break
+        }
+      }
       const next = items.filter(item => byId.has(item.id) && byId.get(item.id) !== item.source.trim())
         .map(item => ({ ...item, suggestion: byId.get(item.id) }))
       setReviewSummary({ ...summary,
@@ -160,7 +203,7 @@ function ResumeEditor({ resumeId, existing }) {
         unavailable: items.filter(item => !byId.has(item.id)).map(item => item.label),
       })
       setReviews(local ? [...next, local] : next)
-      if (!next.length && !local && suggestions.length) setAiMessage('There are no wording changes to apply.')
+      if (!next.length && !local && byId.size === items.length) setAiMessage('There are no wording changes to apply.')
     } catch (failure) {
       setAiError(failure.response?.data?.message || 'Could not generate suggestions. Try again or continue editing.')
     } finally {
@@ -179,28 +222,54 @@ function ResumeEditor({ resumeId, existing }) {
       file.size > 2 * 1024 * 1024
     ) {
       setError('Choose a JPG or PNG photo under 2 MB.')
+      event.target.value = ''
       return
     }
-    const reader = new FileReader()
-    reader.onload = () => {
-      setResume({ ...resume, photo: reader.result })
-      setError('')
-    }
-    reader.readAsDataURL(file)
+    setPhotoUrl(URL.createObjectURL(file))
+    setUseProfilePhoto(false)
+    setPhotoCrop(initialPhotoCrop)
+    setPhotoChanged(true)
+    setError('')
+    event.target.value = ''
   }
-  function preview(event) {
+  function selectProfilePhoto(checked) {
+    setError('')
+    if (!checked) {
+      setUseProfilePhoto(false)
+      setPhotoCrop(initialPhotoCrop)
+      setPhotoChanged(Boolean(photoUrl))
+      if (!photoUrl && !resume.photo) setResume(current => ({ ...current, includePhoto: false }))
+      return
+    }
+    if (profilePhotoStatus !== 'ready' || !availableProfilePhoto) return
+    setProfilePhoto(availableProfilePhoto)
+    setUseProfilePhoto(true)
+    setPhotoCrop(initialPhotoCrop)
+    setPhotoChanged(true)
+    setResume(current => ({ ...current, includePhoto: true }))
+  }
+  async function preview(event) {
     event.preventDefault()
+    if (preparingPreview) return
     if (!resume.title.trim() || !resume.name.trim()) {
       setError('Enter a resume title and full name before previewing.')
       return
     }
-    const draft = {
-      ...resume,
-      id: resumeId,
+    setPreparingPreview(true)
+    try {
+      const source = photoSource
+      const photo = photoChanged && source
+        ? await photoBlobToDataUrl(await cropPhoto(source, photoCrop))
+        : source
+      const draft = { ...resume, photo, useProfilePhoto, id: resumeId }
+      navigate(`/jobseeker/resume-studio/${resumeId ?? 'new'}/preview`, {
+        state: { working: draft },
+      })
+    } catch {
+      setError('Could not prepare the photo. Choose another image and try again.')
+    } finally {
+      setPreparingPreview(false)
     }
-    navigate(`/jobseeker/resume-studio/${resumeId ?? 'new'}/preview`, {
-      state: { working: draft },
-    })
   }
   const fieldProps = { resume, onChange: updateField }
   const visibleReviews = reviews.filter(review => isCurrentSuggestion(resume, review))
@@ -215,60 +284,63 @@ function ResumeEditor({ resumeId, existing }) {
         }
       />
       <div className="js-columns js-profile-columns">
-        <Card title="Resume information" className="js-resume-form">
-          <div className="js-actions">
-            <Button variant="tint" onClick={loadProfile} disabled={loadingProfile || generating}>
-              {loadingProfile ? 'Loading profile…' : 'Fill from my profile'}
-            </Button>
-          </div>
-          {profileMessage && <p role="status">{profileMessage}</p>}
-          <Field label="Resume title" name="title" {...fieldProps} />
-          <div className="js-form-grid">
-            <Field label="Full name *" name="name" {...fieldProps} />
-            <Field label="Location *" name="location" {...fieldProps} />
-            <Field
-              label="Email *"
-              name="email"
-              placeholder="Add email address"
-              type="email"
-              {...fieldProps}
-            />
-            <Field
-              label="Phone *"
-              name="phone"
-              placeholder="Add phone number"
-              type="tel"
-              {...fieldProps}
-            />
-          </div>
-          <Field label="Career objective" name="objective" multiline {...fieldProps} />
-          <h3 className="js-accent">Professional links and availability</h3>
-          <div className="js-form-grid">
-            <Field label="LinkedIn" name="linkedInUrl" {...fieldProps} />
-            <Field label="Portfolio" name="portfolioUrl" {...fieldProps} />
-            <Field label="Notice period (days)" name="noticePeriodDays" {...fieldProps} />
-          </div>
-          <EntryFields title="Education" itemLabel="Education record" entries={resume.education}
-            fields={educationFields} onChange={education => updateField('education', education)} />
-          <EntryFields title="Work experience and internships" itemLabel="Work record" entries={resume.experience}
-            fields={experienceFields} onChange={experience => updateField('experience', experience)} />
-          {existing?.extraWork && (
-            <Field label="Additional work experience" name="extraWork" multiline {...fieldProps} />
-          )}
-          <EntryFields title="Skills" itemLabel="Skill" entries={resume.skillEntries}
-            fields={skillFields} onChange={skillEntries => updateField('skillEntries', skillEntries)} />
-          <Field label="Other skills" name="skills" placeholder="Java, SQL, Git" {...fieldProps} />
-          <Field label="Skill evidence" name="skillEvidence" multiline
-            placeholder="Describe a task, achievement, or result that demonstrates your skills" {...fieldProps} />
-          <h3 className="js-accent">Projects</h3>
-          <Field label="Project name" name="project" {...fieldProps} />
-          <Field label="Project details" name="projectDescription" multiline {...fieldProps} />
-          <h3 className="js-accent">Additional sections</h3>
-          <Field label="Certifications" name="certifications" multiline {...fieldProps} />
-          <Field label="Languages and proficiency" name="languages" multiline {...fieldProps} />
-          <Field label="Co-curricular activities" name="activities" multiline {...fieldProps} />
-          <Field label="Referees (with their permission)" name="referees" multiline {...fieldProps} />
-        </Card>
+        <div className="js-stack">
+          <Card title="Import CV from PDF or photo">
+            <ResumeImportPanel onImported={data => {
+              setResume(current => fillResumeFromProfile(current, importedResumeFields(data)))
+            }} />
+          </Card>
+          <Card title="Resume information" className="js-resume-form">
+            <div className="js-actions">
+              <Button variant="tint" onClick={loadProfile} disabled={loadingProfile || generating}>
+                {loadingProfile ? 'Loading profile…' : 'Fill from my profile'}
+              </Button>
+            </div>
+            {profileMessage && <p role="status">{profileMessage}</p>}
+            <Field label="Resume title" name="title" {...fieldProps} />
+            <div className="js-form-grid">
+              <Field label="Full name *" name="name" {...fieldProps} />
+              <Field label="Location *" name="location" {...fieldProps} />
+              <Field
+                label="Email *"
+                name="email"
+                placeholder="Add email address"
+                type="email"
+                {...fieldProps}
+              />
+              <Field
+                label="Phone *"
+                name="phone"
+                placeholder="Add phone number"
+                type="tel"
+                {...fieldProps}
+              />
+            </div>
+            <Field label="Career objective" name="objective" multiline {...fieldProps} />
+            <h3 className="js-accent">Professional links and availability</h3>
+            <div className="js-form-grid">
+              <Field label="LinkedIn" name="linkedInUrl" {...fieldProps} />
+              <Field label="Portfolio" name="portfolioUrl" {...fieldProps} />
+              <Field label="Notice period (days)" name="noticePeriodDays" {...fieldProps} />
+            </div>
+            <EntryFields title="Education" itemLabel="Education record" entries={resume.education}
+              fields={educationFields} onChange={education => updateField('education', education)} />
+            <EntryFields title="Work experience and internships" itemLabel="Work record" entries={resume.experience}
+              fields={experienceFields} onChange={experience => updateField('experience', experience)} />
+            {existing?.extraWork && (
+              <Field label="Additional work experience" name="extraWork" multiline {...fieldProps} />
+            )}
+            <EntryFields title="Skills" itemLabel="Skill" entries={resume.skillEntries}
+              fields={skillFields} onChange={skillEntries => updateField('skillEntries', skillEntries)} />
+            <EntryFields title="Projects" itemLabel="Project" entries={resume.projects}
+              fields={projectFields} onChange={projects => updateField('projects', projects)} />
+            <h3 className="js-accent">Additional sections</h3>
+            <Field label="Certifications" name="certifications" multiline {...fieldProps} />
+            <Field label="Languages and proficiency" name="languages" multiline {...fieldProps} />
+            <Field label="Co-curricular activities" name="activities" multiline {...fieldProps} />
+            <Field label="Referees (with their permission)" name="referees" multiline {...fieldProps} />
+          </Card>
+        </div>
         <div className="js-stack">
           <Card title="Qarera · Malaysia">
             <p className="js-small">A4 · Single column · Dates aligned right</p>
@@ -277,27 +349,50 @@ function ResumeEditor({ resumeId, existing }) {
                 <h3>Resume photo</h3>
                 <span className="js-small">Optional</span>
               </div>
+              <label className="js-checkbox">
+                <input type="checkbox" checked={useProfilePhoto} disabled={profilePhotoStatus !== 'ready' || preparingPreview}
+                  onChange={event => selectProfilePhoto(event.target.checked)} />
+                Use photo from My Profile
+              </label>
+              {profilePhotoStatus === 'loading' && <p className="js-note" role="status">Checking your profile photo…</p>}
+              {profilePhotoStatus === 'missing' && (
+                <p className="js-note">No photo saved in My Profile. Add one there to use this option.</p>
+              )}
+              {profilePhotoStatus === 'error' && (
+                <div>
+                  <p className="js-note" role="alert">Could not check your profile photo.</p>
+                  <button type="button" className="js-entry-button" onClick={() => {
+                    setProfilePhotoStatus('loading')
+                    setPhotoCheck(current => current + 1)
+                  }}>Try again</button>
+                </div>
+              )}
               <div className="js-actions">
                 <label className="js-upload">
                   Upload photo
                   <input
                     type="file"
                     accept="image/jpeg,image/png"
+                    disabled={preparingPreview}
                     onChange={uploadPhoto}
                   />
                 </label>
                 <div>
                   <strong>
-                    {resume.photo ? 'Photo uploaded' : 'No photo uploaded'}
+                    {photoSource ? 'Photo selected' : 'No photo uploaded'}
                   </strong>
                   <p className="js-note">JPG or PNG · Max 2 MB</p>
                 </div>
               </div>
+              <PhotoCropControls source={photoSource} crop={photoCrop} onChange={crop => {
+                setPhotoCrop(crop)
+                setPhotoChanged(true)
+              }} />
               <label className="js-checkbox">
                 <input
                   type="checkbox"
                   checked={resume.includePhoto}
-                  disabled={!resume.photo}
+                  disabled={!photoSource}
                   onChange={(event) =>
                     setResume({ ...resume, includePhoto: event.target.checked })
                   }
@@ -305,8 +400,7 @@ function ResumeEditor({ resumeId, existing }) {
                 Include photo in resume
               </label>
               <p className="js-small">
-                Upload first, then tick to include it. Unticked means no photo
-                in the exported resume.
+                Adjust the square preview, then tick to include the photo in the exported resume.
               </p>
             </div>
           </Card>
@@ -321,7 +415,8 @@ function ResumeEditor({ resumeId, existing }) {
               or achievements.
             </p>
             <p className="js-small">
-              Generate with AI reviews your filled resume text sections together. Review each suggestion before applying it.
+              Generate with AI reviews the wording in filled text sections. Names, dates and proficiency stay as entered.
+              Review each suggestion before applying it.
               Remove confidential details from the text first. Referee formatting runs in your browser.
             </p>
             <Button variant="tint" onClick={generateWithAi} disabled={generating || loadingProfile}>
@@ -374,8 +469,8 @@ function ResumeEditor({ resumeId, existing }) {
         </p>
       )}
       <div>
-        <Button type="submit">
-          {resumeId ? 'Preview resume' : 'Generate resume draft'}
+        <Button type="submit" disabled={preparingPreview}>
+          {preparingPreview ? 'Preparing preview…' : resumeId ? 'Preview resume' : 'Generate resume draft'}
         </Button>
       </div>
       {!resumeId && (

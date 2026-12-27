@@ -6,6 +6,8 @@ export function resumeEntries(resume) {
     experience: resume.experience ?? ([position, company, workLocation, dates, description].some(Boolean)
       ? [{ jobTitle: position, company, location: workLocation, dates, responsibilities: description, employmentType: 'Internship' }] : []),
     skillEntries: resume.skillEntries ?? [],
+    projects: resume.projects ?? ([resume.project, resume.projectDescription].some(Boolean)
+      ? [{ name: resume.project ?? '', details: resume.projectDescription ?? '' }] : []),
   }
 }
 
@@ -13,8 +15,8 @@ export function missingResumeDetails(resume) {
   const missing = []
   if (!resume.email?.trim()) missing.push('Add an email address.')
   if (!resume.phone?.trim()) missing.push('Add a phone number.')
-  const { education, experience } = resumeEntries(resume)
-  const hasEvidence = (resume.project?.trim() && resume.projectDescription?.trim()) || resume.extraWork?.trim()
+  const { education, experience, projects } = resumeEntries(resume)
+  const hasEvidence = projects.some(entry => entry.name?.trim() && entry.details?.trim()) || resume.extraWork?.trim()
     || education.some(entry => entry.qualification?.trim() && entry.institution?.trim())
     || experience.some(entry => entry.jobTitle?.trim() && entry.responsibilities?.trim())
   if (!hasEvidence) missing.push('Add a qualification and institution, a role and its responsibilities, or a project and its details.')
@@ -46,6 +48,21 @@ const identityFields = {
   education: ['qualification', 'institution'],
   experience: ['jobTitle', 'company'],
   skillEntries: ['name'],
+  projects: ['name'],
+}
+
+export function importedResumeFields(data) {
+  const strings = ['name', 'location', 'email', 'phone', 'objective', 'linkedInUrl', 'portfolioUrl',
+    'certifications', 'languages', 'activities']
+  const fields = Object.fromEntries(strings.map(key => [key, typeof data[key] === 'string' ? data[key] : '']))
+  const entries = key => Array.isArray(data[key]) ? data[key].filter(item => item && typeof item === 'object') : []
+  return {
+    ...fields,
+    education: entries('education'),
+    experience: entries('experience'),
+    skillEntries: entries('skills'),
+    projects: entries('projects'),
+  }
 }
 
 export function fillResumeFromProfile(resume, fields) {

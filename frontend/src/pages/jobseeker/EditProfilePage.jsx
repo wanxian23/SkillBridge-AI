@@ -4,6 +4,8 @@ import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import AuthMessage from '../../components/auth/AuthMessage'
 import ProfileEntryDialog from '../../components/jobseeker/ProfileEntryDialog'
+import PhotoCropControls from '../../components/jobseeker/PhotoCropControls'
+import { cropPhoto, initialPhotoCrop } from '../../utils/photoCrop'
 import ProfileLocationFields from '../../components/jobseeker/ProfileLocationFields'
 import MailingAddressFields from '../../components/jobseeker/MailingAddressFields'
 import { qualificationLevels } from '../../components/jobseeker/qualificationLevels'
@@ -57,26 +59,6 @@ const preferenceFields = [
   { name: 'noticePeriodDays', label: 'Notice period (days)', inputMode: 'numeric', pattern: '[0-9]{1,38}', maxLength: 38 },
 ]
 
-const initialCrop = { zoom: 1, x: 50, y: 50 }
-
-async function cropProfilePhoto(url, crop) {
-  const image = new Image()
-  image.src = url
-  await image.decode()
-  const size = Math.min(image.naturalWidth, image.naturalHeight) / crop.zoom
-  const left = (image.naturalWidth - size) * crop.x / 100
-  const top = (image.naturalHeight - size) * crop.y / 100
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 512
-  canvas.getContext('2d').drawImage(image, left, top, size, size, 0, 0, 512, 512)
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(blob => {
-      if (blob) resolve(blob)
-      else reject(new Error('The photo could not be cropped. Choose another image.'))
-    }, 'image/png')
-  })
-}
-
 export default function EditProfilePage() {
   const result = useApiLoad(getJobSeekerProfile)
   if (result.status === 'loading') {
@@ -129,7 +111,7 @@ function ProfileForm({ initialProfile }) {
   const [profile, setProfile] = useState(initialProfile)
   const [additionalDraft, setAdditionalDraft] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
-  const [crop, setCrop] = useState(initialCrop)
+  const [crop, setCrop] = useState(initialPhotoCrop)
   const [photoError, setPhotoError] = useState('')
   const photoInput = useRef(null)
   useEffect(() => () => {
@@ -170,7 +152,7 @@ function ProfileForm({ initialProfile }) {
       return
     }
     setPhotoError('')
-    setCrop(initialCrop)
+    setCrop(initialPhotoCrop)
     setPreviewUrl(URL.createObjectURL(file))
   }
   async function saveProfile() {
@@ -179,7 +161,7 @@ function ProfileForm({ initialProfile }) {
     setSaving(true)
     setMessage('')
     try {
-      const croppedPhoto = previewUrl ? await cropProfilePhoto(previewUrl, crop) : null
+      const croppedPhoto = previewUrl ? await cropPhoto(previewUrl, crop) : null
       await updateJobSeekerProfile({
         ...profile,
         additionalProfile: additionalDraft && Object.fromEntries(
@@ -378,15 +360,7 @@ function ProfileForm({ initialProfile }) {
         <div className="js-stack">
           <Card title="Profile photo">
             <p>Choose a JPEG or PNG up to 2 MB. Adjust the square preview before saving.</p>
-            {previewUrl ? (
-              <div className="js-photo-crop-preview">
-                <img src={previewUrl} alt="Square crop preview" style={{
-                  objectPosition: `${crop.x}% ${crop.y}%`,
-                  transformOrigin: `${crop.x}% ${crop.y}%`,
-                  transform: `scale(${crop.zoom})`,
-                }} />
-              </div>
-            ) : jobSeekerPhotoUrl(additional.profilePhotoPath) && (
+            {!previewUrl && jobSeekerPhotoUrl(additional.profilePhotoPath) && (
               <img className="js-profile-photo" src={jobSeekerPhotoUrl(additional.profilePhotoPath)}
                 alt="Saved profile photo" />
             )}
@@ -394,26 +368,7 @@ function ProfileForm({ initialProfile }) {
               Choose photo
               <input ref={photoInput} type="file" accept="image/jpeg,image/png" onChange={choosePhoto} />
             </label>
-            {previewUrl && (
-              <fieldset className="js-photo-crop-controls">
-                <legend>Crop photo</legend>
-                <label>
-                  Zoom
-                  <input type="range" min="1" max="3" step="0.05" value={crop.zoom}
-                    onChange={event => setCrop({ ...crop, zoom: Number(event.target.value) })} />
-                </label>
-                <label>
-                  Horizontal position
-                  <input type="range" min="0" max="100" value={crop.x}
-                    onChange={event => setCrop({ ...crop, x: Number(event.target.value) })} />
-                </label>
-                <label>
-                  Vertical position
-                  <input type="range" min="0" max="100" value={crop.y}
-                    onChange={event => setCrop({ ...crop, y: Number(event.target.value) })} />
-                </label>
-              </fieldset>
-            )}
+            <PhotoCropControls source={previewUrl} crop={crop} onChange={setCrop} />
             {(previewUrl || photoError) && (
               <button type="button" className="js-entry-button" onClick={() => {
                 setPreviewUrl('')

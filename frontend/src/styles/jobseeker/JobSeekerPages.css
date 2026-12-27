@@ -993,7 +993,8 @@
   border-radius: 12px;
   background: var(--js-tint);
 }
-.js-photo-crop-preview img {
+.js-photo-crop-preview img,
+.js-photo-crop-preview canvas {
   display: block;
   width: 100%;
   height: 100%;
