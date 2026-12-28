@@ -121,6 +121,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/users/google/link").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/users/logout").permitAll()
 
+                // Shared authenticated notification inbox
+                .requestMatchers("/api/notifications/**").authenticated()
+
                 // Job Seeker endpoints
                 .requestMatchers("/api/job-seekers/**").hasRole("J")
 

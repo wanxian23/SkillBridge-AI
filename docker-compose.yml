@@ -42,17 +42,27 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_AUTH: ${SMTP_AUTH:-true}
-      SMTP_STARTTLS_REQUIRED: ${SMTP_STARTTLS_REQUIRED:-true}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS_REQUIRED: ${SMTP_STARTTLS_REQUIRED:-false}
       PASSWORD_RESET_FROM: ${PASSWORD_RESET_FROM:-}
       PASSWORD_RESET_SECRET: ${PASSWORD_RESET_SECRET:-}
+      NOTIFICATION_FROM: ${NOTIFICATION_FROM:-${PASSWORD_RESET_FROM:-notifications@skillbridge.local}}
+      APP_NOTIFICATIONS_DEMO_ENABLED: ${APP_NOTIFICATIONS_DEMO_ENABLED:-true}
     depends_on:
       mysql:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 
 volumes:
   mysql_data:

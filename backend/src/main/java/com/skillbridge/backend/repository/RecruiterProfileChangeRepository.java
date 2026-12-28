@@ -49,6 +49,12 @@ public class RecruiterProfileChangeRepository {
         return jdbc.query(REQUESTS + " WHERE c.RequestID = ?", (rs, row) -> map(rs), id).stream().findFirst();
     }
 
+    public String recruiterId(String id) {
+        return jdbc.queryForObject("""
+                SELECT RECRUITER_UserID FROM COMPANY_PROFILE_CHANGE_REQUEST WHERE RequestID = ?
+                """, String.class, id);
+    }
+
     public boolean hasPending(String recruiterId) {
         Boolean pending = jdbc.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM COMPANY_PROFILE_CHANGE_REQUEST

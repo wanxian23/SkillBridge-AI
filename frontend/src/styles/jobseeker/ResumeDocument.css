@@ -101,6 +101,60 @@
   size: A4 portrait;
   margin: 16mm 18mm;
 }
+.resume-pagination {
+  position: relative;
+  min-width: 0;
+}
+.resume-pagination__navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.resume-pagination__navigation span {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.resume-pagination__source {
+  position: absolute;
+  left: -100000px;
+  top: 0;
+  width: 210mm;
+  visibility: hidden;
+  pointer-events: none;
+}
+.resume-pagination__source .resume-document {
+  width: 210mm;
+  padding: 16mm 18mm;
+  aspect-ratio: auto;
+}
+.resume-pagination__pages {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.resume-document.resume-document--a4 {
+  width: 210mm;
+  height: 297mm;
+  flex: none;
+  padding: 16mm 18mm;
+  border: 0;
+  aspect-ratio: auto;
+  overflow: hidden;
+  box-shadow: 0 1px 5px #18223024;
+}
+@media screen {
+  .resume-pagination__pages[data-current-page="1"] > .resume-document--a4:nth-child(2),
+  .resume-pagination__pages[data-current-page="2"] > .resume-document--a4:nth-child(1) {
+    display: none;
+  }
+}
+@page resume-fixed-a4 {
+  size: A4 portrait;
+  margin: 0;
+}
 @media print {
   .resume-document {
     page: resume-a4;
@@ -120,5 +174,20 @@
   }
   .resume-pages .resume-document--a4 + .resume-document--a4 {
     break-before: page;
+  }
+  .resume-pagination__pages {
+    display: block;
+    zoom: 1 !important;
+  }
+  .resume-pagination__pages .resume-document--a4 {
+    page: resume-fixed-a4;
+    width: 210mm;
+    height: 297mm;
+    padding: 16mm 18mm;
+    box-shadow: none;
+    break-after: page;
+  }
+  .resume-pagination__pages .resume-document--a4:last-child {
+    break-after: auto;
   }
 }

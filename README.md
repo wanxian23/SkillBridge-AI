@@ -493,9 +493,9 @@ New Job Seekers and Recruiters can register with email or with a Gmail or Google
 
 **Sign out** calls the backend to invalidate the session and returns to the Welcome page.
 
-## Set up Gmail for verification and password reset
+## Set up Gmail for verification, password reset, and notifications
 
-Each developer can use a Gmail mailbox they control as the sender for local testing. Configure it once per local backend. SkillBridge sends registration codes and password reset PINs to the user's registered email address, including addresses hosted outside Gmail.
+Local Docker Compose uses Mailpit by default to preview email without sending messages to real inboxes. To send email to a real mailbox, each developer can use a Gmail mailbox they control as the sender. SkillBridge sends registration codes and password reset PINs to the user's registered email address, including addresses hosted outside Gmail.
 
 1. Turn on **2-Step Verification** for the sender's Google account. Open [Google App Passwords](https://myaccount.google.com/apppasswords) and create one named `SkillBridge AI`. Copy the generated App Password without the spaces between character groups. Some Google accounts, including some school or work accounts, restrict this option. [Google App Password help](https://support.google.com/mail/answer/185833?hl=en)
 2. Add or update the following settings in the **root `.env`**, next to `docker-compose.yml`. Use the same sender address for `SMTP_USERNAME` and `PASSWORD_RESET_FROM`. [Gmail SMTP settings](https://support.google.com/mail/answer/7104828?hl=en)
@@ -509,7 +509,14 @@ Each developer can use a Gmail mailbox they control as the sender for local test
    SMTP_STARTTLS_REQUIRED=true
    PASSWORD_RESET_FROM=your-sender@gmail.com
    PASSWORD_RESET_SECRET=paste_generated_secret_here
+   NOTIFICATION_FROM=your-sender@gmail.com
    ```
+
+   In-app notifications are stored for the signed-in user. System emails are sent for job application submission and status updates, company verification decisions, and company profile change requests. If `NOTIFICATION_FROM` is blank, the app uses `PASSWORD_RESET_FROM` as the sender. When SMTP is not configured, notifications still appear in the app and email delivery is skipped.
+
+### Preview a notification locally
+
+With the default Mailpit settings in `.env.example`, start the local services with `docker compose up --build -d`. Sign in to the app, open the bell, then choose **Send test notification** (available in the local development frontend). The sample appears in the bell and in Mailpit at `http://localhost:8025`. Mailpit captures the email locally and does not deliver it to a real mailbox. This demo endpoint is enabled by Compose for local testing and is disabled by default when the backend runs without Compose settings.
 
 3. Generate the server secret once for your local setup by running the command below. Paste the output into `PASSWORD_RESET_SECRET`. The backend uses this secret to protect stored codes for both flows. If you already generated one, keep it. Keep both secrets in your local `.env` and out of Git and chat.
 
@@ -517,7 +524,7 @@ Each developer can use a Gmail mailbox they control as the sender for local test
    node -p "require('crypto').randomBytes(32).toString('hex')"
    ```
 
-4. If you use an existing MySQL volume, apply any missing email migrations in order. Run [003 for password reset](database/migrations/003_password_reset_pin.sql), then [004 for registration verification](database/migrations/004_registration_email_verification.sql). Apply each only once. Fresh volumes get both from `database/schema.sql`. These features require no seed data.
+4. If you use an existing MySQL volume, apply any missing migrations in order. Run [003 for password reset](database/migrations/003_password_reset_pin.sql), [004 for registration verification](database/migrations/004_registration_email_verification.sql), and [021 for notifications](database/migrations/021_notifications.sql). Apply each only once. Fresh volumes get these tables from `database/schema.sql`. Notifications require no seed data.
 5. From the project root, rebuild and recreate the backend so it uses the new code and settings.
 
    ```powershell

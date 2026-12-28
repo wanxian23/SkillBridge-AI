@@ -43,13 +43,15 @@ public class RecruiterApplicationService {
     private final ObjectMapper json;
     private final JobSeekerVacancyService vacancies;
     private final JobSeekerProfileRepository profiles;
+    private final NotificationService notifications;
 
     public RecruiterApplicationService(JdbcTemplate jdbc, ObjectMapper json, JobSeekerVacancyService vacancies,
-                                       JobSeekerProfileRepository profiles) {
+                                       JobSeekerProfileRepository profiles, NotificationService notifications) {
         this.jdbc = jdbc;
         this.json = json;
         this.vacancies = vacancies;
         this.profiles = profiles;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -108,7 +110,19 @@ public class RecruiterApplicationService {
         if (changed == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Application changed. Refresh and try again.");
         }
-        return find(recruiter, id);
+        var updated = findRow(recruiter, id);
+        String title = updated.application().title();
+        String statusLabel = switch (status) {
+            case "IN_REVIEW" -> "in review";
+            case "SHORTLISTED" -> "shortlisted";
+            case "ACCEPTED" -> "approved";
+            default -> "rejected";
+        };
+        notifications.notifyUser(updated.seekerId(), "Application update: " + title,
+                addMissingMessage ? "The recruiter added a message to your application for " + title + "."
+                        : "Your application for " + title + " is now " + statusLabel + ".",
+                "/jobseeker/applications/" + id);
+        return score(updated, true);
     }
 
     private Application find(String recruiter, String id) {

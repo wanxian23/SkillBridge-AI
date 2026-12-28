@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Footer from '../../components/common/Footer'
+import NotificationBell from '../../components/common/NotificationBell'
+import ThemeToggle from '../../components/common/ThemeToggle'
 import SignOutButton from '../../components/auth/SignOutButton'
 import '../../styles/hr.css'
 import { SideIcon } from './HrShared'
@@ -29,6 +31,11 @@ const vacancyOptions = [
     route: 'applicants/graduate',
   },
 ]
+
+function getInitials(name) {
+  return name.trim().split(/\s+/).slice(0, 2)
+    .map(part => part[0]?.toUpperCase()).join('') || 'HR'
+}
 
 function VacancyPicker({
   value,
@@ -210,8 +217,15 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
       </nav>
 
       <section className="hr-demo">
-        <div className="hr-nav-label">CURRENT LOGIN</div>
-        <div className="hr-demo-name">{recruiterProfile?.name || 'Recruiter'}</div>
+        <div className="hr-demo-account">
+          <span className="hr-demo-avatar" aria-hidden="true">
+            {getInitials(recruiterProfile?.name || 'Recruiter')}
+          </span>
+          <div className="hr-demo-account__details">
+            <div className="hr-nav-label">CURRENT LOGIN</div>
+            {recruiterProfile?.email && <div className="hr-demo-email">{recruiterProfile.email}</div>}
+          </div>
+        </div>
         <SignOutButton className="hr-signout" />
       </section>
     </aside>
@@ -219,6 +233,7 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
 
   const ctx = {
     page,
+    recruiterProfile,
     candidate,
     filtered,
     tab,
@@ -278,8 +293,6 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
   }
   else content = <DashboardPage {...ctx} />
 
-  const verificationPage = page.startsWith('verification')
-  const applicantPage = page.startsWith('applicants') || page === 'evidence'
   const recruiterName = recruiterProfile?.name || 'HR / RECRUITER'
   const companyName = recruiterProfile?.companyDisplayName
 
@@ -287,17 +300,22 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
     <div className="hr-shell">
       {sidebar}
       <main className="hr-main">
-        <div className={`hr-content ${page === 'dashboard' ? 'hr-dashboard-content' : ''}`}>
-          <div className="hr-dashboard-context">
-            <span>{verificationPage ? `HR / RECRUITER · ${recruiterName}` : 'HR / RECRUITER'}</span>
-            <span>
-              {verificationPage
-                ? ''
-                : applicantPage
-                  ? [recruiterName, companyName].filter(Boolean).join(' · ')
-                  : `${recruiterName} · HR / RECRUITER`}
-            </span>
+        <header className="hr-shell-header">
+          <div className="hr-shell-header__workspace">
+            <span className="hr-shell-header__status" aria-hidden="true" />
+            <span>HR / Recruiter workspace</span>
           </div>
+          <div className="hr-shell-header__account">
+            <NotificationBell />
+            <ThemeToggle />
+            <div className="hr-shell-header__identity">
+              <span>{recruiterName}</span>
+              {companyName && <small>{companyName}</small>}
+            </div>
+            <div className="hr-shell-header__avatar" aria-hidden="true">{getInitials(recruiterName)}</div>
+          </div>
+        </header>
+        <div className={`hr-content ${page === 'dashboard' ? 'hr-dashboard-content' : ''}`}>
           {content}
         </div>
         <Footer />

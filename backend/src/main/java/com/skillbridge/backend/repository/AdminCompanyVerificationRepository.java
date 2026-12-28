@@ -65,6 +65,12 @@ public class AdminCompanyVerificationRepository {
         return jdbc.query(SUBMISSIONS + " WHERE v.VerificationID = ?", MAP_SUBMISSION, id).stream().findFirst();
     }
 
+    public String recruiterId(String id) {
+        return jdbc.queryForObject("""
+                SELECT RECRUITER_UserID FROM COMPANY_VERIFICATION WHERE VerificationID = ?
+                """, String.class, id);
+    }
+
     public List<Decision> history(String id) {
         return jdbc.query("""
                 SELECT d.DecisionID, d.Status, d.Reviewed_At, d.Decision_Reason, u.FullName

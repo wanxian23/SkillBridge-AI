@@ -15,6 +15,7 @@ import ResumeEditorPage from '../pages/jobseeker/ResumeEditorPage'
 import ResumePreviewPage from '../pages/jobseeker/ResumePreviewPage'
 import ReviewApplicationPage from '../pages/jobseeker/ReviewApplicationPage'
 import ApplicationsPage, { ApplicationStatusPage } from '../pages/jobseeker/ApplicationsPage'
+import MockInterviewPage from '../pages/jobseeker/MockInterviewPage'
 import MyProfilePage from '../pages/jobseeker/MyProfilePage'
 import EditProfilePage from '../pages/jobseeker/EditProfilePage'
 import JobSeekerLayout from '../layouts/JobSeekerLayout'
@@ -84,6 +85,7 @@ export default function AppRoutes() {
           <Route path="resume-studio/:resumeId/preview" element={<ResumePreviewPage />} />
           <Route path="applications" element={<ApplicationsPage />} />
           <Route path="applications/:applicationId" element={<ApplicationStatusPage />} />
+          <Route path="mock-interview" element={<MockInterviewPage />} />
           <Route path="profile" element={<MyProfilePage />} />
           <Route path="profile/edit" element={<EditProfilePage />} />
         </Route>

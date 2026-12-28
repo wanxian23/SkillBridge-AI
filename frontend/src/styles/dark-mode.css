@@ -1,0 +1,1139 @@
+/* Role-specific dark palettes used by the shared header theme switch. */
+
+html.theme-changing *,
+html.theme-changing *::before,
+html.theme-changing *::after {
+  transition-property: color, background-color, border-color, box-shadow, fill, stroke;
+  transition-duration: 650ms;
+  transition-timing-function: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-changing *,
+  html.theme-changing *::before,
+  html.theme-changing *::after {
+    transition-duration: 0ms;
+  }
+}
+
+html[data-color-mode='dark'] .jobseeker-layout,
+html[data-color-mode='dark'] .jobseeker-main,
+html[data-color-mode='dark'] .jobseeker-content {
+  background: #101c19;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .jobseeker-header {
+  border-color: #29443a;
+  background: rgb(19 34 29 / 95%);
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .jobseeker-header__workspace,
+html[data-color-mode='dark'] .jobseeker-header__name {
+  color: #d8eee3;
+}
+
+html[data-color-mode='dark'] .jobseeker-header__role {
+  color: #a2b9ad;
+}
+
+html[data-color-mode='dark'] .js-page {
+  --js-ink: #e5eee9;
+  --js-muted: #a8bab1;
+  --js-line: #30483e;
+  --js-accent: #7ed3ad;
+  --js-tint: #1a352a;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-permissions > div,
+html[data-color-mode='dark'] .js-page .js-interview-checklist,
+html[data-color-mode='dark'] .js-page .js-interview-interviewer,
+html[data-color-mode='dark'] .js-page .js-interview-mode,
+html[data-color-mode='dark'] .js-page .js-interview-mic-check,
+html[data-color-mode='dark'] .js-page .js-interview-transcript-card,
+html[data-color-mode='dark'] .js-page .js-interview-controls,
+html[data-color-mode='dark'] .js-page .js-interview-criteria article,
+html[data-color-mode='dark'] .js-page .js-interview-next-practice {
+  border-color: #30483e;
+  background: #1a2822;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-controls {
+  background: rgb(26 40 34 / 96%);
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-field,
+html[data-color-mode='dark'] .js-page .js-interview-permissions strong,
+html[data-color-mode='dark'] .js-page .js-interview-mode strong,
+html[data-color-mode='dark'] .js-page .js-interview-mic-check strong,
+html[data-color-mode='dark'] .js-page .js-interview-overview li,
+html[data-color-mode='dark'] .js-page .js-interview-room-top > strong,
+html[data-color-mode='dark'] .js-page .js-interview-transcript-pair p,
+html[data-color-mode='dark'] .js-page .js-interview-transcript-current p,
+html[data-color-mode='dark'] .js-page .js-interview-interviewer strong,
+html[data-color-mode='dark'] .js-page .js-interview-camera-off strong,
+html[data-color-mode='dark'] .js-page .js-interview-question h2,
+html[data-color-mode='dark'] .js-page .js-interview-report h3,
+html[data-color-mode='dark'] .js-page .js-interview-criteria article > div {
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-field input,
+html[data-color-mode='dark'] .js-page .js-interview-field select,
+html[data-color-mode='dark'] .js-page .js-interview-answer-form textarea {
+  border-color: #3a5147;
+  background: #101c19;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-vacancy-context {
+  border-color: #315e4b;
+  background: #1a352a;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-camera,
+html[data-color-mode='dark'] .js-page .js-interview-question,
+html[data-color-mode='dark'] .js-page .js-interview-progress-card {
+  border-color: #315e4b;
+  background: #1a352a;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-mode-check,
+html[data-color-mode='dark'] .js-page .js-interview-mic-check.is-ready {
+  color: #9de4c0;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-progress {
+  background: #30483e;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-transcript-pair,
+html[data-color-mode='dark'] .js-page .js-interview-transcript-current,
+html[data-color-mode='dark'] .js-page .js-interview-overview > p {
+  border-color: #30483e;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-mic-icon,
+html[data-color-mode='dark'] .js-page .js-interview-mode-icon,
+html[data-color-mode='dark'] .js-page .js-interview-overview li > span {
+  background: #1a352a;
+  color: #9de4c0;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-question > span,
+html[data-color-mode='dark'] .js-page .js-interview-criteria article b {
+  color: #7ed3ad;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-score {
+  border-color: #315e4b;
+  background: #1a352a;
+  color: #b6ebd1;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-report-top .js-interview-criteria {
+  border-color: #30483e;
+  background: #1a2822;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-camera > button {
+  border-color: #3a5147;
+  background: #172620;
+  color: #e5eee9;
+}
+
+/* Saved analysis and roadmap lists have their own white surface, separate from
+   the reusable card component. Keep both the list and its rows in the dark palette. */
+html[data-color-mode='dark'] .js-page .js-saved-list-panel,
+html[data-color-mode='dark'] .js-page .js-saved-roadmap {
+  border-color: #30483e;
+  background-color: #172620;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-saved-list-head {
+  border-color: #315e4b;
+  background-color: #24523e;
+  color: #e9fff4;
+}
+
+html[data-color-mode='dark'] .js-page .js-saved-roadmap + .js-saved-roadmap {
+  border-color: #30483e;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-match[data-match-tone='low'],
+html[data-color-mode='dark'] .js-page .js-vacancy-match[data-match-tone='mid'] {
+  border-color: #5b5034;
+  background-color: #342d20;
+  color: #f2dda0;
+}
+
+html[data-color-mode='dark'] .js-card,
+html[data-color-mode='dark'] .js-stat,
+html[data-color-mode='dark'] .js-job-card,
+html[data-color-mode='dark'] .js-vacancy-card,
+html[data-color-mode='dark'] .js-photo-settings,
+html[data-color-mode='dark'] .js-entry-card,
+html[data-color-mode='dark'] .js-resume-form__entry {
+  border-color: #30483e;
+  background-color: #172620;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-card--tint,
+html[data-color-mode='dark'] .js-page .js-tag,
+html[data-color-mode='dark'] .js-page .js-badge,
+html[data-color-mode='dark'] .js-page .js-upload,
+html[data-color-mode='dark'] .js-page .js-checkbox {
+  background-color: #1a352a;
+  color: #b6ebd1;
+}
+
+html[data-color-mode='dark'] .js-page .js-saved-roadmap__status[data-status='NOT_STARTED'] {
+  border-color: #3a5147;
+  background-color: #1a352a;
+  color: #b6ebd1;
+}
+
+html[data-color-mode='dark'] .js-page .js-resume-list__hint {
+  border: 1px solid #3a5147;
+  background-color: #1a352a;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-facts > div {
+  border-color: #30483e;
+  background-color: #1a352a;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-overview dt {
+  color: #a8bab1;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-facts dd {
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-details section {
+  border-color: #30483e;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-details h3 {
+  color: #7ed3ad;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-details p,
+html[data-color-mode='dark'] .js-page .js-vacancy-details dd {
+  color: #d0ddd6;
+}
+
+html[data-color-mode='dark'] .js-page .js-save-job {
+  border-color: #30483e;
+  background: #172620;
+  color: #7ed3ad;
+}
+
+html[data-color-mode='dark'] .js-page .js-save-job:hover:not(:disabled) {
+  background: #1a352a;
+}
+
+html[data-color-mode='dark'] .js-page .js-search .js-button {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page .js-search .js-button:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .js-page .js-dashboard-priorities > .js-card:first-child .js-button {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page .js-dashboard-priorities > .js-card:first-child .js-button:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .js-page .js-resume-studio-heading > .js-button {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page .js-resume-studio-heading > .js-button:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .js-page .js-application-browse-actions .js-button {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page .js-application-browse-actions .js-button:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .js-page.js-review .js-actions .js-button--primary {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page.js-review .js-actions .js-button--primary:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-decision-actions .js-button--primary {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-decision-actions .js-button--primary:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .js-page .js-profile-edit-link {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page .js-profile-edit-link:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-category {
+  border-color: #30483e;
+  background-color: #172620;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-skill-list.js-vacancy-skill-comparison > li {
+  border-color: #30483e;
+  background-color: #1a352a;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-skill-name > span,
+html[data-color-mode='dark'] .js-page .js-vacancy-skill-levels dt,
+html[data-color-mode='dark'] .js-page .js-vacancy-category-heading > span:not(.js-vacancy-skill-status),
+html[data-color-mode='dark'] .js-page .js-vacancy-education-entry h4,
+html[data-color-mode='dark'] .js-page .js-vacancy-experience-values dt,
+html[data-color-mode='dark'] .js-page .js-vacancy-category-evidence li dt {
+  color: #a8bab1;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-skill-name > strong,
+html[data-color-mode='dark'] .js-page .js-vacancy-skill-levels dd,
+html[data-color-mode='dark'] .js-page .js-vacancy-category-evidence dd,
+html[data-color-mode='dark'] .js-page .js-vacancy-education-entry,
+html[data-color-mode='dark'] .js-page .js-vacancy-experience-values dd {
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-education-entry {
+  border-color: #30483e;
+  background-color: #1a352a;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-education-entry > strong {
+  border-color: #30483e;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-category-evidence > :is(div, li),
+html[data-color-mode='dark'] .js-page .js-vacancy-category-summary {
+  border-color: #30483e;
+}
+
+html[data-color-mode='dark'] .js-page input,
+html[data-color-mode='dark'] .js-page select,
+html[data-color-mode='dark'] .js-page textarea {
+  border-color: #3a5147;
+  background-color: #111e19;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page input::placeholder,
+html[data-color-mode='dark'] .js-page textarea::placeholder {
+  color: #91a69a;
+}
+
+html[data-color-mode='dark'] .js-page .js-resume-banner,
+html[data-color-mode='dark'] .js-page .js-match,
+html[data-color-mode='dark'] .js-page .js-readiness {
+  border-color: #30483e;
+  background-color: #172620;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .admin-shell {
+  --adm-tint: #302640;
+  --adm-accent: #b99ae9;
+  --adm-ink: #ecedf5;
+  --adm-danger: #f2a1ad;
+  --adm-rose: #482c38;
+  --adm-paper: #18212b;
+  --adm-canvas: #111922;
+  --adm-shell: #241b32;
+  --adm-soft: #c8b1e9;
+  --adm-surface: #111922;
+  --adm-muted: #aab4c2;
+  --adm-line: #354250;
+  --adm-mint: #a9e2ce;
+  --adm-teal: #79cfb1;
+  background: var(--adm-surface);
+  color: var(--adm-ink);
+}
+
+/* adm-paper is a card surface token; sidebar labels need their own light text. */
+html[data-color-mode='dark'] .admin-shell .adm-logo,
+html[data-color-mode='dark'] .admin-shell .adm-nav-link:not(.is-active),
+html[data-color-mode='dark'] .admin-shell .adm-demo-user {
+  color: #edf0f7;
+}
+
+html[data-color-mode='dark'] .admin-shell .adm-demo-label {
+  color: #a9e2ce;
+}
+
+html[data-color-mode='dark'] .admin-shell .adm-table-action-hint {
+  border: 1px solid var(--adm-line);
+  background: #302640;
+  color: #ecedf5;
+}
+
+html[data-color-mode='dark'] .admin-shell .notification-bell__hint {
+  border-color: var(--adm-line);
+  background: #302640;
+  color: #ecedf5;
+}
+
+html[data-color-mode='dark'] .admin-shell .theme-toggle::after {
+  border-color: var(--adm-line);
+  background: #302640;
+  color: #ecedf5;
+}
+
+html[data-color-mode='dark'] .adm-shell-header {
+  border-color: var(--adm-line);
+  background: rgb(24 33 43 / 96%);
+}
+
+html[data-color-mode='dark'] .adm-card,
+html[data-color-mode='dark'] .adm-table,
+html[data-color-mode='dark'] .adm-form-card,
+html[data-color-mode='dark'] .adm-detail-card {
+  border-color: var(--adm-line);
+  background: var(--adm-paper);
+  color: var(--adm-ink);
+}
+
+html[data-color-mode='dark'] .adm-table-head {
+  background: #282238;
+}
+
+html[data-color-mode='dark'] .admin-shell .adm-profile-change-tools {
+  border-color: var(--adm-line);
+  background: var(--adm-paper);
+}
+
+html[data-color-mode='dark'] .admin-shell .adm-profile-change-search {
+  color: var(--adm-ink);
+}
+
+html[data-color-mode='dark'] .admin-shell .adm-profile-change-filters button:not(.is-active) {
+  border-color: #465064;
+  background: #252d3b;
+  color: #d0baf4;
+}
+
+html[data-color-mode='dark'] .admin-shell .adm-profile-change-filters button:not(.is-active) span {
+  background: #39445a;
+}
+
+html[data-color-mode='dark'] .admin-shell .adm-profile-change-filters button.is-active {
+  border-color: #8060b4;
+  background: #68499a;
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .admin-shell .adm-company-outcome-status[data-status='APPROVED'] p {
+  color: #245b4c;
+}
+
+html[data-color-mode='dark'] .admin-shell .adm-company-outcome-status[data-status='REJECTED'] p {
+  color: #f1c2ca;
+}
+
+html[data-color-mode='dark'] .adm-input,
+html[data-color-mode='dark'] .admin-shell select,
+html[data-color-mode='dark'] .admin-shell textarea,
+html[data-color-mode='dark'] .admin-shell input:not([type='checkbox']):not([type='radio']) {
+  border-color: var(--adm-line);
+  background: #111922;
+  color: var(--adm-ink);
+}
+
+html[data-color-mode='dark'] .admin-shell input::placeholder,
+html[data-color-mode='dark'] .admin-shell textarea::placeholder {
+  color: var(--adm-muted);
+}
+
+html[data-color-mode='dark'] .hr-shell {
+  --hr-ink: #e6edf7;
+  --hr-muted: #a7b5c8;
+  --hr-line: #304056;
+  --hr-soft: #91a8ec;
+  --hr-tint: #263650;
+  --hr-mint: #1b4037;
+  --hr-accent: #a9bdff;
+  --hr-shell: #101b2e;
+  --hr-surface: #121d2e;
+  --hr-canvas: #0d1725;
+  background: var(--hr-surface);
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell-header,
+html[data-color-mode='dark'] .hr-card,
+html[data-color-mode='dark'] .hr-metric,
+html[data-color-mode='dark'] .hr-table-toolbar,
+html[data-color-mode='dark'] .hr-table-card,
+html[data-color-mode='dark'] .hr-button.secondary,
+html[data-color-mode='dark'] .hr-button.danger-outline {
+  border-color: var(--hr-line);
+  background-color: #1a293d;
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-remove-skill-hint {
+  border: 1px solid var(--hr-line);
+  background: #1a293d;
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .notification-bell__hint {
+  border-color: var(--hr-line);
+  background: #1a293d;
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .theme-toggle::after {
+  border-color: var(--hr-line);
+  background: #1a293d;
+  color: var(--hr-ink);
+}
+
+/* Dashboard cards and rows use explicit light-mode colors in hr.css. */
+html[data-color-mode='dark'] .hr-shell .hr-dashboard-context,
+html[data-color-mode='dark'] .hr-shell .hr-dashboard-context span:first-child,
+html[data-color-mode='dark'] .hr-shell .hr-dashboard-metric,
+html[data-color-mode='dark'] .hr-shell .hr-pipeline-card,
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-card,
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-row {
+  border-color: var(--hr-line);
+  background: #1a293d;
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-dashboard-context,
+html[data-color-mode='dark'] .hr-shell .hr-dashboard-context span:first-child {
+  color: #c4d2ff;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-dashboard-metric > strong,
+html[data-color-mode='dark'] .hr-shell .hr-dashboard-metric > b,
+html[data-color-mode='dark'] .hr-shell .hr-pipeline-card > h2,
+html[data-color-mode='dark'] .hr-shell .hr-pipeline-row,
+html[data-color-mode='dark'] .hr-shell .hr-pipeline-row > b,
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-card > h2,
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-row,
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-row > b {
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-pipeline-card > .hr-eyebrow,
+html[data-color-mode='dark'] .hr-shell .hr-pipeline-card > .hr-panel-subtitle,
+html[data-color-mode='dark'] .hr-shell .hr-pipeline-row > span small,
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-card > p,
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-row span small,
+html[data-color-mode='dark'] .hr-shell .hr-score-note {
+  color: var(--hr-muted);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-row:hover,
+html[data-color-mode='dark'] .hr-shell .hr-pipeline-row:hover {
+  background: #22364e;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='SUBMITTED'] {
+  border-color: #40516a;
+  background: #27384e;
+  color: #c4d2e4;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='IN_REVIEW'] {
+  border-color: #65532e;
+  background: #3a3120;
+  color: #f2dda0;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='SHORTLISTED'],
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='ACCEPTED'] {
+  border-color: #315b49;
+  background: #1a352a;
+  color: #9de4c0;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='REJECTED'] {
+  border-color: #68414a;
+  background: #43252c;
+  color: #ffadb4;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='WITHDRAWN'] {
+  border-color: #46566a;
+  background: #293545;
+  color: #c3cfdd;
+}
+
+html[data-color-mode='dark'] .hr-dashboard-content,
+html[data-color-mode='dark'] .hr-content:not(.hr-dashboard-content) {
+  background: var(--hr-surface);
+}
+
+html[data-color-mode='dark'] .hr-table th {
+  border-color: var(--hr-line);
+  background: #202f45;
+  color: #b8c5d7;
+}
+
+html[data-color-mode='dark'] .hr-table td {
+  border-color: var(--hr-line);
+  color: #c1ccda;
+}
+
+html[data-color-mode='dark'] .hr-table td strong,
+html[data-color-mode='dark'] .hr-page-title h1,
+html[data-color-mode='dark'] .hr-dashboard-heading h1 {
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-search,
+html[data-color-mode='dark'] .hr-search input,
+html[data-color-mode='dark'] .hr-table-filters select,
+html[data-color-mode='dark'] .hr-filter,
+html[data-color-mode='dark'] .hr-field input,
+html[data-color-mode='dark'] .hr-field select,
+html[data-color-mode='dark'] .hr-field textarea,
+html[data-color-mode='dark'] .hr-shell input,
+html[data-color-mode='dark'] .hr-shell select,
+html[data-color-mode='dark'] .hr-shell textarea {
+  border-color: #3b4c63;
+  background-color: #111c2b;
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-dashboard-heading p,
+html[data-color-mode='dark'] .hr-header p,
+html[data-color-mode='dark'] .hr-field > span {
+  color: var(--hr-muted);
+}
+
+/* HR pages use several page-specific panels in addition to .hr-card. */
+html[data-color-mode='dark'] .hr-shell .hr-content [class*='-card'],
+html[data-color-mode='dark'] .hr-shell .hr-content .hr-applicant-row,
+html[data-color-mode='dark'] .hr-shell .hr-content .hr-applicant-note,
+html[data-color-mode='dark'] .hr-shell .hr-content .hr-vacancies-list,
+html[data-color-mode='dark'] .hr-shell .hr-content .hr-vacancy-guidance,
+html[data-color-mode='dark'] .hr-shell .hr-content .hr-draft-banner,
+html[data-color-mode='dark'] .hr-shell .hr-content .hr-tips {
+  border-color: var(--hr-line);
+  background-color: #1a293d;
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-page-title h1,
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-toolbar h2,
+html[data-color-mode='dark'] .hr-shell .hr-company-public h2,
+html[data-color-mode='dark'] .hr-shell .hr-company-recruiter h2,
+html[data-color-mode='dark'] .hr-shell .hr-company-verification h2,
+html[data-color-mode='dark'] .hr-shell .hr-company-verification h3,
+html[data-color-mode='dark'] .hr-shell .hr-screening-card h2,
+html[data-color-mode='dark'] .hr-shell .hr-stage-card > strong,
+html[data-color-mode='dark'] .hr-shell .hr-status-updated > strong,
+html[data-color-mode='dark'] .hr-shell .hr-card h2,
+html[data-color-mode='dark'] .hr-shell .hr-card h3,
+html[data-color-mode='dark'] .hr-shell .hr-verification-info > strong {
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-card p {
+  color: var(--hr-muted);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-page-title p,
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-toolbar p,
+html[data-color-mode='dark'] .hr-shell .hr-company-profile-details dt,
+html[data-color-mode='dark'] .hr-shell .hr-company-profile-details dd,
+html[data-color-mode='dark'] .hr-shell .hr-company-recruiter .hr-field-readonly,
+html[data-color-mode='dark'] .hr-shell .hr-company-public > small,
+html[data-color-mode='dark'] .hr-shell .hr-company-recruiter > small,
+html[data-color-mode='dark'] .hr-shell .hr-status-updated > p,
+html[data-color-mode='dark'] .hr-shell .hr-applicant-disclaimer,
+html[data-color-mode='dark'] .hr-shell .hr-screening-card p {
+  color: var(--hr-muted);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-field > span,
+html[data-color-mode='dark'] .hr-shell .hr-applicant-vacancy label > span,
+html[data-color-mode='dark'] .hr-shell .hr-company-public .hr-field > span,
+html[data-color-mode='dark'] .hr-shell .hr-company-recruiter .hr-field > span,
+html[data-color-mode='dark'] .hr-shell .hr-company-profile-details dd,
+html[data-color-mode='dark'] .hr-shell .hr-company-profile-details a {
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-vacancies-head,
+html[data-color-mode='dark'] .hr-shell .hr-applicant-table-head {
+  border-color: var(--hr-line);
+  background: #263650;
+  color: #d0dcf0;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-row,
+html[data-color-mode='dark'] .hr-shell .hr-applicant-row {
+  border-color: var(--hr-line);
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-role span,
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-role small,
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-apps {
+  color: var(--hr-muted);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-status,
+html[data-color-mode='dark'] .hr-shell .hr-text-link,
+html[data-color-mode='dark'] .hr-shell .hr-company-profile-details a {
+  color: #a9bdff;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-actions button,
+html[data-color-mode='dark'] .hr-shell .hr-applicant-row > button,
+html[data-color-mode='dark'] .hr-shell .hr-stage-tabs button:not(.selected) {
+  border: 1px solid #40516a;
+  background: #263650;
+  color: #c4d2ff;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-guidance h2,
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-guidance p,
+html[data-color-mode='dark'] .hr-shell .hr-tips strong,
+html[data-color-mode='dark'] .hr-shell .hr-tips p,
+html[data-color-mode='dark'] .hr-shell .hr-draft-banner strong,
+html[data-color-mode='dark'] .hr-shell .hr-draft-banner span {
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-button:not(.secondary):not(.danger):not(.danger-outline) {
+  color: #122039;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-company-verification-status[data-status='APPROVED'],
+html[data-color-mode='dark'] .hr-shell .hr-verification-alert.approved,
+html[data-color-mode='dark'] .hr-shell .hr-approved-panel,
+html[data-color-mode='dark'] .hr-shell .hr-profile-change-approved {
+  border-color: #326452;
+  background: #1c3e36;
+  color: #b6ebd1;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-company-verification-status[data-status='APPROVED'] p,
+html[data-color-mode='dark'] .hr-shell .hr-verification-alert.approved p,
+html[data-color-mode='dark'] .hr-shell .hr-approved-panel small,
+html[data-color-mode='dark'] .hr-shell .hr-profile-change-approved span {
+  color: #c3dacf;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-company-profile-details > div + div,
+html[data-color-mode='dark'] .hr-shell .hr-company-verification dl > div + div {
+  border-color: var(--hr-line);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-company-verification dt {
+  color: var(--hr-muted);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-company-verification dd {
+  color: var(--hr-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-company-banner {
+  background: linear-gradient(120deg, #263650, #202e42 65%, #1c3e36);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-company-monogram {
+  border-color: var(--hr-line);
+  background: #172335;
+  color: #c4d2ff;
+}
+
+/* The recruiter application list has a separate stylesheet and its own tokens. */
+html[data-color-mode='dark'] .hr-shell .hr-applications-ui {
+  --app-blue: #a9bdff;
+  --app-ink: #e6edf7;
+  --app-muted: #a7b5c8;
+  --app-line: #304056;
+  --app-tint: #263650;
+  color: var(--app-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-app-panel {
+  border-color: var(--app-line);
+  background: #1a293d;
+  color: var(--app-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-app-filter {
+  color: var(--app-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-app-filter select {
+  border-color: #3b4c63;
+  background-color: #111c2b;
+  color: var(--app-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-app-table th {
+  background: #263650;
+  color: #d0dcf0;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-app-table td {
+  border-color: var(--app-line);
+  color: var(--app-ink);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-app-status[data-status='ACCEPTED'],
+html[data-color-mode='dark'] .hr-shell .hr-app-status[data-status='SHORTLISTED'] {
+  border: 1px solid #326452;
+  background: #1c3e36;
+  color: #b6ebd1;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-app-status[data-status='REJECTED'],
+html[data-color-mode='dark'] .hr-shell .hr-app-status[data-status='WITHDRAWN'] {
+  border: 1px solid #68404a;
+  background: #392831;
+  color: #f2b7c0;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-app-button:not([data-action='ACCEPTED']):not([data-action='REJECTED']) {
+  border-color: #40516a;
+  background: #263650;
+  color: #c4d2ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle {
+    transition: none;
+  }
+}
+
+/* Shared notification controls and popover follow the active role theme. */
+html[data-color-mode='dark'] .notification-bell__trigger {
+  border-color: #465769;
+  background: #202d3a;
+  color: var(--notification-accent, #c7d2e2);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+html[data-color-mode='dark'] .notification-bell__trigger:hover {
+  border-color: #71839a;
+  background: #29394a;
+  box-shadow: 0 5px 14px rgb(0 0 0 / 30%);
+}
+
+html[data-color-mode='dark'] .notification-bell__hint {
+  border-color: #3d4e62;
+  background: #182536;
+  color: #e6edf7;
+}
+
+html[data-color-mode='dark'] .notification-bell__panel {
+  border-color: #3d4e62;
+  background: #182536;
+  color: #e6edf7;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+}
+
+html[data-color-mode='dark'] .notification-bell__heading {
+  border-color: #334459;
+}
+
+html[data-color-mode='dark'] .notification-bell__heading button,
+html[data-color-mode='dark'] .notification-bell__panel li span,
+html[data-color-mode='dark'] .notification-bell__panel li time,
+html[data-color-mode='dark'] .notification-bell__empty,
+html[data-color-mode='dark'] .notification-bell__error[role='status'] {
+  color: #aab9cb;
+}
+
+html[data-color-mode='dark'] .notification-bell__demo {
+  border-color: #3a4e6c;
+  background: #202f49;
+  color: #c4d2ff;
+}
+
+html[data-color-mode='dark'] .notification-bell__demo:hover:not(:disabled) {
+  background: #2b3d5a;
+}
+
+html[data-color-mode='dark'] .notification-bell__panel li + li {
+  border-color: #334459;
+}
+
+html[data-color-mode='dark'] .notification-bell__panel li.is-unread a {
+  background: #202f49;
+}
+
+/* Job Seeker notifications use the same green palette as the workspace. */
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__trigger {
+  border-color: #30483e;
+  background: #172620;
+  color: #7ed3ad;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__trigger:hover {
+  border-color: #4d7663;
+  background: #1a352a;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__hint {
+  border-color: #30483e;
+  background: #1a352a;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .theme-toggle::after {
+  border-color: #30483e;
+  background: #1a352a;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__panel {
+  border-color: #30483e;
+  background: #172620;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__heading {
+  border-color: #30483e;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__heading button,
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__panel li span,
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__panel li time,
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__empty,
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__error[role='status'] {
+  color: #a8bab1;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__demo {
+  border-color: #315e4b;
+  background: #1a352a;
+  color: #b6ebd1;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__demo:hover:not(:disabled) {
+  background: #24523e;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__panel li + li {
+  border-color: #30483e;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__panel li.is-unread a {
+  background: #1a352a;
+}
+
+/* The shared footer is used by all three workspaces. */
+html[data-color-mode='dark'] .footer {
+  border-color: #344254;
+  color: #c3cfdd;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-footer {
+  border-color: var(--hr-line);
+  color: var(--hr-muted);
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-footer button {
+  color: #c3cfdd;
+}
+
+/* Profile editor sections define their own light-theme text and button colors. */
+html[data-color-mode='dark'] .js-page .js-profile-entries,
+html[data-color-mode='dark'] .js-page .js-profile-entries h3,
+html[data-color-mode='dark'] .js-page .js-profile-entry-details h4 {
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-profile-entries p,
+html[data-color-mode='dark'] .js-page .js-profile-entry-details p,
+html[data-color-mode='dark'] .js-page .js-profile-entry-empty {
+  color: #a8bab1;
+}
+
+html[data-color-mode='dark'] .js-page .js-profile-entries .js-profile-entry {
+  border-color: #30483e;
+}
+
+html[data-color-mode='dark'] .js-page .js-entry-button {
+  border: 1px solid #315e4b;
+  background: #1a352a;
+  color: #b6ebd1;
+}
+
+html[data-color-mode='dark'] .js-page .js-entry-button:hover:not(:disabled) {
+  background: #24523e;
+}
+
+html[data-color-mode='dark'] .js-page .js-entry-button--primary,
+html[data-color-mode='dark'] .js-page .js-profile-edit-actions .js-button--primary {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page .js-entry-button--primary:hover:not(:disabled),
+html[data-color-mode='dark'] .js-page .js-profile-edit-actions .js-button--primary:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .auth-message--jobseeker {
+  border: 1px solid #30483e;
+  background: #172620;
+  color: #e5eee9;
+  box-shadow: 0 18px 60px rgb(0 0 0 / 45%);
+}
+
+html[data-color-mode='dark'] .auth-message--jobseeker::backdrop {
+  background: rgb(3 10 8 / 72%);
+}
+
+html[data-color-mode='dark'] .auth-message--jobseeker .auth-message-label:not(.is-danger) {
+  color: #7ed3ad;
+}
+
+html[data-color-mode='dark'] .auth-message--jobseeker .auth-message-detail {
+  background: #1a352a;
+  color: #cbd9d1;
+}
+
+html[data-color-mode='dark'] .auth-message--jobseeker .auth-message-actions button:not(.auth-message-primary) {
+  border-color: #3a5147;
+  background: #1a2822;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .auth-message--jobseeker .auth-message-actions .auth-message-primary:not(.is-danger) {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .auth-message--jobseeker .auth-message-actions .auth-message-primary:not(.is-danger):hover:not(:disabled) {
+  background: #337454;
+}
+
+/* Shared confirmation and feedback dialogs across auth and HR screens. */
+html[data-color-mode='dark'] .auth-message:not(.auth-message--jobseeker):not(.auth-message--admin) {
+  border: 1px solid #34475a;
+  background: #182432;
+  color: #e5edf5;
+  box-shadow: 0 18px 60px rgb(0 0 0 / 45%);
+}
+
+html[data-color-mode='dark'] .auth-message:not(.auth-message--jobseeker):not(.auth-message--admin)::backdrop {
+  background: rgb(4 10 18 / 72%);
+}
+
+html[data-color-mode='dark'] .auth-message:not(.auth-message--jobseeker):not(.auth-message--admin) .auth-message-label:not(.is-danger) {
+  color: #9bbbe5;
+}
+
+html[data-color-mode='dark'] .auth-message:not(.auth-message--jobseeker):not(.auth-message--admin) .auth-message-detail {
+  background: #202f40;
+  color: #cbd7e3;
+}
+
+html[data-color-mode='dark'] .auth-message:not(.auth-message--jobseeker):not(.auth-message--admin) .auth-message-actions button:not(.auth-message-primary) {
+  border-color: #3b4d60;
+  background: #202f40;
+  color: #e5edf5;
+}
+
+html[data-color-mode='dark'] .auth-message:not(.auth-message--jobseeker):not(.auth-message--admin) .auth-message-actions .auth-message-primary:not(.is-danger) {
+  border-color: #3b6594;
+  background: #294f78;
+  color: #f2f7ff;
+}
+
+html[data-color-mode='dark'] .auth-message:not(.auth-message--jobseeker):not(.auth-message--admin) .auth-message-actions .auth-message-primary:not(.is-danger):hover:not(:disabled) {
+  background: #35638f;
+}
+
+html[data-color-mode='dark'] .auth-message--admin {
+  --adm-tint: #28213a;
+  --adm-accent: #c4a8f0;
+  --adm-ink: #eee8fa;
+  --adm-paper: #f8f4ff;
+  border: 1px solid #45365c;
+  background: #211a2d;
+  color: #eee8fa;
+  box-shadow: 0 18px 60px rgb(0 0 0 / 45%);
+}
+
+html[data-color-mode='dark'] .auth-message--admin::backdrop {
+  background: rgb(12 7 20 / 72%);
+}
+
+html[data-color-mode='dark'] .auth-message--admin .auth-message-label:not(.is-danger) {
+  color: #c4a8f0;
+}
+
+html[data-color-mode='dark'] .auth-message--admin .auth-message-detail,
+html[data-color-mode='dark'] .auth-message--admin .auth-message-actions button:not(.auth-message-primary) {
+  border-color: #45365c;
+  background: #28213a;
+  color: #ded0f4;
+}
+
+html[data-color-mode='dark'] .auth-message--admin .auth-message-actions .auth-message-primary:not(.is-danger) {
+  border-color: #7558a8;
+  background: #5b4387;
+  color: #fbf8ff;
+}
+
+html[data-color-mode='dark'] .auth-message--admin .auth-message-actions .auth-message-primary:not(.is-danger):hover:not(:disabled) {
+  background: #6c519c;
+}
+
+html[data-color-mode='dark'] .auth-message .auth-message-label.is-danger {
+  color: #ff9aa2;
+}
+
+html[data-color-mode='dark'] .auth-message .auth-message-actions .auth-message-primary.is-danger {
+  border-color: #a63b49;
+  background: #87303b;
+  color: #fff4f4;
+}

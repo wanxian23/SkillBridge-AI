@@ -91,7 +91,7 @@ export default function UserAccountsPage() {
     key: user.userId,
     cells: [
       <>
-        {user.fullName}
+        <span className="adm-user-name">{user.fullName}</span>
         <span className="adm-cell-sub">{user.email}</span>
       </>,
       roleLabel(user.role),

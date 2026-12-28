@@ -1,0 +1,140 @@
+.theme-toggle {
+  position: relative;
+  z-index: 31;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #d7e1ec;
+  border-radius: 50%;
+  background: #fff;
+  color: #34536c;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgb(18 44 77 / 9%);
+  transition: transform 240ms ease, box-shadow 240ms ease, color 240ms ease,
+    background-color 240ms ease, border-color 240ms ease;
+}
+
+.theme-toggle::after {
+  position: absolute;
+  z-index: 32;
+  top: calc(100% + 8px);
+  right: 0;
+  padding: 6px 9px;
+  border: 1px solid #2c4963;
+  border-radius: 6px;
+  background: #173451;
+  color: #fff;
+  content: attr(data-tooltip);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
+}
+
+.theme-toggle:hover::after,
+.theme-toggle:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.theme-toggle:hover {
+  transform: translateY(-2px) scale(1.04);
+  border-color: #9db9d3;
+  background: #f4f8fc;
+  box-shadow: 0 6px 16px rgb(18 44 77 / 17%);
+}
+
+.theme-toggle:active {
+  transform: translateY(0) scale(.92);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid #77bfa8;
+  outline-offset: 3px;
+}
+
+.theme-toggle svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  transform-origin: center;
+  transition: transform 260ms ease;
+}
+
+.theme-toggle__symbol {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: theme-icon-appear 680ms cubic-bezier(.22,.61,.36,1);
+  transition: transform 260ms ease;
+}
+
+.theme-toggle:hover svg {
+  transform: rotate(-10deg) scale(1.08);
+}
+
+.theme-toggle.is-dark:hover svg {
+  transform: rotate(14deg) scale(1.08);
+}
+
+.theme-toggle:hover .theme-toggle__symbol {
+  transform: rotate(14deg) scale(1.04);
+}
+
+.theme-toggle.is-dark:hover .theme-toggle__symbol {
+  transform: rotate(-14deg) scale(1.04);
+}
+
+.theme-toggle:active svg {
+  transform: rotate(12deg) scale(.9);
+}
+
+.theme-toggle:active .theme-toggle__symbol {
+  transform: rotate(35deg) scale(.9);
+}
+
+html[data-color-mode='dark'] .theme-toggle {
+  border-color: #465769;
+  background: #202d3a;
+  color: #f2c96d;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+}
+
+html[data-color-mode='dark'] .theme-toggle:hover {
+  border-color: #8191a5;
+  background: #2b3a49;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 30%);
+}
+
+@keyframes theme-icon-appear {
+  from { opacity: .55; transform: rotate(-120deg) scale(.75); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle,
+  .theme-toggle::after,
+  .theme-toggle svg,
+  .theme-toggle__symbol {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .theme-toggle {
+    width: 36px;
+    height: 36px;
+  }
+}

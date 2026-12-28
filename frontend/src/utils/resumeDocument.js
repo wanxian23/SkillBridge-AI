@@ -2,7 +2,7 @@ import { resumeEntries } from './resumeEntries.js'
 
 export function buildResumeDocument(resume) {
   const sections = []
-  const { education, experience, skillEntries } = resumeEntries(resume)
+  const { education, experience, skillEntries, projects } = resumeEntries(resume)
 
   function add(title, blocks) {
     const filled = blocks.filter(block => [block.text, block.title, block.date, block.subtitle].some(value => value?.trim()))
@@ -26,7 +26,7 @@ export function buildResumeDocument(resume) {
   const work = experience.filter(entry => !internships.includes(entry))
   add('Work experience', [...work.map(workBlock), { text: resume.extraWork }])
   add('Internship (Latihan Industri)', internships.map(workBlock))
-  add('Projects', [{ title: resume.project, text: resume.projectDescription }])
+  add('Projects', projects.map(project => ({ title: project.name, text: project.details })))
   add('Co-curricular activities', [{ text: resume.activities }])
   add('Skills', [
     ...skillEntries.map(item => ({ title: joined([item.name, item.proficiency], ' – '), text: item.description })),

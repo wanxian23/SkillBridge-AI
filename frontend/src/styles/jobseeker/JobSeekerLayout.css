@@ -20,17 +20,142 @@ Colour code	Purpose
     margin-left: 226px; /* Width of the sidebar */
     background-color: #f2f8f5;
     min-height: 100vh; /* Ensure it takes full height */
-    padding: 10px 40px 0px 40px;
-    overflow-y: auto; /* Allow vertical scrolling if content overflows */
-    
+    padding: 0 40px;
+}
+
+/* Resume Preview fills the viewport when short and grows with its A4 pages. */
+.jobseeker-main--resume-preview {
+    height: 100vh;
+    min-height: 100vh;
+    overflow-y: auto;
+}
+.jobseeker-main--resume-preview .jobseeker-content {
+    flex: 0 0 auto;
+    min-height: auto;
+}
+.jobseeker-main--resume-preview > .footer {
+    margin-top: auto;
 }
 
 /* Header Styling */
 .jobseeker-header {
-    color: #113D35;
+    position: sticky;
+    top: 0;
+    z-index: 20;
     display: flex;
+    min-height: 76px;
+    align-items: center;
     justify-content: space-between;
-    user-select: none;
+    gap: 20px;
+    margin: 0 -40px 26px;
+    padding: 12px 40px;
+    border-bottom: 1px solid #dce9e2;
+    background: rgb(255 255 255 / 92%);
+    color: #113d35;
+    box-shadow: 0 5px 18px rgb(17 61 53 / 5%);
+    backdrop-filter: blur(14px);
+}
+
+.jobseeker-header__workspace {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #42635b;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+}
+
+.jobseeker-header__status {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #159b77;
+    box-shadow: 0 0 0 4px #e2f5ed;
+}
+
+.jobseeker-header__account {
+    --notification-accent: #176b57;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+}
+
+.jobseeker-header__identity {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    text-align: right;
+}
+
+.jobseeker-header__name {
+    overflow: hidden;
+    color: #153e36;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+  text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.jobseeker-header__role {
+    color: #71877f;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.jobseeker-header__avatar {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    overflow: hidden;
+    place-items: center;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #d4f2e4, #c4e4d7);
+    box-shadow: 0 0 0 1px #c4ddd1, 0 3px 9px rgb(17 61 53 / 10%);
+    color: #176b57;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.jobseeker-header__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+@media (max-width: 700px) {
+    .jobseeker-main {
+        padding-inline: 18px;
+    }
+
+    .jobseeker-header {
+        min-height: 66px;
+        margin-inline: -18px;
+        padding-inline: 18px;
+    }
+
+    .jobseeker-header__workspace {
+        font-size: 10px;
+    }
+
+    .jobseeker-header__account {
+        gap: 8px;
+    }
+
+    .jobseeker-header__name {
+        max-width: 34vw;
+        font-size: 12px;
+    }
+
+    .jobseeker-header__avatar {
+        width: 36px;
+        height: 36px;
+    }
 }
 
 /* Sidebar Styling (Left Side) */
@@ -117,26 +242,83 @@ Colour code	Purpose
     margin-top: auto;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid rgb(166 232 205 / 22%);
 }
 
-.jobseeker-sidebar .logout-section h3 {
-    line-height: 1.5;
+.jobseeker-sidebar .jobseeker-account-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid rgb(166 232 205 / 16%);
+    border-radius: 10px;
+    background: rgb(255 255 255 / 5%);
 }
 
-.jobseeker-sidebar .logout-section h3 span {
-    color: white;
-    font-size: small;
+.jobseeker-sidebar .jobseeker-account-avatar {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: #a6e8cd;
+    color: #113d35;
+    font-size: 12px;
+    font-weight: 700;
+    overflow: hidden;
+}
+
+.jobseeker-sidebar .jobseeker-account-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.jobseeker-sidebar .jobseeker-account-details {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.jobseeker-sidebar .jobseeker-account-label {
+    color: #a6e8cd;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    line-height: 1.2;
+}
+
+.jobseeker-sidebar .jobseeker-account-details .jobseeker-name {
+    min-width: 0;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.jobseeker-sidebar .jobseeker-account-email {
+    min-width: 0;
+    color: #b8d9c9;
+    font-size: 9px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 .jobseeker-sidebar .logout-section .logout-button {
     width: 100%;
-    border: 0;
-    padding: 10px;
+    min-height: 40px;
+    border: 1px solid transparent;
+    padding: 9px 12px;
     text-align: center;
     cursor: pointer;
-    transition: background-color 0.2s ease;
-    border-radius: 8px;
+    transition: background-color 0.2s ease, border-color 0.2s ease,
+        color 0.2s ease, transform 0.2s ease;
+    border-radius: 9px;
     background-color: #E3F5EB;
     color: #113D35;
     font-weight: 600;
@@ -144,7 +326,30 @@ Colour code	Purpose
     text-decoration: none;
 }
 
+.jobseeker-sidebar .logout-section > div .logout-button {
+    border-color: rgb(166 232 205 / 35%);
+    background: transparent;
+    color: #d9f4e8;
+}
+
 .jobseeker-sidebar .logout-button:hover {
-    background-color: #D1E8D5;
+    transform: translateY(-1px);
+    background-color: #f2fff7;
+}
+
+.jobseeker-sidebar .logout-section > div .logout-button:hover {
+    border-color: #a6e8cd;
+    background: rgb(166 232 205 / 12%);
+    color: #fff;
+}
+
+.jobseeker-sidebar .logout-button:focus-visible {
+    outline: 3px solid #a6e8cd;
+    outline-offset: 2px;
+}
+
+.jobseeker-sidebar .logout-button:disabled {
+    cursor: wait;
+    opacity: .65;
 }
 

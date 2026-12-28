@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import AuthMessage from '../../components/auth/AuthMessage'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
-import ResumeDocument from '../../components/jobseeker/ResumeDocument'
+import ResumeStudioPagination from '../../components/jobseeker/ResumeStudioPagination'
 import useApiLoad from '../../hooks/useApiLoad'
 import { getResume, saveResume } from '../../services/resumeDrafts'
 import { buildResumeDocument } from '../../utils/resumeDocument'
@@ -39,8 +39,9 @@ function ResumePreview({ resume, working }) {
   const [confirmUpdate, setConfirmUpdate] = useState(false)
   const [exportOptions, setExportOptions] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [overflow, setOverflow] = useState(false)
   const paper = useRef(null)
-  const resumeDocument = buildResumeDocument(resume)
+  const resumeDocument = useMemo(() => buildResumeDocument(resume), [resume])
   const missing = missingResumeDetails(resume)
   const editPath = resume.id ? `/jobseeker/resume-studio/${resume.id}/edit` : '/jobseeker/resume-studio/new'
 
@@ -61,6 +62,7 @@ function ResumePreview({ resume, working }) {
   }
 
   async function exportResume(format) {
+    if (overflow) return
     setExportOptions(false)
     setExporting(true)
     setError('')
@@ -85,13 +87,13 @@ function ResumePreview({ resume, working }) {
   }
 
   return (
-    <div className="js-page">
+    <div className="js-page js-resume-preview">
       <PageHeading
         title="Review your resume"
         subtitle={`${resume.name} · ${resume.title} · Review and complete any missing details.`}
       />
       <div className="js-preview-columns">
-        <ResumeDocument document={resumeDocument} paperRef={paper} />
+        <ResumeStudioPagination document={resumeDocument} paperRef={paper} onOverflow={setOverflow} />
         <div className="js-stack">
           <Card
             title={
@@ -100,6 +102,11 @@ function ResumePreview({ resume, working }) {
                 : 'Ready for your review'
             }
           >
+            {overflow && (
+              <p className="js-error" role="alert">
+                Your resume exceeds two A4 pages. Edit the resume to shorten it before exporting.
+              </p>
+            )}
             <p>
               The preview uses only information already entered. Missing facts
               are not invented.
@@ -124,7 +131,7 @@ function ResumePreview({ resume, working }) {
             <Button variant="tint" disabled={saving} onClick={() => navigate(editPath, { state: { working: working ? resume : null } })}>
               Edit resume
             </Button>
-            <Button variant="tint" showArrow={false} disabled={saving || exporting} onClick={() => setExportOptions(true)}>
+            <Button variant="tint" showArrow={false} disabled={saving || exporting || overflow} onClick={() => setExportOptions(true)}>
               {exporting ? 'Preparing export…' : 'Export resume'}
             </Button>
           </div>
@@ -140,7 +147,7 @@ function ResumePreview({ resume, working }) {
       </div>
       {exportOptions && (
         <AuthMessage className="auth-message--jobseeker" label="Export" title="Export resume"
-          message="Choose Word for an editable document. For PDF, select Save as PDF in your browser’s print dialog."
+          message="For the two-page A4 layout, choose PDF and select Save as PDF in the print dialog. Word pagination may vary by device."
           action={{ label: 'PDF', run: () => exportResume('pdf') }}
           secondary={{ label: 'Word (.docx)', run: () => exportResume('docx') }}
           onDismiss={() => setExportOptions(false)} />

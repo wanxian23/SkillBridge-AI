@@ -5,6 +5,8 @@ import Footer from '../components/common/Footer'
 import SignOutButton from '../components/auth/SignOutButton'
 import AdminProfileProvider from '../context/AdminProfileProvider'
 import { useAdminProfile } from '../hooks/useAdminProfile'
+import NotificationBell from '../components/common/NotificationBell'
+import ThemeToggle from '../components/common/ThemeToggle'
 
 const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Admin overview', icon: 'home' },
@@ -17,8 +19,14 @@ const NAV_ITEMS = [
   { to: '/admin/profile', label: 'My profile', icon: 'user' },
 ]
 
+function getInitials(name) {
+  return name.trim().split(/\s+/).slice(0, 2)
+    .map(part => part[0]?.toUpperCase()).join('') || 'AD'
+}
+
 function AdminShell() {
   const { profile } = useAdminProfile()
+  const adminName = profile?.fullName || 'Administrator'
 
   return (
     <div className="admin-shell">
@@ -44,13 +52,35 @@ function AdminShell() {
         </nav>
 
         <div className="adm-sidebar-footer">
-          <p className="adm-demo-label">CURRENT LOGIN</p>
-          <p className="adm-demo-user">{profile?.fullName ?? 'Administrator'}</p>
+          <div className="adm-sidebar-account">
+            <span className="adm-sidebar-account__avatar" aria-hidden="true">{getInitials(adminName)}</span>
+            <div className="adm-sidebar-account__details">
+              <p className="adm-demo-label">CURRENT LOGIN</p>
+              {profile?.email && <p className="adm-demo-email">{profile.email}</p>}
+            </div>
+          </div>
           <SignOutButton className="adm-signout" messageClassName="auth-message--admin" allowGoogleLink={false} />
         </div>
       </aside>
 
       <main className="adm-main">
+        <header className="adm-shell-header">
+          <div className="adm-shell-header__workspace">
+            <span className="adm-shell-header__status" aria-hidden="true" />
+            <span>Administrator workspace</span>
+          </div>
+          <div className="adm-shell-header__account">
+            <NotificationBell />
+            <ThemeToggle />
+            <div className="adm-shell-header__identity">
+              <span>{adminName}</span>
+              <small>Administrator</small>
+            </div>
+            <div className="adm-shell-header__avatar" aria-hidden="true">
+              {getInitials(adminName)}
+            </div>
+          </div>
+        </header>
         <Outlet />
         <Footer />
       </main>
