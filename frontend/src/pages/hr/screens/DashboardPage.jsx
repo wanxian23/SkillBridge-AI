@@ -66,11 +66,13 @@ export function DashboardPage({ go, recruiterProfile }) {
         </section>
         <section className="hr-card hr-snapshot-card">
           <h2>Recent applications</h2>
-          {applicants.slice(0, 5).map(application => (
+          {applicants.slice(0, 3).map(application => (
             <button className="hr-snapshot-row" key={application.id}
               onClick={() => go(`applicants/detail/${encodeURIComponent(application.id)}`)}>
               <span><strong>{application.name}</strong><small>{application.title}</small></span>
-              <b>{statusLabels[application.status]}</b>
+              <b className="hr-snapshot-status" data-status={application.status}>
+                {statusLabels[application.status] || 'Submitted'}
+              </b>
             </button>
           ))}
           {applications.status === 'ready' && applicants.length === 0 && <p>No applications yet.</p>}

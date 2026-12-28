@@ -272,6 +272,9 @@ function JobDetails({ jobId }) {
           </Button>
         )}
         {details.openForApplications !== false && <Button to={`${jobPath}/skill-gaps`} variant="tint">Analyse skill gaps</Button>}
+        {details.openForApplications !== false && <Button to={`/jobseeker/mock-interview?vacancyId=${encodeURIComponent(job.id)}`} variant="tint">
+          Practise interview for this vacancy
+        </Button>}
       </div>
     </div>
   )

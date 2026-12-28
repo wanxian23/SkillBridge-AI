@@ -36,7 +36,7 @@ export default function JobSeekerLayout() {
                 but why not direct import, because those files are dynamic, which page change whenever user click on it
                 so, static use import while dynamic use Outlet, so that it can change the page whenever user click on it
             */}
-          <Outlet context={{ fullName }} />
+          <Outlet context={{ fullName, profilePhoto }} />
         </main>
         <Footer />
       </div>

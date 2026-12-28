@@ -31,6 +31,7 @@ const JobSeekerSidebar = ({ fullName, email, profilePhoto }) => {
       icon: applicationsIcon,
       path: '/jobseeker/applications',
     },
+    { label: 'Mock Interview', icon: personIcon, path: '/jobseeker/mock-interview' },
     { label: 'My Profile', icon: personIcon, path: '/jobseeker/profile' },
   ]
 

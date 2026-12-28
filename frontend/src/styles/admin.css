@@ -359,7 +359,12 @@
   font-size: 14px;
   font-weight: 700;
   text-overflow: ellipsis;
+  text-transform: uppercase;
   white-space: nowrap;
+}
+
+.adm-user-name {
+  text-transform: uppercase;
 }
 
 .adm-shell-header__identity small {

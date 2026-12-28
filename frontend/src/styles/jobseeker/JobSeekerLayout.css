@@ -96,6 +96,7 @@ Colour code	Purpose
     font-size: 14px;
     font-weight: 700;
     text-overflow: ellipsis;
+  text-transform: uppercase;
     white-space: nowrap;
 }
 

@@ -46,6 +46,104 @@ html[data-color-mode='dark'] .js-page {
   --js-tint: #1a352a;
 }
 
+html[data-color-mode='dark'] .js-page .js-interview-permissions > div,
+html[data-color-mode='dark'] .js-page .js-interview-checklist,
+html[data-color-mode='dark'] .js-page .js-interview-interviewer,
+html[data-color-mode='dark'] .js-page .js-interview-mode,
+html[data-color-mode='dark'] .js-page .js-interview-mic-check,
+html[data-color-mode='dark'] .js-page .js-interview-transcript-card,
+html[data-color-mode='dark'] .js-page .js-interview-controls,
+html[data-color-mode='dark'] .js-page .js-interview-criteria article,
+html[data-color-mode='dark'] .js-page .js-interview-next-practice {
+  border-color: #30483e;
+  background: #1a2822;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-controls {
+  background: rgb(26 40 34 / 96%);
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-field,
+html[data-color-mode='dark'] .js-page .js-interview-permissions strong,
+html[data-color-mode='dark'] .js-page .js-interview-mode strong,
+html[data-color-mode='dark'] .js-page .js-interview-mic-check strong,
+html[data-color-mode='dark'] .js-page .js-interview-overview li,
+html[data-color-mode='dark'] .js-page .js-interview-room-top > strong,
+html[data-color-mode='dark'] .js-page .js-interview-transcript-pair p,
+html[data-color-mode='dark'] .js-page .js-interview-transcript-current p,
+html[data-color-mode='dark'] .js-page .js-interview-interviewer strong,
+html[data-color-mode='dark'] .js-page .js-interview-camera-off strong,
+html[data-color-mode='dark'] .js-page .js-interview-question h2,
+html[data-color-mode='dark'] .js-page .js-interview-report h3,
+html[data-color-mode='dark'] .js-page .js-interview-criteria article > div {
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-field input,
+html[data-color-mode='dark'] .js-page .js-interview-field select,
+html[data-color-mode='dark'] .js-page .js-interview-answer-form textarea {
+  border-color: #3a5147;
+  background: #101c19;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-vacancy-context {
+  border-color: #315e4b;
+  background: #1a352a;
+  color: #e5eee9;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-camera,
+html[data-color-mode='dark'] .js-page .js-interview-question,
+html[data-color-mode='dark'] .js-page .js-interview-progress-card {
+  border-color: #315e4b;
+  background: #1a352a;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-mode-check,
+html[data-color-mode='dark'] .js-page .js-interview-mic-check.is-ready {
+  color: #9de4c0;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-progress {
+  background: #30483e;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-transcript-pair,
+html[data-color-mode='dark'] .js-page .js-interview-transcript-current,
+html[data-color-mode='dark'] .js-page .js-interview-overview > p {
+  border-color: #30483e;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-mic-icon,
+html[data-color-mode='dark'] .js-page .js-interview-mode-icon,
+html[data-color-mode='dark'] .js-page .js-interview-overview li > span {
+  background: #1a352a;
+  color: #9de4c0;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-question > span,
+html[data-color-mode='dark'] .js-page .js-interview-criteria article b {
+  color: #7ed3ad;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-score {
+  border-color: #315e4b;
+  background: #1a352a;
+  color: #b6ebd1;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-report-top .js-interview-criteria {
+  border-color: #30483e;
+  background: #1a2822;
+}
+
+html[data-color-mode='dark'] .js-page .js-interview-camera > button {
+  border-color: #3a5147;
+  background: #172620;
+  color: #e5eee9;
+}
+
 /* Saved analysis and roadmap lists have their own white surface, separate from
    the reusable card component. Keep both the list and its rows in the dark palette. */
 html[data-color-mode='dark'] .js-page .js-saved-list-panel,
@@ -179,6 +277,26 @@ html[data-color-mode='dark'] .js-page .js-application-browse-actions .js-button 
 }
 
 html[data-color-mode='dark'] .js-page .js-application-browse-actions .js-button:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .js-page.js-review .js-actions .js-button--primary {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page.js-review .js-actions .js-button--primary:hover:not(:disabled) {
+  background: #337454;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-decision-actions .js-button--primary {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-decision-actions .js-button--primary:hover:not(:disabled) {
   background: #337454;
 }
 
@@ -453,6 +571,37 @@ html[data-color-mode='dark'] .hr-shell .hr-score-note {
 html[data-color-mode='dark'] .hr-shell .hr-snapshot-row:hover,
 html[data-color-mode='dark'] .hr-shell .hr-pipeline-row:hover {
   background: #22364e;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='SUBMITTED'] {
+  border-color: #40516a;
+  background: #27384e;
+  color: #c4d2e4;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='IN_REVIEW'] {
+  border-color: #65532e;
+  background: #3a3120;
+  color: #f2dda0;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='SHORTLISTED'],
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='ACCEPTED'] {
+  border-color: #315b49;
+  background: #1a352a;
+  color: #9de4c0;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='REJECTED'] {
+  border-color: #68414a;
+  background: #43252c;
+  color: #ffadb4;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-snapshot-status[data-status='WITHDRAWN'] {
+  border-color: #46566a;
+  background: #293545;
+  color: #c3cfdd;
 }
 
 html[data-color-mode='dark'] .hr-dashboard-content,
