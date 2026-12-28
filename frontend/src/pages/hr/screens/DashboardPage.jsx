@@ -31,10 +31,6 @@ export function DashboardPage({ go, recruiterProfile }) {
 
   return (
     <>
-      <div className="hr-dashboard-context">
-        <span>HR / RECRUITER</span>
-        <span>{recruiterProfile?.name || 'HR / RECRUITER'}</span>
-      </div>
       <header className="hr-dashboard-heading">
         <div>
           <h1>Recruitment overview</h1>

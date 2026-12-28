@@ -46,11 +46,14 @@ public class JobSeekerApplicationService {
     private final JdbcTemplate jdbc;
     private final JobSeekerResumeService resumes;
     private final ObjectMapper json;
+    private final NotificationService notifications;
 
-    public JobSeekerApplicationService(JdbcTemplate jdbc, JobSeekerResumeService resumes, ObjectMapper json) {
+    public JobSeekerApplicationService(JdbcTemplate jdbc, JobSeekerResumeService resumes, ObjectMapper json,
+                                      NotificationService notifications) {
         this.jdbc = jdbc;
         this.resumes = resumes;
         this.json = json;
+        this.notifications = notifications;
     }
 
     public record Application(String id, String jobId, String title, String company, String location, String status,
@@ -121,7 +124,17 @@ public class JobSeekerApplicationService {
                 """, id, resumeKey, json.writeValueAsString(review.resume()), vacancy, owner,
                 salary == null ? null : salary.min(), salary == null ? null : salary.max(),
                 salary == null ? null : "MYR", salary == null ? null : salary.period());
-        return get(owner, id);
+        Application application = get(owner, id);
+        String recruiterId = jdbc.queryForObject("""
+                SELECT RECRUITER_UserID FROM JOB_VACANCY WHERE JobID = ?
+                """, String.class, vacancy);
+        notifications.notifyUser(owner, "Application submitted: " + application.title(),
+                "Your application for " + application.title() + " at " + application.company() + " was submitted.",
+                "/jobseeker/applications/" + id);
+        notifications.notifyUser(recruiterId, "New applicant: " + application.title(),
+                "A job seeker applied for " + application.title() + ". Review the application in your recruiter workspace.",
+                "/hr/applicants");
+        return application;
     }
 
     private Application application(ResultSet row, int index) throws SQLException {

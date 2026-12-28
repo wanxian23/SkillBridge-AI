@@ -1633,6 +1633,12 @@
   font-weight: 600;
 }
 
+.js-saved-roadmap__status[data-status="NOT_STARTED"] {
+  border-color: #b8d5c4;
+  background: #e8f3ec;
+  color: #285b41;
+}
+
 .js-saved-roadmap__status[data-status="IN_PROGRESS"],
 .js-resume-list [data-status="DRAFT"] {
   border-color: #e3bd64;

@@ -17,9 +17,12 @@ import java.util.Set;
 public class AdminCompanyVerificationService {
     private static final Set<String> DECISIONS = Set.of("APPROVED", "REJECTED", "CHANGES_REQUESTED");
     private final AdminCompanyVerificationRepository submissions;
+    private final NotificationService notifications;
 
-    public AdminCompanyVerificationService(AdminCompanyVerificationRepository submissions) {
+    public AdminCompanyVerificationService(AdminCompanyVerificationRepository submissions,
+                                           NotificationService notifications) {
         this.submissions = submissions;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -57,6 +60,15 @@ public class AdminCompanyVerificationService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "This submission changed or is missing evidence required for approval. Reload the review before trying again.");
         }
+        String title = switch (input.status()) {
+            case "APPROVED" -> "Company verification approved";
+            case "REJECTED" -> "Company verification rejected";
+            default -> "Company verification needs updates";
+        };
+        String message = "Your company verification was "
+                + input.status().toLowerCase(java.util.Locale.ROOT).replace('_', ' ') + ".";
+        if (!reason.isEmpty()) message += " Admin note: " + reason;
+        notifications.notifyUser(submissions.recruiterId(id), title, message, "/hr/verification/1");
         return review(id);
     }
 

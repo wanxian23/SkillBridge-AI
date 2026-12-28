@@ -35,7 +35,7 @@ export default function ApplicationsPage() {
       </Card>}
       {result.status === 'ready' && applications.length === 0 && <Card title="No applications yet">
         <p>Once you apply for a vacancy, you can track it here.</p>
-        <div className="js-actions"><Button to="/jobseeker/jobs">Browse jobs</Button></div>
+        <div className="js-actions js-application-browse-actions"><Button to="/jobseeker/jobs">Browse jobs</Button></div>
       </Card>}
       {applications.length > 0 && (
         <>
@@ -57,7 +57,7 @@ export default function ApplicationsPage() {
                 <span className="js-accent">View application</span>
               </Link>
             ))}
-            <div className="js-actions"><Button to="/jobseeker/jobs">Browse more jobs</Button></div>
+            <div className="js-actions js-application-browse-actions"><Button to="/jobseeker/jobs">Browse more jobs</Button></div>
           </div>
         </>
       )}

@@ -30,10 +30,12 @@ public class RecruiterApplicationService {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final NotificationService notifications;
 
-    public RecruiterApplicationService(JdbcTemplate jdbc, ObjectMapper json) {
+    public RecruiterApplicationService(JdbcTemplate jdbc, ObjectMapper json, NotificationService notifications) {
         this.jdbc = jdbc;
         this.json = json;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +78,15 @@ public class RecruiterApplicationService {
         if (changed == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Application changed. Refresh and try again.");
         }
-        return find(recruiter, id);
+        Application updated = find(recruiter, id);
+        String seekerId = jdbc.queryForObject("""
+                SELECT JOB_SEEKER_UserID FROM JOB_APPLICATION WHERE ApplicationID = ?
+                """, String.class, id);
+        String statusLabel = statusLabel(status);
+        notifications.notifyUser(seekerId, "Application update: " + updated.title(),
+                "Your application for " + updated.title() + " is now " + statusLabel + ".",
+                "/jobseeker/applications/" + id);
+        return updated;
     }
 
     private Application find(String recruiter, String id) {
@@ -92,6 +102,16 @@ public class RecruiterApplicationService {
         if (count == null || count == 0) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Company verification must be approved.");
         }
+    }
+
+    private static String statusLabel(String status) {
+        return switch (status) {
+            case "IN_REVIEW" -> "in review";
+            case "SHORTLISTED" -> "shortlisted";
+            case "ACCEPTED" -> "accepted";
+            case "REJECTED" -> "rejected";
+            default -> status.toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
+        };
     }
 
     private Application map(ResultSet row, boolean includeResume) throws SQLException {

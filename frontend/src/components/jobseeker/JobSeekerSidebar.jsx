@@ -9,7 +9,7 @@ import applicationsIcon from '../../assets/icons/pencil-square.svg'
 import personIcon from '../../assets/icons/person.svg'
 import SignOutButton from '../auth/SignOutButton'
 
-const JobSeekerSidebar = ({ fullName }) => {
+const JobSeekerSidebar = ({ fullName, email, profilePhoto }) => {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const menuItems = [
@@ -72,10 +72,17 @@ const JobSeekerSidebar = ({ fullName }) => {
         ))}
       </ul>
       <div className="logout-section">
-        <h3>
-          CURRENT LOGIN <br></br>
-          <span className="jobseeker-name">{fullName}</span>
-        </h3>
+        <div className="jobseeker-account-card">
+          <span className="jobseeker-account-avatar" aria-hidden="true">
+            {profilePhoto
+              ? <img src={profilePhoto} alt="" />
+              : fullName.trim().charAt(0).toUpperCase() || 'J'}
+          </span>
+          <div className="jobseeker-account-details">
+            <span className="jobseeker-account-label">CURRENT LOGIN</span>
+            {email && <span className="jobseeker-account-email">{email}</span>}
+          </div>
+        </div>
         <SignOutButton className="logout-button" messageClassName="auth-message--jobseeker" />
       </div>
     </div>

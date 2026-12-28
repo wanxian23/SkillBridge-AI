@@ -21,11 +21,14 @@ public class CompanyProfileChangeService {
     private static final Set<String> DECISIONS = Set.of("APPROVED", "REJECTED", "CHANGES_REQUESTED");
     private final RecruiterProfileChangeRepository changes;
     private final RecruiterProfileRepository profiles;
+    private final NotificationService notifications;
 
     public CompanyProfileChangeService(RecruiterProfileChangeRepository changes,
-                                       RecruiterProfileRepository profiles) {
+                                       RecruiterProfileRepository profiles,
+                                       NotificationService notifications) {
         this.changes = changes;
         this.profiles = profiles;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -99,8 +102,12 @@ public class CompanyProfileChangeService {
         if (inserted == 0) {
             throw new IllegalArgumentException("The company must have an approved verification before requesting profile changes.");
         }
-        return changes.find(requestId).orElseThrow(() -> new IllegalArgumentException(
+        Request request = changes.find(requestId).orElseThrow(() -> new IllegalArgumentException(
                 "The company must have an approved verification before requesting profile changes."));
+        notifications.notifyRole("A", "Company profile request needs review",
+                request.companyName() + " submitted a company profile change request (" + request.id() + ").",
+                "/admin/company-profile-changes");
+        return request;
     }
 
     @Transactional(readOnly = true)
@@ -135,7 +142,19 @@ public class CompanyProfileChangeService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "This request is no longer pending or is missing evidence required for approval.");
         }
-        return get(id);
+        Request updated = get(id);
+        String title = switch (updated.status()) {
+            case "APPROVED" -> "Company profile changes approved";
+            case "REJECTED" -> "Company profile changes rejected";
+            default -> "Company profile changes need updates";
+        };
+        String message = "Your company profile request " + updated.id() + " was "
+                + updated.status().toLowerCase(Locale.ROOT).replace('_', ' ') + ".";
+        if (updated.reason() != null && !updated.reason().isBlank()) {
+            message += " Admin note: " + updated.reason();
+        }
+        notifications.notifyUser(changes.recruiterId(id), title, message, "/hr/company");
+        return updated;
     }
 
     private static byte[] evidence(String name, String type, String encoded, boolean required, String label) {

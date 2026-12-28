@@ -16,10 +16,13 @@ import java.util.Locale;
 public class RecruiterProfileService {
     private final RecruiterProfileRepository profiles;
     private final UserRepository users;
+    private final NotificationService notifications;
 
-    public RecruiterProfileService(RecruiterProfileRepository profiles, UserRepository users) {
+    public RecruiterProfileService(RecruiterProfileRepository profiles, UserRepository users,
+                                   NotificationService notifications) {
         this.profiles = profiles;
         this.users = users;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -75,6 +78,12 @@ public class RecruiterProfileService {
                 submission.authorityEvidenceType(), submission.authorityEvidenceData(),
                 existing.authorityEvidenceAttached(), "representative authorisation letter");
         profiles.saveVerification(userId, profile, submission, registrationEvidence, authorityEvidence);
+        notifications.notifyRole("A", "Company verification needs review",
+                profile.companyDisplayName() + " submitted company verification documents for review.",
+                "/admin/companies");
+        notifications.notifyUser(userId, "Company verification submitted",
+                "Your company verification request was submitted and is awaiting Admin review.",
+                "/hr/verification/1");
         return profiles.getVerification(userId);
     }
 

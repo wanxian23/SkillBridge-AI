@@ -4,6 +4,7 @@ import JobSeekerHeader from '../components/jobseeker/JobSeekerHeader'
 import Footer from '../components/common/Footer'
 import useApiLoad from '../hooks/useApiLoad'
 import { getCurrentUser } from '../services/auth'
+import { getJobSeekerProfile, jobSeekerPhotoUrl } from '../services/jobSeekerProfile'
 import '../styles/jobseeker/JobSeekerLayout.css'
 import '../styles/jobseeker/JobSeekerPages.css'
 
@@ -14,14 +15,20 @@ export default function JobSeekerLayout() {
   const { key } = location
   const isResumePreview = /^\/jobseeker\/resume-studio\/[^/]+\/preview\/?$/.test(location.pathname)
   const account = useApiLoad(loadAccount, key)
+  const profile = useApiLoad(getJobSeekerProfile, key)
   const fullName = account.data?.fullName || ''
+  const profilePhoto = jobSeekerPhotoUrl(profile.data?.additionalProfile?.profilePhotoPath)
 
   return (
     <div className="jobseeker-layout">
-      <JobSeekerSidebar fullName={fullName} />
+      <JobSeekerSidebar
+        fullName={fullName}
+        email={account.data?.email || ''}
+        profilePhoto={profilePhoto}
+      />
 
       <div className={`jobseeker-main${isResumePreview ? ' jobseeker-main--resume-preview' : ''}`}>
-        <JobSeekerHeader fullName={fullName} />
+        <JobSeekerHeader fullName={fullName} profilePhoto={profilePhoto} />
 
         <main className="jobseeker-content">
             {/* Outlet below referring to the nested routes
