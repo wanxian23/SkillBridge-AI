@@ -6,6 +6,7 @@ import arrowGreen from '../../assets/jobseeker/arrow-green.svg'
 export default function Button({
   children,
   to,
+  state,
   onClick,
   variant = 'primary',
   disabled = false,
@@ -21,7 +22,7 @@ export default function Button({
   )
   if (to && !disabled)
     return (
-      <Link className={className} to={to}>
+      <Link className={className} to={to} state={state}>
         {content}
       </Link>
     )

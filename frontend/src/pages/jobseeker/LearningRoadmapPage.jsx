@@ -126,6 +126,8 @@ function RoadmapContent({ initial }) {
   const { roadmap, activities, uncoveredSkills } = plan
   const active = activities.filter(activity => activity.active || activity.status === 'COMPLETED')
   const completed = active.filter(activity => activity.status === 'COMPLETED').length
+  const roadmapSkillIds = [...new Set(active.filter(activity => activity.status === 'COMPLETED')
+    .flatMap(activity => activity.skillIds ?? []))]
   const minutes = active.reduce((total, activity) => total + activity.durationMinutes, 0)
   const progress = active.length > 0 ? Math.round(completed / active.length * 100) : 0
 
@@ -245,7 +247,7 @@ function RoadmapContent({ initial }) {
       )}
       <div className="js-actions js-roadmap-detail-actions">
         <Button to="/jobseeker/learning-roadmap" variant="tint">Back to saved roadmaps</Button>
-        <Button to="/jobseeker/profile/edit#skills" variant="tint">Update skill evidence</Button>
+        <Button to="/jobseeker/profile/edit#skills" state={{ roadmapSkillIds }} variant="tint">Update skill evidence</Button>
       </div>
     </div>
   )

@@ -78,9 +78,10 @@ public class JobSeekerRoadmapRepository {
         Summary roadmap = jdbc.query(ROADMAPS + " AND r.RoadmapID = ?",
                 JobSeekerRoadmapRepository::summary, userId, id).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Learning roadmap not found."));
-        Map<String, List<String>> skills = new HashMap<>();
+        record SkillTag(String id, String name) {}
+        Map<String, List<SkillTag>> skills = new HashMap<>();
         jdbc.query("""
-                SELECT item.LEARNING_RESOURCE_ResourceID AS ResourceID, skill.Skill_Name
+                SELECT item.LEARNING_RESOURCE_ResourceID AS ResourceID, skill.SkillID, skill.Skill_Name
                 FROM ROADMAP_ITEM item
                 JOIN LEARNING_ROADMAP roadmap ON roadmap.RoadmapID = item.LEARNING_ROADMAP_RoadmapID
                 JOIN RESOURCE_SKILL tags ON tags.LEARNING_RESOURCE_ResourceID = item.LEARNING_RESOURCE_ResourceID
@@ -90,18 +91,24 @@ public class JobSeekerRoadmapRepository {
                 JOIN SKILL skill ON skill.SkillID = gap.SKILL_SkillID
                 WHERE item.LEARNING_ROADMAP_RoadmapID = ? ORDER BY skill.Skill_Name
                 """, rs -> {
-            skills.computeIfAbsent(rs.getString("ResourceID"), key -> new ArrayList<>()).add(rs.getString("Skill_Name"));
+            skills.computeIfAbsent(rs.getString("ResourceID"), key -> new ArrayList<>())
+                    .add(new SkillTag(rs.getString("SkillID"), rs.getString("Skill_Name")));
         }, id);
         var activities = jdbc.query("""
                 SELECT resource.*, item.Sequence_Order, item.Progress_Status, item.Started_At, item.Completed_At
                 FROM ROADMAP_ITEM item
                 JOIN LEARNING_RESOURCE resource ON resource.ResourceID = item.LEARNING_RESOURCE_ResourceID
                 WHERE item.LEARNING_ROADMAP_RoadmapID = ? ORDER BY item.Sequence_Order
-                """, (rs, row) -> new Activity(rs.getString("ResourceID"), rs.getString("Resource_Title"),
-                rs.getString("Resource_Description"), rs.getString("Resource_URL"), rs.getString("Resource_Type"),
-                rs.getString("Difficulty_Level"), rs.getLong("Estimate_Duration"), "ACTIVE".equals(rs.getString("Resource_Status")),
-                rs.getInt("Sequence_Order"), rs.getString("Progress_Status"), rs.getObject("Started_At", LocalDateTime.class),
-                rs.getObject("Completed_At", LocalDateTime.class), skills.getOrDefault(rs.getString("ResourceID"), List.of())), id);
+                """, (rs, row) -> {
+            String resourceId = rs.getString("ResourceID");
+            var coveredSkills = skills.getOrDefault(resourceId, List.of());
+            return new Activity(resourceId, rs.getString("Resource_Title"),
+                    rs.getString("Resource_Description"), rs.getString("Resource_URL"), rs.getString("Resource_Type"),
+                    rs.getString("Difficulty_Level"), rs.getLong("Estimate_Duration"), "ACTIVE".equals(rs.getString("Resource_Status")),
+                    rs.getInt("Sequence_Order"), rs.getString("Progress_Status"), rs.getObject("Started_At", LocalDateTime.class),
+                    rs.getObject("Completed_At", LocalDateTime.class),
+                    coveredSkills.stream().map(SkillTag::name).toList(), coveredSkills.stream().map(SkillTag::id).toList());
+        }, id);
         var uncovered = jdbc.queryForList("""
                 SELECT skill.Skill_Name FROM LEARNING_ROADMAP roadmap
                 JOIN SKILL_GAP_DETAIL gap ON gap.SKILL_GAP_ANALYSIS_AnalysisID = roadmap.SKILL_GAP_ANALYSIS_AnalysisID

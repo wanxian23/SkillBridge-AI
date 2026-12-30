@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import JobFact from '../../components/jobseeker/JobFact'
@@ -62,6 +62,7 @@ const preferenceFields = [
 ]
 
 export default function EditProfilePage() {
+  const { state, hash } = useLocation()
   const result = useApiLoad(getJobSeekerProfile)
   if (result.status === 'loading') {
     return <p className="js-page" role="status">Loading your profile…</p>
@@ -69,7 +70,9 @@ export default function EditProfilePage() {
   if (result.status === 'error') {
     return <p className="js-page" role="alert">{authError(result.error)}</p>
   }
-  return <ProfileForm initialProfile={result.data} />
+  return <ProfileForm initialProfile={result.data}
+    roadmapSkillIds={Array.isArray(state?.roadmapSkillIds) ? state.roadmapSkillIds : []}
+    focusSkills={hash === '#skills'} />
 }
 
 function ProfileEntryList({ type, entries, onEdit, onRemove }) {
@@ -109,7 +112,7 @@ function ProfileEntryList({ type, entries, onEdit, onRemove }) {
   )
 }
 
-function ProfileForm({ initialProfile }) {
+function ProfileForm({ initialProfile, roadmapSkillIds, focusSkills }) {
   const navigate = useNavigate()
   const [profile, setProfile] = useState(initialProfile)
   const [additionalDraft, setAdditionalDraft] = useState(null)
@@ -117,6 +120,10 @@ function ProfileForm({ initialProfile }) {
   const [crop, setCrop] = useState(initialPhotoCrop)
   const [photoError, setPhotoError] = useState('')
   const photoInput = useRef(null)
+  const skillsSection = useRef(null)
+  useEffect(() => {
+    if (focusSkills) skillsSection.current?.scrollIntoView({ block: 'start' })
+  }, [focusSkills])
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
   }, [previewUrl])
@@ -126,9 +133,18 @@ function ProfileForm({ initialProfile }) {
   const [newSkills, setNewSkills] = useState({})
   const [skillProficiencies, setSkillProficiencies] = useState({})
   const savedSkills = initialProfile.selectedSkills ?? []
-  const selectedSkillIds = skillIds ?? savedSkills.map(skill => skill.skillId)
   const skillCatalogue = useApiLoad(listJobSeekerSkills)
-  const skillOptions = (skillCatalogue.data || []).map(skill => ({
+  const loadingRoadmapSkills = roadmapSkillIds.length > 0 && skillCatalogue.status === 'loading'
+  const catalogueSkills = skillCatalogue.data ?? []
+  const knownNames = new Set(savedSkills.map(skill => skill.skillName.trim().toLowerCase()))
+  const suggestedSkills = catalogueSkills.filter(skill => {
+    const name = skill.skillName.trim().toLowerCase()
+    if (!roadmapSkillIds.includes(skill.skillId) || knownNames.has(name)) return false
+    knownNames.add(name)
+    return true
+  })
+  const selectedSkillIds = skillIds ?? [...savedSkills, ...suggestedSkills].map(skill => skill.skillId)
+  const skillOptions = catalogueSkills.map(skill => ({
     value: skill.skillId,
     name: skill.skillName,
     label: skill.skillCategory ? `${skill.skillName} (${skill.skillCategory})` : skill.skillName,
@@ -181,7 +197,8 @@ function ProfileForm({ initialProfile }) {
         additionalProfile: additionalDraft && Object.fromEntries(
           Object.entries(additionalDraft).map(([name, value]) => [name, value?.trim() || null]),
         ),
-        skillIds: skillIds?.filter(id => !Object.hasOwn(newSkills, id)) ?? null,
+        skillIds: skillIds !== null || suggestedSkills.length > 0
+          ? selectedSkillIds.filter(id => !Object.hasOwn(newSkills, id)) : null,
         skillProficiencies: Object.fromEntries(
           Object.entries(skillProficiencies).filter(([id]) =>
             selectedSkillIds.includes(id) && !Object.hasOwn(newSkills, id)),
@@ -232,7 +249,7 @@ function ProfileForm({ initialProfile }) {
   return (
     <form className="js-page js-profile-editor" onSubmit={event => {
       event.preventDefault()
-      if (!saving && !mailingAddressTooLong && !photoError) setConfirmSave(true)
+      if (!saving && !loadingRoadmapSkills && !mailingAddressTooLong && !photoError) setConfirmSave(true)
     }} aria-busy={saving}>
       <div className="js-profile-editor__heading">
         <PageHeading
@@ -319,9 +336,12 @@ function ProfileForm({ initialProfile }) {
               onRemove={setRemoval}
             />
           </Card>
-          <section id="skills" className="js-card">
+          <section id="skills" className="js-card" ref={skillsSection}>
             <h2>Skills &amp; evidence</h2>
             <p>Search the catalogue or add a missing skill. Set your proficiency and describe where you used it.</p>
+            {suggestedSkills.some(skill => selectedSkillIds.includes(skill.skillId)) && (
+              <p role="status">Skills from your completed learning activities are preselected. Review them before saving.</p>
+            )}
             {skillCatalogue.status === 'ready' && (
               <SkillPicker
                 options={skillOptions}
@@ -437,7 +457,7 @@ function ProfileForm({ initialProfile }) {
         </div>
       </div>
       <div className="js-actions js-profile-edit-actions">
-        <button className="js-button js-button--primary" type="submit" disabled={saving}>
+        <button className="js-button js-button--primary" type="submit" disabled={saving || loadingRoadmapSkills}>
           {saving ? 'Saving…' : 'Save profile'}
         </button>
         <Link className="js-button js-button--tint" to="/jobseeker/profile">
