@@ -73,9 +73,8 @@ export const vacancies = [
 ]
 
 export const nav = [
-  ['dashboard', 'Recruiter dashboard', 'home'],
-  ['vacancies', 'Vacancies', 'briefcase'],
-  ['applicants/all', 'Applicants', 'person'],
-  ['company', 'Company profile', 'building'],
+  ['dashboard', 'Recruiter Dashboard', 'home'],
+  ['vacancies/summary', 'Vacancies', 'briefcase'],
+  ['applicants/summary', 'Applicants', 'person'],
   ['verification/1', 'Verification status', 'shield'],
 ]

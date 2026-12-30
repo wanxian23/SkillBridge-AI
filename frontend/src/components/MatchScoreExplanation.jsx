@@ -34,7 +34,7 @@ export function MatchScoreNote({ score, profileLabel }) {
   )
 }
 
-export default function MatchScoreExplanation({ match }) {
+export default function MatchScoreExplanation({ match, renderCategoryIcon }) {
   if (match.score == null) return <p>This vacancy has no requirements that can be scored.</p>
 
   const totals = match.categories.reduce((total, category) => ({
@@ -44,13 +44,20 @@ export default function MatchScoreExplanation({ match }) {
 
   return (
     <div className="match-score-explanation">
-      <strong>{points.format(totals.earned)} of {points.format(totals.available)} points earned</strong>
+      <strong className="match-score-earned-total">
+        <b className="match-score-earned">{points.format(totals.earned)}</b> of {points.format(totals.available)} points earned
+      </strong>
       <dl className="match-score-breakdown" aria-label="Match points by category">
         {match.categories.map(category => (
           <div key={category.name}>
-            <dt>{labels[category.name] ?? category.name}</dt>
+            <dt>
+              {renderCategoryIcon?.(category.name)}
+              {labels[category.name] ?? category.name}
+            </dt>
             <dd>
-              {category.status === 'NOT_APPLICABLE' ? 'Not scored' : `${points.format(category.earnedPoints)} / ${category.weight} pts`}
+              {category.status === 'NOT_APPLICABLE' ? 'Not scored' : (
+                <><b className="match-score-earned">{points.format(category.earnedPoints)}</b> / {category.weight} pts</>
+              )}
               <span>{categorySummary(category, match.skills)}</span>
             </dd>
           </div>

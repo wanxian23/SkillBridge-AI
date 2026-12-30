@@ -12,7 +12,7 @@ const scoreSort = {
 }
 
 export default function SavedVacancyList({
-  records, statuses, dateField, includeMatchSort, children,
+  records, statuses, dateField, includeMatchSort, searchCompany = true, children,
   searchPlaceholder = 'Search by vacancy or company', titleSortLabel = 'Vacancy title A–Z',
 }) {
   const [search, setSearch] = useState('')
@@ -22,7 +22,7 @@ export default function SavedVacancyList({
   const sortOptions = { ...dateSort, title: titleSortLabel, ...(includeMatchSort ? scoreSort : {}) }
   const visible = records.filter(record =>
     (!status || record.status === status) &&
-    [record.title, record.company].filter(Boolean).join(' ').toLowerCase().includes(query),
+    [record.title, searchCompany ? record.company : null].filter(Boolean).join(' ').toLowerCase().includes(query),
   ).sort((a, b) => {
     const newestFirst = Date.parse(b[dateField]) - Date.parse(a[dateField])
     if (sort === 'title') return a.title.localeCompare(b.title, 'en-MY') || newestFirst

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
+import JobFact from '../../components/jobseeker/JobFact'
 import AuthMessage from '../../components/auth/AuthMessage'
 import ProfileEntryDialog from '../../components/jobseeker/ProfileEntryDialog'
 import PhotoCropControls from '../../components/jobseeker/PhotoCropControls'
@@ -14,6 +15,7 @@ import TableAction from '../../components/admin/TableAction'
 import useApiLoad from '../../hooks/useApiLoad'
 import { authError } from '../../services/auth'
 import { getJobSeekerProfile, jobSeekerPhotoUrl, listJobSeekerSkills, updateJobSeekerProfile } from '../../services/jobSeekerProfile'
+import '../../styles/jobseeker/ProfileEditor.css'
 
 function AdditionalProfileFields({ fields, values, onChange }) {
   return fields.map(({ name, label, options, ...inputProps }) => {
@@ -88,12 +90,13 @@ function ProfileEntryList({ type, entries, onEdit, onRemove }) {
         const details = isEducation
           ? [entry.fieldOfStudy, entry.qualification && entry.institution]
           : [entry.company, entry.employmentType]
-        const dates = [entry.startDate, entry.endDate].filter(Boolean).join(' – ')
+        const dates = [entry.startDate, entry.current ? 'Present' : entry.endDate].filter(Boolean).join(' – ')
         return (
           <div className="js-profile-entry" key={entry.id}>
             <div className="js-profile-entry-details">
               <h4>{entryTitle}</h4>
-              <p>{[...details, dates].filter(Boolean).join(' · ')}</p>
+              {details.some(Boolean) && <p>{details.filter(Boolean).join(' · ')}</p>}
+              {dates && <JobFact icon="calendar">{dates}</JobFact>}
             </div>
             <div className="adm-table-actions js-profile-entry-actions" role="group" aria-label={entryTitle}>
               <TableAction label="Edit" onClick={() => onEdit({ type, entry })} />
@@ -120,14 +123,19 @@ function ProfileForm({ initialProfile }) {
   const additional = additionalDraft ?? initialProfile.additionalProfile ?? {}
   const mailingAddressTooLong = (additional.mailingAddress?.length ?? 0) > 500
   const [skillIds, setSkillIds] = useState(null)
+  const [newSkills, setNewSkills] = useState({})
   const [skillProficiencies, setSkillProficiencies] = useState({})
   const savedSkills = initialProfile.selectedSkills ?? []
   const selectedSkillIds = skillIds ?? savedSkills.map(skill => skill.skillId)
   const skillCatalogue = useApiLoad(listJobSeekerSkills)
   const skillOptions = (skillCatalogue.data || []).map(skill => ({
     value: skill.skillId,
+    name: skill.skillName,
     label: skill.skillCategory ? `${skill.skillName} (${skill.skillCategory})` : skill.skillName,
   }))
+  skillOptions.push(...Object.entries(newSkills).map(([value, name]) => ({
+    value, name, label: `${name} (new)`,
+  })))
   const [entryEditor, setEntryEditor] = useState(null)
   const [removal, setRemoval] = useState(null)
   const [removedIds, setRemovedIds] = useState({ education: [], experience: [] })
@@ -155,6 +163,12 @@ function ProfileForm({ initialProfile }) {
     setCrop(initialPhotoCrop)
     setPreviewUrl(URL.createObjectURL(file))
   }
+  function addNewSkill(name) {
+    const id = `new:${name.toLowerCase()}`
+    setNewSkills(current => ({ ...current, [id]: name }))
+    setSkillIds(current => [...(current ?? selectedSkillIds), id])
+  }
+
   async function saveProfile() {
     if (saving) return
     setConfirmSave(false)
@@ -167,10 +181,15 @@ function ProfileForm({ initialProfile }) {
         additionalProfile: additionalDraft && Object.fromEntries(
           Object.entries(additionalDraft).map(([name, value]) => [name, value?.trim() || null]),
         ),
-        skillIds,
+        skillIds: skillIds?.filter(id => !Object.hasOwn(newSkills, id)) ?? null,
         skillProficiencies: Object.fromEntries(
-          Object.entries(skillProficiencies).filter(([id]) => selectedSkillIds.includes(id)),
+          Object.entries(skillProficiencies).filter(([id]) =>
+            selectedSkillIds.includes(id) && !Object.hasOwn(newSkills, id)),
         ),
+        newSkills: selectedSkillIds.filter(id => Object.hasOwn(newSkills, id)).map(id => ({
+          name: newSkills[id],
+          proficiency: skillProficiencies[id] ?? 'BEGINNER',
+        })),
         removedEducationIds: removedIds.education,
         removedExperienceIds: removedIds.experience,
       }, croppedPhoto)
@@ -211,14 +230,16 @@ function ProfileForm({ initialProfile }) {
   }
   const dismissFeedback = feedback?.close || (() => setFeedback(null))
   return (
-    <form className="js-page" onSubmit={event => {
+    <form className="js-page js-profile-editor" onSubmit={event => {
       event.preventDefault()
       if (!saving && !mailingAddressTooLong && !photoError) setConfirmSave(true)
     }} aria-busy={saving}>
-      <PageHeading
-        title="Edit profile"
-        subtitle="Keep your career information up to date for clearer job comparisons."
-      />
+      <div className="js-profile-editor__heading">
+        <PageHeading
+          title="Edit profile"
+          subtitle="Keep your career information up to date for clearer job comparisons."
+        />
+      </div>
       <div className="js-columns js-profile-columns">
         <div className="js-stack">
           <Card title="Personal information">
@@ -300,10 +321,11 @@ function ProfileForm({ initialProfile }) {
           </Card>
           <section id="skills" className="js-card">
             <h2>Skills &amp; evidence</h2>
-            <p>Choose skills from the catalogue, set your proficiency, and describe a project or task where you used them.</p>
+            <p>Search the catalogue or add a missing skill. Set your proficiency and describe where you used it.</p>
             {skillCatalogue.status === 'ready' && (
               <SkillPicker
                 options={skillOptions}
+                onCreate={addNewSkill}
                 selectedIds={selectedSkillIds}
                 onChange={setSkillIds}
               />
@@ -340,15 +362,17 @@ function ProfileForm({ initialProfile }) {
                 </button>
               </div>
             )}
-            <label htmlFor="profile-skill-evidence">Skill evidence</label>
-            <textarea
-              id="profile-skill-evidence"
-              name="evidence"
-              value={profile.evidence}
-              onChange={updateField}
-              maxLength={5000}
-              rows="2"
-            />
+            <label className="js-profile-editor__evidence">
+              Skill evidence
+              <textarea
+                id="profile-skill-evidence"
+                name="evidence"
+                value={profile.evidence}
+                onChange={updateField}
+                maxLength={5000}
+                rows={4}
+              />
+            </label>
           </section>
           <Card title="Profile links">
             <p>Add links to your professional profile or portfolio.</p>
@@ -358,13 +382,13 @@ function ProfileForm({ initialProfile }) {
           </Card>
         </div>
         <div className="js-stack">
-          <Card title="Profile photo">
+          <Card title="Profile photo" className="js-profile-editor__photo">
             <p>Choose a JPEG or PNG up to 2 MB. Adjust the square preview before saving.</p>
             {!previewUrl && jobSeekerPhotoUrl(additional.profilePhotoPath) && (
               <img className="js-profile-photo" src={jobSeekerPhotoUrl(additional.profilePhotoPath)}
                 alt="Saved profile photo" />
             )}
-            <label>
+            <label className="js-profile-editor__upload">
               Choose photo
               <input ref={photoInput} type="file" accept="image/jpeg,image/png" onChange={choosePhoto} />
             </label>
@@ -378,7 +402,7 @@ function ProfileForm({ initialProfile }) {
             )}
             {photoError && <p className="js-feedback" role="alert">{photoError}</p>}
           </Card>
-          <Card title="Current employment" tint>
+          <Card title="Current employment">
             <p>Choose the option that best describes your current work situation.</p>
             <label>
               Current employment status

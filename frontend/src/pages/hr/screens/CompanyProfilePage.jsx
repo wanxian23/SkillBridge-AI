@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import AuthMessage from '../../../components/auth/AuthMessage'
+import editIcon from '../../../assets/icons/pencil-square.svg'
 import {
   getCompanyVerification,
   getLatestRecruiterProfileChangeRequest,
@@ -8,7 +9,9 @@ import {
   submitRecruiterProfileChangeRequest,
   updateRecruiterProfile,
 } from '../../../services/recruiter'
-import { Button } from '../HrShared'
+import { Button, SideIcon } from '../HrShared'
+import CompanyEvidenceUpload from '../CompanyEvidenceUpload'
+import '../../../styles/hr-company-profile.css'
 
 const emptyProfile = {
   name: '',
@@ -64,12 +67,16 @@ const recruiterFields = [
   { name: 'email', label: 'Account email', readOnly: true },
   { name: 'jobPosition', label: 'Job position', required: true },
 ]
+const editableRecruiterFields = [
+  ...recruiterFields.filter(field => !field.readOnly),
+  ...recruiterFields.filter(field => field.readOnly),
+]
 
 const companyFields = [
   { name: 'companyDisplayName', label: 'Company display name', required: true },
   { name: 'companyWebsite', label: 'Company website', type: 'url' },
-  { name: 'companyAddress', label: 'Company address', required: true },
-  { name: 'companyDescription', label: 'About the company', multiline: true },
+  { name: 'companyAddress', label: 'Company address', required: true, multiline: true, rows: 2 },
+  { name: 'companyDescription', label: 'About the company', multiline: true, rows: 4 },
 ]
 
 const dismissedChangeRequestStorageKey = 'skillbridge.hr.dismissed-profile-change-request'
@@ -106,19 +113,21 @@ function ProfileField({
   type = 'text',
   required = false,
   multiline = false,
+  rows = 3,
   readOnly = false,
 }) {
   let input
 
   if (readOnly) {
-    input = <p className="hr-field-readonly">{value || 'Not provided'}</p>
+    input = <input className="hr-field-readonly" name={name} value={value ?? ''} placeholder="Not provided" readOnly />
   } else if (multiline) {
     input = (
       <textarea
         name={name}
         value={value ?? ''}
         onChange={onChange}
-        rows={3}
+        rows={rows}
+        required={required}
       />
     )
   } else {
@@ -134,8 +143,8 @@ function ProfileField({
   }
 
   return (
-    <label className="hr-field">
-      <span>{label}</span>
+    <label className={`hr-field${readOnly || multiline ? ' hr-company-edit-field--wide' : ''}`}>
+      <span>{label}{required && <span className="hr-company-required" aria-hidden="true"> *</span>}</span>
       {input}
     </label>
   )
@@ -158,7 +167,7 @@ function ProfileFields({ fields, profile, onChange }) {
       {fields.map(({ name, label, type }) => {
         const value = profile[name]
         return (
-          <div key={name}>
+          <div key={name} className={name === 'companyAddress' || name === 'companyDescription' ? 'hr-company-profile-details__wide' : undefined}>
             <dt>{label}</dt>
             <dd>
               {type === 'url' && /^https?:\/\//i.test(value || '') ? (
@@ -166,7 +175,7 @@ function ProfileFields({ fields, profile, onChange }) {
                   {value}
                 </a>
               ) : (
-                value || 'Not provided'
+                value || <span className="hr-company-profile-details__missing">Not provided</span>
               )}
             </dd>
           </div>
@@ -411,52 +420,55 @@ export function CompanyProfilePage({ go, editing, onSaved }) {
   const picChanged = profile.name.trim() !== initialProfile.name.trim()
   const addressChanged = profile.companyAddress.trim() !== initialProfile.companyAddress.trim()
   const identityChanged = picChanged || addressChanged
+  const documentOnly = ssmDocumentOnly && !identityChanged
+  const showSsmOption = status === 'APPROVED' && !identityChanged
 
   const profileSections = (
-    <div className="hr-company-form-column">
-      <section className="hr-card hr-company-recruiter">
-        <h2>Recruiter information</h2>
+    <>
+      <section className={editing ? 'hr-card hr-form-card' : 'hr-card hr-company-recruiter'} aria-labelledby="hr-company-recruiter-title">
+        <h2 className={editing ? 'hr-vacancy-detail__section-heading' : 'hr-company-section-title'} id="hr-company-recruiter-title">
+          <span><SideIcon type="person" /></span>
+          Recruiter information
+        </h2>
         <div className={editing ? 'hr-form-grid' : undefined}>
           <ProfileFields
-            fields={recruiterFields}
+            fields={editing ? editableRecruiterFields : recruiterFields}
             profile={profile}
             onChange={editing ? updateField : undefined}
           />
         </div>
       </section>
-      <section className="hr-card hr-company-public">
-        <h2>Public company information</h2>
-        <ProfileFields
-          fields={companyFields}
-          profile={profile}
-          onChange={editing ? updateField : undefined}
-        />
-        {editing && (
-          <small>
-            This information helps applicants understand your company before applying.
-          </small>
-        )}
+      <section className={editing ? 'hr-card hr-form-card' : 'hr-card hr-company-public'} aria-labelledby="hr-company-public-title">
+        <h2 className={editing ? 'hr-vacancy-detail__section-heading' : 'hr-company-section-title'} id="hr-company-public-title">
+          <span><SideIcon type="building" /></span>
+          Public company information
+        </h2>
+        <div className={editing ? 'hr-form-grid' : undefined}>
+          <ProfileFields fields={companyFields} profile={profile} onChange={editing ? updateField : undefined} />
+        </div>
       </section>
-    </div>
+    </>
   )
 
   return (
     <>
-      <header className="hr-page-title hr-company-heading">
-        <div>
-          <h1>{editing ? 'Edit company profile' : 'Company profile'}</h1>
-          <p>
-            {editing
-              ? 'Update your recruiter and public company information.'
-              : 'Review the company information job seekers see on your vacancies.'}
-          </p>
-        </div>
-        {!editing && (
+      {editing ? (
+        <header className="hr-page-title hr-company-editor-heading">
+          <h1>Edit company profile</h1>
+          <p>Update your recruiter and public company information.</p>
+        </header>
+      ) : (
+        <header className="hr-page-title hr-company-heading hr-company-heading--overview">
+          <div>
+            <h1>Company profile</h1>
+            <p>Review the company information job seekers see on your vacancies.</p>
+          </div>
           <Button type="button" onClick={() => go('company/edit')}>
+            <span className="hr-company-edit-icon" aria-hidden="true" style={{ '--edit-icon': `url("${editIcon}")` }} />
             Edit profile
           </Button>
-        )}
-      </header>
+        </header>
+      )}
 
       {error && <p className="hr-form-error" role="alert">{error}</p>}
       {changeRequest && (
@@ -478,120 +490,96 @@ export function CompanyProfilePage({ go, editing, onSaved }) {
 
       {editing ? (
         <form
-          className="hr-company-edit"
+          className="hr-editor-layout hr-editor-figma hr-company-editor-layout"
           onSubmit={event => {
             event.preventDefault()
             if (!saving) setSaveDialog('confirm')
           }}
         >
-          {profileSections}
-          {status === 'APPROVED' && !identityChanged && (
-            <label className="hr-profile-change-declaration">
-              <input
-                type="checkbox"
-                checked={ssmDocumentOnly}
-                onChange={event => setSsmDocumentOnly(event.target.checked)} />
-              <span>Submit an updated SSM document or registered company name (no address or PIC change)</span>
-            </label>
-          )}
-          {(identityChanged || (ssmDocumentOnly && !identityChanged)) && (
-            <section className="hr-card hr-profile-change-form">
-              <h2>
-                {ssmDocumentOnly && !identityChanged
-                  ? 'Update SSM evidence'
-                  : 'Admin review required'}
-              </h2>
-              <p>
-                {ssmDocumentOnly && !identityChanged
-                  ? (
-                    'Submit a current SSM document for Admin review. Your existing '
-                    + 'approved details and document remain active until approval.'
-                  )
-                  : (
-                    'Changes to the company representative or registered address '
-                    + 'will stay pending. Your currently approved details remain '
-                    + 'active until an administrator approves the request.'
+          <div className="hr-editor-main">
+            {profileSections}
+            {(showSsmOption || identityChanged || documentOnly) && (
+              <section className="hr-card hr-form-card" aria-labelledby="hr-company-ssm-title">
+                <h2 className="hr-vacancy-detail__section-heading" id="hr-company-ssm-title">
+                  <span><SideIcon type="shield" /></span> {identityChanged ? 'Changes requiring review' : 'SSM registration'}
+                </h2>
+                <div className="hr-company-edit-review">
+                  {showSsmOption && (
+                    <label className="hr-profile-change-declaration hr-company-edit-choice">
+                      <input type="checkbox" checked={ssmDocumentOnly}
+                        onChange={event => setSsmDocumentOnly(event.target.checked)} />
+                      <span>
+                        <strong>Update SSM document or registered company name</strong>
+                        <small>Upload an updated company profile from SSM for admin review.</small>
+                      </span>
+                    </label>
                   )}
-              </p>
-              {ssmDocumentOnly && !identityChanged && (
-                <label className="hr-field">
-                  <span>Registered company name as shown on the updated SSM document</span>
-                  <input
-                    type="text"
-                    value={requestedRegisteredCompanyName}
-                    onChange={event => setRequestedRegisteredCompanyName(event.target.value)}
-                    required
-                  />
-                </label>
-              )}
-              {(addressChanged || (ssmDocumentOnly && !identityChanged)) && (
-                <label className="hr-field">
-                  <span>
-                    {ssmDocumentOnly && !identityChanged
-                      ? 'Updated SSM company profile · PDF, JPG or PNG · max 5 MB'
-                      : 'Current SSM company profile or address evidence · PDF, JPG or PNG · max 5 MB'}
-                  </span>
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                    onChange={event => setRegistrationEvidence(event.target.files?.[0] || null)} />
-                </label>
-              )}
-              {profile.name.trim() !== initialProfile.name.trim() && (
-                <label className="hr-field">
-                  <span>Letter authorising the new company representative · PDF, JPG or PNG · max 5 MB</span>
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                    onChange={event => setAuthorityEvidence(event.target.files?.[0] || null)} />
-                </label>
-              )}
-              <label className="hr-profile-change-declaration">
-                <input
-                  type="checkbox"
-                  checked={declarationConfirmed}
-                  onChange={event => setDeclarationConfirmed(event.target.checked)} />
-                <span>
-                  I am authorised to request these changes and confirm that the
-                  information is accurate.
-                </span>
-              </label>
-            </section>
-          )}
-          <div className="hr-company-actions">
-            <Button type="submit" disabled={saving}>
-              {saving ? 'Saving…' : 'Save company profile'}
-            </Button>
-            <Button
-              type="button"
-              kind="secondary"
-              disabled={saving}
-              onClick={() => go('company')}
-            >
-              Cancel
-            </Button>
+                  {(identityChanged || documentOnly) && (
+                    <>
+                      <p>Your approved details stay active until an administrator approves these changes.</p>
+                      {documentOnly && (
+                        <ProfileField label="Registered company name on the updated SSM document" required
+                          name="requestedRegisteredCompanyName" value={requestedRegisteredCompanyName}
+                          onChange={event => setRequestedRegisteredCompanyName(event.target.value)} />
+                      )}
+                      <div className="hr-company-edit-evidence">
+                        {(addressChanged || documentOnly) && (
+                          <CompanyEvidenceUpload heading="h3" title={documentOnly ? 'Updated SSM company profile' : 'SSM or registered address evidence'}
+                            detail="Accepted formats are PDF, JPG and PNG." file={registrationEvidence}
+                            onChange={event => setRegistrationEvidence(event.target.files?.[0] || null)} />
+                        )}
+                        {picChanged && (
+                          <CompanyEvidenceUpload heading="h3" title="Representative authorisation letter"
+                            detail="Accepted formats are PDF, JPG and PNG." file={authorityEvidence}
+                            onChange={event => setAuthorityEvidence(event.target.files?.[0] || null)} />
+                        )}
+                      </div>
+                      <label className="hr-profile-change-declaration hr-company-edit-choice">
+                        <input type="checkbox" checked={declarationConfirmed}
+                          onChange={event => setDeclarationConfirmed(event.target.checked)} />
+                        <span>I am authorised to request these changes and confirm that the information is accurate.</span>
+                      </label>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
+            <div className="hr-editor-submit">
+              <Button type="submit" disabled={saving}>
+                {saving ? 'Saving…' : 'Save company profile'}
+              </Button>
+              <Button
+                type="button"
+                kind="secondary"
+                disabled={saving}
+                onClick={() => go('company')}
+              >
+                Cancel
+              </Button>
+            </div>
           </div>
         </form>
       ) : (
         <div className="hr-company-layout">
-          {profileSections}
+          <div className="hr-company-form-column">{profileSections}</div>
           <aside className="hr-card hr-company-verification">
-            <h2>Company verification</h2>
+            <h2 className="hr-company-section-title"><span><SideIcon type="shield" /></span>Company verification</h2>
             <div className="hr-company-verification-status" data-status={status}>
               <strong>{copy.title}</strong>
               <p>{copy.detail}</p>
             </div>
-            <h3>Registered details</h3>
-            <dl>
-              <div>
-                <dt>Registered company name</dt>
-                <dd>{profile.registeredCompanyName || 'Not provided yet'}</dd>
-              </div>
-              <div>
-                <dt>SSM registration number</dt>
-                <dd>{profile.companyRegistrationNumber || 'Not provided yet'}</dd>
-              </div>
-            </dl>
+            <div className="hr-company-verification__registry">
+              <dl>
+                <div>
+                  <dt>Registered company name</dt>
+                  <dd>{profile.registeredCompanyName || 'Not provided yet'}</dd>
+                </div>
+                <div>
+                  <dt>SSM registration number</dt>
+                  <dd>{profile.companyRegistrationNumber || 'Not provided yet'}</dd>
+                </div>
+              </dl>
+            </div>
             <Button
               type="button"
               kind="secondary"

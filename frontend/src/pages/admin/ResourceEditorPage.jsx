@@ -4,6 +4,7 @@ import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
 import Field from '../../components/admin/Field'
 import Button from '../../components/admin/Button'
+import Icon from '../../components/admin/Icon'
 import NotFoundNotice from '../../components/admin/NotFoundNotice'
 import FeedbackDialog from '../../components/admin/FeedbackDialog'
 import LoadNotice from '../../components/admin/LoadNotice'
@@ -65,7 +66,7 @@ function validate(values) {
   if (!values.duration.trim()) {
     errors.duration = 'Enter the estimated duration, for example 2 hours.'
   } else if (parseDuration(values.duration) === null) {
-    errors.duration = 'Enter a duration such as 2 hours or 90 minutes.'
+    errors.duration = 'Enter a duration such as 3 hours 20 minutes, 2 hours, or 90 minutes.'
   }
   if (!values.status) errors.status = 'Select a status.'
   return errors
@@ -170,76 +171,62 @@ function ResourceForm({ resource, skills }) {
     <>
       <PageHeading
         title={isEditing ? 'Edit learning resource' : 'Add learning resource'}
-        subtitle="Connect skills to an external course or guide."
+        subtitle={isEditing ? 'Update the resource details, skills and availability.' : 'Add an external learning resource and link it to the skills it teaches.'}
       />
-      <form onSubmit={handleSubmit} noValidate className="adm-form">
-        <div className="adm-columns">
-          <Card title="Resource information">
-            <Field label="Resource title" required {...bind('title')} />
-            <Field label="Description" as="textarea" required {...bind('description')} />
-            <Field label="Resource URL" required type="url" inputMode="url" {...bind('url')} />
-            <SkillPicker
-              required
-              options={skillOptions}
-              onCreate={addNewSkill}
-              selectedIds={values.skillIds}
-              error={errors.skillIds}
-              onChange={changeSkills}
-            />
-            <div className="adm-form-row">
-              <Field
-                label="Resource type"
+      <form onSubmit={handleSubmit} noValidate className="adm-form adm-resource-editor">
+        <div className="adm-resource-editor-layout">
+          <div className="adm-resource-editor-main">
+            <Card title={<span className="adm-review-card-title"><Icon name="article" /> Resource details</span>}>
+              <Field label="Resource title" required {...bind('title')} />
+              <Field label="Resource URL" required type="url" inputMode="url" placeholder="https://" {...bind('url')} />
+              <Field label="Description" as="textarea" required {...bind('description')} />
+            </Card>
+            <Card title={<span className="adm-review-card-title"><Icon name="checklist" /> Skills taught</span>}>
+              <SkillPicker
                 required
-                as="select"
-                placeholder="Select resource type"
-                options={RESOURCE_TYPES}
-                {...bind('type')}
+                options={skillOptions}
+                onCreate={addNewSkill}
+                selectedIds={values.skillIds}
+                error={errors.skillIds}
+                onChange={changeSkills}
               />
-              <Field
-                label="Difficulty level"
-                required
-                as="select"
-                placeholder="Select difficulty"
-                options={DIFFICULTY_LEVELS}
-                {...bind('level')}
-              />
-            </div>
-            <div className="adm-form-row">
-              <Field
-                label="Estimated duration"
-                required
-                placeholder="Enter duration, for example 2 hours"
-                {...bind('duration')}
-              />
-              <Field
-                label="Resource status"
-                required
-                as="select"
-                options={RESOURCE_STATUSES}
-                {...bind('status')}
-              />
-            </div>
-          </Card>
+            </Card>
+          </div>
 
-          <Card title="Before you save" tone="tint">
-            <p>
-              Use a clear title and a direct link to the course or guide. Associate the resource
-              with the skills it teaches.
-            </p>
-            <h2>Active or inactive?</h2>
-            <p>
-              Active resources are available for recommendations. Keep a new resource inactive until
-              its content and link have been reviewed.
-            </p>
+          <Card title={<span className="adm-review-card-title"><Icon name="education" /> Learning settings</span>}>
+            <Field
+              label="Resource type"
+              required
+              as="select"
+              placeholder="Select resource type"
+              options={RESOURCE_TYPES}
+              {...bind('type')}
+            />
+            <Field
+              label="Difficulty level"
+              required
+              as="select"
+              placeholder="Select difficulty"
+              options={DIFFICULTY_LEVELS}
+              {...bind('level')}
+            />
+            <Field
+              label="Estimated duration"
+              required
+              placeholder="For example, 3 hours 20 minutes"
+              {...bind('duration')}
+            />
+            <div className="adm-resource-editor-status">
+              <Field label="Resource status" required as="select" options={RESOURCE_STATUSES} {...bind('status')} />
+              <p>Only active resources are available for new roadmap recommendations.</p>
+            </div>
           </Card>
         </div>
 
-        <div className="adm-actions">
-          <Button type="submit" disabled={saving} style={{ width: 200 }}>
+        <div className="adm-actions adm-resource-editor-actions">
+          <Button to="/admin/learning" variant="outline">Cancel</Button>
+          <Button type="submit" disabled={saving} icon="checklist" iconPosition="start">
             {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Save resource'}
-          </Button>
-          <Button to="/admin/learning" variant="tint" style={{ width: 160 }}>
-            Cancel
           </Button>
         </div>
       </form>

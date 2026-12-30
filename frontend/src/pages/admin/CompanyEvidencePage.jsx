@@ -11,7 +11,7 @@ export default function CompanyEvidencePage() {
         <>
           <PageHeading title="Verification evidence"
             subtitle={`${company.id} · ${company.companyName}`}
-            context="ADMINISTRATOR · Employer verification" showUser={false} />
+          />
           {[
             ['registration', 'Company registration evidence', company.registrationEvidenceName],
             ['authority', 'Proof of representative authority', company.authorityEvidenceName],

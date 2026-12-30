@@ -1,20 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import api from '../../services/api'
+import { getNotifications, markAllNotificationsRead, notificationsChanged, setNotificationRead } from '../../services/notifications'
 import './NotificationBell.css'
 
-async function csrfHeaders() {
-  const { data } = await api.get('/users/csrf', { withCredentials: true })
-  return { [data.headerName]: data.token }
-}
-
-export default function NotificationBell() {
+export default function NotificationBell({ inboxPath }) {
   const [inbox, setInbox] = useState({ items: [], unreadCount: 0 })
   const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
   const [error, setError] = useState('')
   const [bellPulse, setBellPulse] = useState(false)
-  const [sendingDemo, setSendingDemo] = useState(false)
   const lastUnreadCount = useRef(null)
   const pulseTimer = useRef(null)
   const closeTimer = useRef(null)
@@ -30,7 +24,7 @@ export default function NotificationBell() {
 
   async function refresh() {
     try {
-      const { data } = await api.get('/notifications', { withCredentials: true })
+      const data = await getNotifications()
       if (lastUnreadCount.current !== null && data.unreadCount > lastUnreadCount.current) {
         setBellPulse(true)
         window.clearTimeout(pulseTimer.current)
@@ -47,8 +41,10 @@ export default function NotificationBell() {
   useEffect(() => {
     refresh()
     const timer = window.setInterval(refresh, 60000)
+    window.addEventListener(notificationsChanged, refresh)
     return () => {
       window.clearInterval(timer)
+      window.removeEventListener(notificationsChanged, refresh)
       window.clearTimeout(pulseTimer.current)
       window.clearTimeout(closeTimer.current)
     }
@@ -57,19 +53,7 @@ export default function NotificationBell() {
   async function markRead(notification) {
     if (!notification.read) {
       try {
-        const headers = await csrfHeaders()
-        const { data } = await api.put(`/notifications/${notification.id}/read`, {}, { withCredentials: true, headers })
-        if (!data.updated) {
-          await refresh()
-          closePanel()
-          return
-        }
-        setInbox(current => ({
-          ...current,
-          unreadCount: Math.max(0, current.unreadCount - 1),
-          items: current.items.map(item => item.id === notification.id ? { ...item, read: true } : item),
-        }))
-        lastUnreadCount.current = Math.max(0, lastUnreadCount.current - 1)
+        await setNotificationRead(notification.id, true)
       } catch {
         setError('Could not mark this notification as read.')
       }
@@ -79,34 +63,9 @@ export default function NotificationBell() {
 
   async function markAllRead() {
     try {
-      const headers = await csrfHeaders()
-      await api.put('/notifications/read-all', {}, { withCredentials: true, headers })
-      setInbox(current => ({
-        ...current,
-        unreadCount: 0,
-        items: current.items.map(item => ({ ...item, read: true })),
-      }))
-      lastUnreadCount.current = 0
+      await markAllNotificationsRead()
     } catch {
       setError('Could not mark notifications as read.')
-    }
-  }
-
-  async function sendDemo() {
-    setSendingDemo(true)
-    setError('')
-    try {
-      const headers = await csrfHeaders()
-      await api.post('/notifications/demo', {}, { withCredentials: true, headers })
-      await refresh()
-      setError('Test notification sent. Check the bell and Mailpit at localhost:8025.')
-      setBellPulse(true)
-      window.clearTimeout(pulseTimer.current)
-      pulseTimer.current = window.setTimeout(() => setBellPulse(false), 700)
-    } catch {
-      setError('Could not send the test notification. Check that the backend is running.')
-    } finally {
-      setSendingDemo(false)
     }
   }
 
@@ -140,11 +99,6 @@ export default function NotificationBell() {
             <h2>Notifications</h2>
             <button type="button" onClick={markAllRead} disabled={!inbox.unreadCount}>Mark all read</button>
           </div>
-          {import.meta.env.DEV && (
-            <button className="notification-bell__demo" type="button" onClick={sendDemo} disabled={sendingDemo}>
-              {sendingDemo ? 'Sending test…' : 'Send test notification'}
-            </button>
-          )}
           {error && <p className="notification-bell__error" role="status">{error}</p>}
           {inbox.items.length === 0 ? (
             <p className="notification-bell__empty">You’re all caught up.</p>
@@ -161,6 +115,9 @@ export default function NotificationBell() {
               ))}
             </ul>
           )}
+          <div className="notification-bell__footer">
+            <Link to={inboxPath} onClick={closePanel}>View All Notifications</Link>
+          </div>
         </section>
       )}
     </div>

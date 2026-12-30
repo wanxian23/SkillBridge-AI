@@ -1,0 +1,127 @@
+.hr-shell .hr-vacancy-detail {
+  container: hr-vacancy-details / inline-size;
+  min-width: 0;
+  gap: 20px;
+}
+.hr-vacancy-detail > .hr-vacancy-detail__hero {
+  align-items: center;
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 14px;
+}
+.hr-vacancy-detail__hero .hr-button { display: inline-flex; align-items: center; gap: 8px; }
+.hr-vacancy-detail__edit-icon {
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--icon-url) center / contain no-repeat;
+}
+.hr-vacancy-detail .hr-vacancy-status {
+  padding: 4px 10px;
+  border: 1px solid var(--hr-line);
+  border-radius: 999px;
+  background: var(--hr-tint);
+  color: var(--hr-accent);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.hr-vacancy-detail .hr-vacancy-status[data-vacancy-status='PUBLISHED'] {
+  border-color: #b7decf;
+  background: #dcf5ed;
+  color: #17624f;
+}
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-detail .hr-vacancy-status[data-vacancy-status='PUBLISHED'] {
+  border-color: #326452;
+  background: #1c3e36;
+  color: #b6ebd1;
+}
+.hr-vacancy-detail .hr-vacancy-status:is([data-vacancy-status='UNDER_REVIEW'], [data-vacancy-status='INACTIVE']) {
+  border-color: #ecc3cb;
+  background: #fce8eb;
+  color: #982d40;
+}
+html[data-color-mode='dark'] .hr-shell .hr-vacancy-detail .hr-vacancy-status[data-vacancy-status='INACTIVE'] {
+  border-color: #68404a;
+  background: #392831;
+}
+.hr-vacancy-detail__closed-note {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--hr-line);
+  border-radius: 10px;
+  background: var(--hr-tint);
+  color: var(--hr-ink);
+  font-size: 14px;
+}
+.hr-vacancy-detail-card .hr-vacancy-detail__section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--hr-section-title-size);
+}
+.hr-vacancy-detail__section-heading > span:has(> svg) {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--hr-tint);
+  color: var(--hr-accent);
+}
+.hr-vacancy-detail__section-heading svg { width: 20px; height: 20px; }
+.hr-vacancy-detail__requirements {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.hr-vacancy-detail .hr-vacancy-detail-card {
+  align-content: start;
+  gap: 22px;
+  padding: clamp(16px, 2.5vw, 24px);
+  border-radius: 14px;
+}
+.hr-vacancy-detail .hr-vacancy-detail-card .hr-vacancy-detail-copy {
+  padding-top: 16px;
+  border-top: 1px solid var(--hr-line);
+}
+.hr-vacancy-detail .hr-vacancy-detail-copy p { max-width: none; line-height: 1.65; }
+.hr-vacancy-detail .hr-vacancy-detail-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 20px 24px;
+}
+.hr-vacancy-detail .hr-vacancy-detail-fields dt { margin-bottom: 6px; font-size: 13px; color: var(--hr-muted); }
+.hr-vacancy-detail .hr-vacancy-detail-fields dd { font-size: 15px; font-weight: 500; }
+.hr-vacancy-detail__wide-field { grid-column: 1 / -1; }
+.hr-vacancy-detail__skill-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 20px;
+}
+.hr-vacancy-detail__skill-group { display: grid; align-content: start; gap: 8px; min-width: 0; }
+@container hr-vacancy-details (max-width: 611px) {
+  .hr-vacancy-detail__skill-groups { grid-template-columns: minmax(0, 1fr); }
+  .hr-vacancy-detail__skill-group + .hr-vacancy-detail__skill-group {
+    padding-top: 16px;
+    border-top: 1px solid var(--hr-line);
+  }
+}
+.hr-vacancy-detail__skill-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.hr-vacancy-detail__skill-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .55fr);
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--hr-surface);
+  overflow-wrap: anywhere;
+}
+.hr-vacancy-detail__skill-list strong {
+  color: var(--hr-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.hr-vacancy-detail__skill-level { color: var(--hr-muted); font-size: 14px; text-align: end; text-transform: capitalize; }
+
+@container hr-vacancy-details (min-width: 740px) {
+  .hr-vacancy-detail__requirements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

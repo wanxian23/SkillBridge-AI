@@ -26,6 +26,7 @@ export const updateAdminProfile = (body) => write('put', '/admin/profile', body)
 
 // ---- Learning resources ----
 export const listResources = (_arg, signal) => read('/admin/learning-resources', signal)
+export const listResourceDemand = (_arg, signal) => read('/admin/learning-resources/demand', signal)
 export const getResource = (id, signal) =>
   read(`/admin/learning-resources/${encodeURIComponent(id)}`, signal)
 export const createResource = (body) => write('post', '/admin/learning-resources', body)
@@ -50,12 +51,14 @@ export const errorMessage = (error) =>
 // ---- User accounts ----
 export const listUsers = (_arg, signal) => read('/admin/users', signal)
 export const getUser = (id, signal) => read(`/admin/users/${encodeURIComponent(id)}`, signal)
+export const adminUserPhotoUrl = (id) => api.getUri({ url: `/admin/users/${encodeURIComponent(id)}/photo` })
 // status: 'SUSPENDED' or 'ACTIVE' (restore)
 export const updateUserStatus = (id, status) =>
   write('put', `/admin/users/${encodeURIComponent(id)}/status`, { status })
 
 const companyVerifications = '/admin/company-verifications'
 export const listCompanyVerifications = (_arg, signal) => read(companyVerifications, signal)
+export const getCompanyVerificationActivity = (_arg, signal) => read(`${companyVerifications}/activity`, signal)
 export const getCompanyVerificationReview = (id, signal) =>
   read(`${companyVerifications}/${encodeURIComponent(id)}`, signal)
 export const saveCompanyVerificationDecision = (id, body) =>

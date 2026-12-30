@@ -1,15 +1,19 @@
 import { useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import editIcon from '../../assets/icons/pencil-square.svg'
+import trashIcon from '../../assets/icons/trash.svg'
 import AuthMessage from '../../components/auth/AuthMessage'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
 import ResumeStudioPagination from '../../components/jobseeker/ResumeStudioPagination'
+import DeleteResumeDialog from '../../components/jobseeker/DeleteResumeDialog'
 import useApiLoad from '../../hooks/useApiLoad'
 import { getResume, saveResume } from '../../services/resumeDrafts'
 import { buildResumeDocument } from '../../utils/resumeDocument'
 import { printResume } from '../../utils/printResume'
 import { missingResumeDetails } from '../../utils/resumeEntries'
+import '../../styles/jobseeker/ResumePreview.css'
 
 export default function ResumePreviewPage() {
   const { resumeId } = useParams()
@@ -40,10 +44,12 @@ function ResumePreview({ resume, working }) {
   const [exportOptions, setExportOptions] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [overflow, setOverflow] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const paper = useRef(null)
   const resumeDocument = useMemo(() => buildResumeDocument(resume), [resume])
   const missing = missingResumeDetails(resume)
   const editPath = resume.id ? `/jobseeker/resume-studio/${resume.id}/edit` : '/jobseeker/resume-studio/new'
+  const needsReview = missing.length > 0 || overflow
 
   async function confirmSave() {
     setSaving(true)
@@ -88,63 +94,67 @@ function ResumePreview({ resume, working }) {
 
   return (
     <div className="js-page js-resume-preview">
-      <PageHeading
-        title="Review your resume"
-        subtitle={`${resume.name} · ${resume.title} · Review and complete any missing details.`}
-      />
-      <div className="js-preview-columns">
-        <ResumeStudioPagination document={resumeDocument} paperRef={paper} onOverflow={setOverflow} />
-        <div className="js-stack">
-          <Card
-            title={
-              missing.length
-                ? 'Draft · needs your details'
-                : 'Ready for your review'
-            }
-          >
+      <header className="js-resume-preview-heading">
+        <PageHeading title="Review your resume"
+          subtitle={[resume.title, resume.name].filter(Boolean).join(' · ')} />
+        <span className="js-saved-roadmap__status js-resume-review-status" data-status={needsReview ? 'DRAFT' : 'READY'}>
+          {missing.length ? 'Needs details' : overflow ? 'Review length' : 'Ready'}
+        </span>
+      </header>
+      <div className="js-resume-preview-layout">
+        <aside className="js-resume-preview-sidebar" aria-label="Resume review and actions">
+          <Card title="Resume actions" className="js-resume-preview-controls">
+            {working && <Button showArrow={false} disabled={saving} onClick={resume.id ? () => setConfirmUpdate(true) : confirmSave}>
+              <span className="js-resume-preview-action">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M7 3v6h9V3 M7 21v-8h10v8" />
+                </svg>
+                {saving ? 'Saving…' : resume.id ? 'Update resume' : 'Save resume'}
+              </span>
+            </Button>}
+            <Button variant="tint" showArrow={false} disabled={saving} onClick={() => navigate(editPath, { state: { working: working ? resume : null } })}>
+              <span className="js-resume-preview-action">
+                <span aria-hidden="true" className="js-resume-preview-action-icon" style={{ '--icon-url': `url("${editIcon}")` }} />
+                Edit resume
+              </span>
+            </Button>
+            <Button variant={working ? 'tint' : 'primary'} showArrow={false} disabled={saving || exporting || overflow}
+              onClick={() => setExportOptions(true)}>
+              <span className="js-resume-preview-action">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+                </svg>
+                {exporting ? 'Preparing export…' : 'Export resume'}
+              </span>
+            </Button>
+            {!working && resume.id && (
+              <Button variant="resume-delete" showArrow={false} disabled={exporting} onClick={() => setDeleting(true)}>
+                <span className="js-resume-preview-action">
+                  <span aria-hidden="true" className="js-resume-preview-action-icon" style={{ '--icon-url': `url("${trashIcon}")` }} />
+                  Delete resume
+                </span>
+              </Button>
+            )}
+            {error && <p className="js-error" role="alert">{error}</p>}
+          </Card>
+          <Card title="Review checklist">
             {overflow && (
               <p className="js-error" role="alert">
                 Your resume exceeds two A4 pages. Edit the resume to shorten it before exporting.
               </p>
             )}
-            <p>
-              The preview uses only information already entered. Missing facts
-              are not invented.
-            </p>
-            <h3 className="js-accent">
-              {missing.length
-                ? 'Details to complete before sharing'
-                : 'Required details completed'}
-            </h3>
-            {missing.length > 0 && (
-              <ol className="js-missing-list">
+            {missing.length > 0 ? (
+              <ul className="js-resume-preview-checklist">
                 {missing.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
-              </ol>
-            )}
+              </ul>
+            ) : <p>All required details are complete.</p>}
           </Card>
-          <div className="js-actions">
-            {working && <Button disabled={saving} onClick={resume.id ? () => setConfirmUpdate(true) : confirmSave}>
-              {saving ? 'Saving…' : resume.id ? 'Update resume' : 'Save resume'}
-            </Button>}
-            <Button variant="tint" disabled={saving} onClick={() => navigate(editPath, { state: { working: working ? resume : null } })}>
-              Edit resume
-            </Button>
-            <Button variant="tint" showArrow={false} disabled={saving || exporting || overflow} onClick={() => setExportOptions(true)}>
-              {exporting ? 'Preparing export…' : 'Export resume'}
-            </Button>
-          </div>
-          <p className="js-small">
-            Complete the required details before using this resume in an application.
-          </p>
-          {error && (
-            <p className="js-error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
+        </aside>
+        <ResumeStudioPagination document={resumeDocument} paperRef={paper} onOverflow={setOverflow} />
       </div>
+      {deleting && <DeleteResumeDialog resume={resume} onCancel={() => setDeleting(false)} onDeleted={returnToResumes} />}
       {exportOptions && (
         <AuthMessage className="auth-message--jobseeker" label="Export" title="Export resume"
           message="For the two-page A4 layout, choose PDF and select Save as PDF in the print dialog. Word pagination may vary by device."

@@ -23,20 +23,6 @@ Colour code	Purpose
     padding: 0 40px;
 }
 
-/* Resume Preview fills the viewport when short and grows with its A4 pages. */
-.jobseeker-main--resume-preview {
-    height: 100vh;
-    min-height: 100vh;
-    overflow-y: auto;
-}
-.jobseeker-main--resume-preview .jobseeker-content {
-    flex: 0 0 auto;
-    min-height: auto;
-}
-.jobseeker-main--resume-preview > .footer {
-    margin-top: auto;
-}
-
 /* Header Styling */
 .jobseeker-header {
     position: sticky;
@@ -210,13 +196,10 @@ Colour code	Purpose
 .jobseeker-sidebar ul li {
     display: flex;
     align-items: center;
-    font-size: 13px;
     gap: 10px;
     padding: 10px 15px;
     cursor: pointer;
-    transition: background-color 0.2s ease;
     border-radius: 8px;
-    font-weight: 600;
 }
 
 .jobseeker-sidebar .sidebar-menu-icon {
@@ -228,14 +211,13 @@ Colour code	Purpose
     mask: var(--sidebar-icon) center / contain no-repeat;
 }
 
-.jobseeker-sidebar ul li:hover {
+.jobseeker-sidebar ul li.active {
     background-color: #E3F5EB;
     color: #113D35;
 }
 
-.jobseeker-sidebar ul li.active {
-    background-color: #E3F5EB;
-    color: #113D35;
+.jobseeker-sidebar .jobseeker-nav-item.active .sidebar-menu-icon {
+    background-color: #16766A;
 }
 
 .jobseeker-sidebar .logout-section {
@@ -245,111 +227,5 @@ Colour code	Purpose
     gap: 8px;
     padding-top: 14px;
     border-top: 1px solid rgb(166 232 205 / 22%);
-}
-
-.jobseeker-sidebar .jobseeker-account-card {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding: 8px;
-    border: 1px solid rgb(166 232 205 / 16%);
-    border-radius: 10px;
-    background: rgb(255 255 255 / 5%);
-}
-
-.jobseeker-sidebar .jobseeker-account-avatar {
-    display: grid;
-    width: 30px;
-    height: 30px;
-    flex: none;
-    place-items: center;
-    border-radius: 50%;
-    background: #a6e8cd;
-    color: #113d35;
-    font-size: 12px;
-    font-weight: 700;
-    overflow: hidden;
-}
-
-.jobseeker-sidebar .jobseeker-account-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.jobseeker-sidebar .jobseeker-account-details {
-    display: grid;
-    min-width: 0;
-    gap: 2px;
-}
-
-.jobseeker-sidebar .jobseeker-account-label {
-    color: #a6e8cd;
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: .06em;
-    line-height: 1.2;
-}
-
-.jobseeker-sidebar .jobseeker-account-details .jobseeker-name {
-    min-width: 0;
-    color: #fff;
-    font-size: 12px;
-    font-weight: 650;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-}
-
-.jobseeker-sidebar .jobseeker-account-email {
-    min-width: 0;
-    color: #b8d9c9;
-    font-size: 9px;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-}
-
-.jobseeker-sidebar .logout-section .logout-button {
-    width: 100%;
-    min-height: 40px;
-    border: 1px solid transparent;
-    padding: 9px 12px;
-    text-align: center;
-    cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease,
-        color 0.2s ease, transform 0.2s ease;
-    border-radius: 9px;
-    background-color: #E3F5EB;
-    color: #113D35;
-    font-weight: 600;
-    font-size: 15px;
-    text-decoration: none;
-}
-
-.jobseeker-sidebar .logout-section > div .logout-button {
-    border-color: rgb(166 232 205 / 35%);
-    background: transparent;
-    color: #d9f4e8;
-}
-
-.jobseeker-sidebar .logout-button:hover {
-    transform: translateY(-1px);
-    background-color: #f2fff7;
-}
-
-.jobseeker-sidebar .logout-section > div .logout-button:hover {
-    border-color: #a6e8cd;
-    background: rgb(166 232 205 / 12%);
-    color: #fff;
-}
-
-.jobseeker-sidebar .logout-button:focus-visible {
-    outline: 3px solid #a6e8cd;
-    outline-offset: 2px;
-}
-
-.jobseeker-sidebar .logout-button:disabled {
-    cursor: wait;
-    opacity: .65;
 }
 

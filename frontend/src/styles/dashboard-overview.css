@@ -1,0 +1,119 @@
+.workspace-dashboard {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.workspace-dashboard--admin {
+  --tile-ink: var(--adm-ink);
+  --tile-muted: var(--adm-muted);
+  --tile-line: var(--adm-line);
+  --tile-accent: var(--adm-accent);
+  --tile-tint: var(--adm-tint);
+  --tile-surface: var(--adm-paper);
+  --tile-danger: var(--adm-danger);
+}
+.workspace-dashboard--hr {
+  --tile-ink: var(--hr-ink);
+  --tile-muted: var(--hr-muted);
+  --tile-line: var(--hr-line);
+  --tile-accent: var(--hr-accent);
+  --tile-tint: var(--hr-tint);
+  --tile-surface: #fff;
+  --tile-danger: #982d40;
+}
+html[data-color-mode='dark'] .workspace-dashboard--hr {
+  --tile-surface: #1a293d;
+  --tile-danger: #f2b7c0;
+}
+html[data-color-mode='dark'] .workspace-dashboard--hr .hr-vacancy-review-notice {
+  border-color: #68404a;
+  background: #392831;
+  color: #f2b7c0;
+}
+.workspace-dashboard--hr .hr-dashboard-panels :is(.hr-pipeline-card, .hr-snapshot-card) > p {
+  color: var(--tile-muted);
+}
+.workspace-dashboard--hr :is(.hr-pipeline-row, .hr-snapshot-row) strong { text-transform: none; }
+.workspace-dashboard-tiles,
+.workspace-dashboard-panels {
+  display: grid;
+  align-items: stretch;
+  gap: 16px;
+}
+.workspace-dashboard-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.workspace-dashboard-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.workspace-dashboard-tiles > h2 { grid-column: 1 / -1; margin: 0; font-size: 18px; }
+.workspace-dashboard-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--tile-line);
+  border-radius: 12px;
+  background: var(--tile-surface);
+  color: var(--tile-ink);
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.workspace-dashboard-tile:hover,
+.workspace-dashboard-row:hover {
+  border-color: var(--tile-accent);
+  background: var(--tile-tint);
+  transform: translateY(-2px);
+}
+.workspace-dashboard-tile:focus-visible,
+.workspace-dashboard-row:focus-visible { outline: 2px solid var(--tile-accent); outline-offset: 2px; }
+.workspace-dashboard-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--tile-accent);
+  background: var(--tile-tint);
+}
+.workspace-dashboard-tile-icon::before {
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  mask: var(--tile-icon) center / contain no-repeat;
+  content: '';
+}
+.workspace-dashboard-tile-content { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.workspace-dashboard-tile-content > span { font-size: 14px; font-weight: 700; }
+.workspace-dashboard-tile-content strong { font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.workspace-dashboard-tile-content .workspace-dashboard-tile-alert { color: var(--tile-danger); }
+.workspace-dashboard-tile-content small { color: var(--tile-muted); font-size: 13px; }
+.workspace-dashboard-tile-arrow { color: var(--tile-accent); }
+.workspace-dashboard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 12px;
+  border: 1px solid var(--tile-line);
+  border-radius: 8px;
+  color: var(--tile-ink);
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.workspace-dashboard-row > span:first-child { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.workspace-dashboard-row small { color: var(--tile-muted); }
+.workspace-dashboard-row-arrow { color: var(--tile-accent); }
+.workspace-dashboard-list { display: grid; gap: 8px; }
+
+@media (max-width: 1320px) {
+  .workspace-dashboard-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 920px) {
+  .workspace-dashboard-panels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .workspace-dashboard-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-dashboard-tile, .workspace-dashboard-row { transition: none; }
+  .workspace-dashboard-tile:hover, .workspace-dashboard-row:hover { transform: none; }
+}

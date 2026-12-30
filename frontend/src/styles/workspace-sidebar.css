@@ -1,0 +1,137 @@
+.workspace-sidebar {
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.workspace-sidebar__top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.workspace-sidebar__menu { display: contents; }
+.workspace-sidebar__toggle { display: none; }
+
+.workspace-sidebar :is(.adm-nav-link, .hr-nav-item, .jobseeker-nav-item) {
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.workspace-sidebar :is(.adm-nav-link:hover, .hr-nav-item:enabled:hover, .jobseeker-nav-item:hover) {
+  transform: translateX(2px);
+}
+
+.workspace-sidebar .adm-nav-link:not(.is-active):hover { background: rgb(255 255 255 / 14%); }
+.workspace-sidebar .hr-nav-item:enabled:not(.active):hover { background: rgb(255 255 255 / 14%); }
+.workspace-sidebar .jobseeker-nav-item:not(.active):hover { background: rgb(255 255 255 / 14%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-sidebar :is(.adm-nav-link, .hr-nav-item, .jobseeker-nav-item) { transition: none; }
+  .workspace-sidebar :is(.adm-nav-link:hover, .hr-nav-item:enabled:hover, .jobseeker-nav-item:hover) { transform: none; }
+}
+
+@media (max-width: 1024px) {
+  .workspace-sidebar .workspace-sidebar__toggle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 28%);
+    border-radius: 8px;
+    background: rgb(255 255 255 / 8%);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .workspace-sidebar__toggle svg { width: 20px; height: 20px; }
+  .workspace-sidebar__toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  .workspace-sidebar.hr-sidebar :is(.hr-brand, nav, .hr-nav-item, .hr-nav-label) { width: 100%; }
+  .workspace-sidebar.hr-sidebar .hr-brand { justify-content: flex-start; padding: 0; }
+  .workspace-sidebar.hr-sidebar .hr-brand img { margin: 0; }
+  .workspace-sidebar.hr-sidebar .hr-brand > span { display: inline; }
+  .workspace-sidebar.hr-sidebar .hr-nav-label { display: flex; }
+  .workspace-sidebar.hr-sidebar .hr-demo {
+    display: flex;
+    width: 100%;
+  }
+  .workspace-sidebar.hr-sidebar .hr-nav-item { justify-content: flex-start; padding: 10px; }
+  .workspace-sidebar .hr-nav-icon { flex-shrink: 0; }
+  .workspace-sidebar.adm-sidebar .adm-nav { flex-direction: column; flex-wrap: nowrap; }
+}
+
+@media (min-width: 701px) and (max-width: 1024px) {
+  .admin-shell:has(> .workspace-sidebar) { flex-direction: row; }
+  .workspace-sidebar.adm-sidebar { position: sticky; height: 100svh; width: 250px; }
+  .workspace-sidebar.hr-sidebar { width: 226px; }
+  .workspace-sidebar.hr-sidebar + .hr-main { margin-left: 226px; width: calc(100% - 226px); }
+  .workspace-sidebar[data-expanded='false'] { width: 68px; padding-inline: 9px; }
+
+  .workspace-sidebar[data-expanded='false'] :is(
+    .workspace-sidebar__top > a, .workspace-sidebar__label, .adm-workspace-label,
+    .hr-nav-label, h3, .adm-sidebar-footer, .hr-demo, .logout-section
+  ) { display: none; }
+
+  .workspace-sidebar[data-expanded='false'] .workspace-sidebar__top { justify-content: center; }
+  .workspace-sidebar[data-expanded='false'] :is(.adm-nav-link, .hr-nav-item, li[role='button']) {
+    justify-content: center;
+    min-height: 42px;
+    padding: 8px;
+  }
+
+  .workspace-sidebar[data-expanded='false'] + .jobseeker-main { margin-left: 68px; }
+  .workspace-sidebar[data-expanded='false'] + .hr-main {
+    margin-left: 68px;
+    width: calc(100% - 68px);
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-shell:has(> .workspace-sidebar),
+  .hr-shell:has(> .workspace-sidebar) { flex-direction: column; }
+
+  .workspace-sidebar:is(.adm-sidebar, .hr-sidebar, .jobseeker-sidebar) {
+    position: static;
+    flex: none;
+    width: 100%;
+    height: auto;
+    max-height: 80dvh;
+    padding: 10px 16px;
+    overflow: hidden;
+  }
+
+  .workspace-sidebar[data-expanded='true'] .workspace-sidebar__menu {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 48%) transparent;
+  }
+
+  .workspace-sidebar__menu > * { flex-shrink: 0; }
+
+  @media (forced-colors: active) {
+    .workspace-sidebar[data-expanded='true'] .workspace-sidebar__menu { scrollbar-color: auto; }
+  }
+
+  .workspace-sidebar[data-expanded='false'] .workspace-sidebar__menu { display: none; }
+
+  .workspace-sidebar :is(.hr-demo, .adm-sidebar-footer, .logout-section) {
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .workspace-sidebar + .jobseeker-main,
+  .workspace-sidebar + .hr-main {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+}

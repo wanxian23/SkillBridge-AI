@@ -1,0 +1,79 @@
+.js-profile-overview .js-profile-heading {
+  align-items: center;
+  flex-wrap: wrap;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--js-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.js-profile-overview .js-profile-heading .js-heading { min-height: 0; }
+.js-profile-overview .js-profile-edit-link { width: auto; margin-top: 0; gap: 9px; }
+.js-profile-edit-icon {
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--edit-icon) center / contain no-repeat;
+}
+.js-profile-overview .js-profile-avatar {
+  width: 56px;
+  height: 56px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #c4ddd1, 0 3px 9px rgb(17 61 53 / 10%);
+}
+.js-profile-overview .js-profile-avatar-button:focus-visible {
+  outline: 2px solid var(--js-accent);
+  outline-offset: 4px;
+}
+
+.js-profile-overview .js-profile-status { gap: 18px; }
+.js-profile-overview .js-profile-status .js-profile-fields dt { font-size: 14px; }
+.js-profile-overview .js-profile-status .js-profile-fields dd { margin-top: 0; }
+.js-profile-overview .js-profile-records { gap: 18px; }
+.js-profile-overview .js-profile-records .js-profile-detail { padding: clamp(14px, 2vw, 20px); gap: 16px; }
+.js-profile-record-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 18px;
+}
+.js-profile-record-heading > div { flex: 1 1 15rem; }
+.js-profile-record-heading .js-profile-detail-subtitle { margin-top: 4px; }
+.js-profile-record-heading > .js-job-fact {
+  color: var(--js-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.js-profile-overview .js-profile-records .js-profile-detail .js-profile-fields {
+  margin-top: 0;
+  gap: 16px 24px;
+}
+.js-profile-overview .js-profile-records .js-profile-detail .js-profile-fields > div {
+  padding-top: 0;
+  border-top: 0;
+}
+.js-profile-overview .js-profile-records .js-profile-detail .js-profile-fields dt { margin-bottom: 0; }
+.js-profile-record-note { border-top: 1px solid var(--js-line); padding-top: 14px; }
+
+.js-profile-overview .js-profile-skill-list { gap: 12px 16px; }
+.js-profile-overview .js-profile-skill-list + .js-profile-fields { margin-top: 12px; }
+.js-profile-overview .js-profile-skill-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--js-line);
+  border-radius: 8px;
+}
+.js-profile-overview .js-profile-skill-list li span { color: var(--js-muted); font-size: 12px; text-transform: capitalize; }
+
+html[data-color-mode='dark'] .js-profile-overview .js-profile-heading { background: #172620; }
+html[data-color-mode='dark'] .js-profile-overview .js-photo-viewer {
+  background: #172620;
+  border-color: #30483e;
+  color: #e5eee9;
+}
+html[data-color-mode='dark'] .js-profile-overview .js-photo-viewer::backdrop {
+  background: rgb(6 14 11 / 78%);
+}

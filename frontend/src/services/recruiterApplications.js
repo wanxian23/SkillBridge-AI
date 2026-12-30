@@ -2,6 +2,19 @@ import api from './api'
 
 const path = '/recruiters/applications'
 
+export const recruiterApplicationStatuses = {
+  SUBMITTED: 'Submitted',
+  IN_REVIEW: 'In review',
+  SHORTLISTED: 'Shortlisted',
+  ACCEPTED: 'Approved',
+  REJECTED: 'Rejected',
+  WITHDRAWN: 'Withdrawn',
+}
+
+export function recruiterApplicantPhotoUrl(id) {
+  return api.getUri({ url: `${path}/${encodeURIComponent(id)}/photo` })
+}
+
 export async function listRecruiterApplications(vacancyId, signal) {
   const { data } = await api.get(path, {
     params: vacancyId ? { vacancyId } : undefined,

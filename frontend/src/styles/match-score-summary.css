@@ -24,6 +24,7 @@
   font-size: 15px;
   font-weight: 650;
 }
+.match-score-earned { font-weight: inherit; }
 
 .match-score-note {
   flex-basis: 100%;

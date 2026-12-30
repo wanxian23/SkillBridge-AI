@@ -431,7 +431,7 @@
 }
 .js-search {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(180px, 1fr) 212px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   align-items: end;
   padding: 16px;
   gap: 16px;
@@ -551,6 +551,10 @@
 }
 .js-profile-columns {
   grid-template-columns: minmax(0, 764fr) minmax(280px, 350fr);
+  gap: 24px;
+}
+.js-columns.js-profile-columns > .js-stack {
+  gap: 24px;
 }
 .js-profile-columns > .js-stack:last-child h2,
 .js-profile-columns > .js-card:last-child h2 {
@@ -642,16 +646,17 @@
   color: white;
 }
 .js-entry-dialog {
-  width: 520px;
+  box-sizing: border-box;
+  width: 680px;
   max-width: calc(100vw - 32px);
   max-height: calc(100dvh - 32px);
   margin: auto;
-  padding: 24px;
-  border: 0;
+  padding: 0;
+  border: 1px solid var(--js-line);
   border-radius: 16px;
   background: white;
   color: #0f172a;
-  overflow-y: auto;
+  overflow: hidden;
 }
 .js-entry-dialog:not([open]) {
   display: none;
@@ -662,14 +667,83 @@
 .js-entry-dialog form {
   display: flex;
   flex-direction: column;
+  max-height: calc(100dvh - 34px);
+}
+.js-entry-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
+  padding: 18px 26px;
+  border-bottom: 1px solid var(--js-line);
 }
 .js-entry-dialog h2 {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 24px);
+  line-height: 1.25;
+}
+.js-entry-dialog-close {
+  display: grid;
+  flex: 0 0 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--js-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--js-ink);
   font-size: 24px;
-  line-height: normal;
+  line-height: 1;
+  cursor: pointer;
+}
+.js-entry-dialog-close:hover { background: var(--js-tint); }
+.js-entry-dialog-body {
+  display: grid;
+  gap: 28px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  padding: 24px 26px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 48%, transparent) transparent;
+}
+.js-entry-dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.js-entry-dialog legend {
+  margin-bottom: 16px;
+  padding: 0;
+  color: var(--js-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.js-entry-dialog-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px 24px;
+}
+.js-entry-field-wide { grid-column: 1 / -1; }
+.js-entry-dialog .js-entry-actions {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 16px 26px;
+  border-top: 1px solid var(--js-line);
+}
+@media (max-width: 540px) {
+  .js-entry-dialog-fields { grid-template-columns: minmax(0, 1fr); }
+  .js-entry-dialog :is(.js-entry-dialog-heading, .js-entry-dialog-body, .js-entry-actions) {
+    padding-inline: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .js-entry-dialog-body { scrollbar-color: auto; }
 }
 .js-entry-dialog label {
-  gap: 4px;
+  gap: 8px;
   font-size: 14px;
   line-height: normal;
 }
@@ -683,14 +757,41 @@
   font-size: 16px;
   line-height: normal;
 }
+:is(.js-profile-editor, .js-entry-dialog, .js-saved-list-controls, .js-browse-refine, .js-resume-editor) select {
+  appearance: none;
+  padding-inline-end: 38px;
+  background-image: var(--js-select-arrow, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2342635b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"));
+  background-position: right 14px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+}
+
+:is(.js-profile-editor, .js-entry-dialog) input[type='date'] {
+  color-scheme: light;
+}
+
+@media (forced-colors: active) {
+  :is(.js-profile-editor, .js-entry-dialog, .js-saved-list-controls, .js-browse-refine, .js-resume-editor) select {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
 .js-entry-dialog label.js-entry-current {
   flex-direction: row;
   align-items: center;
   gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--js-line);
+  border-radius: 8px;
+  background: var(--js-tint);
 }
 .js-entry-dialog .js-entry-current input {
+  flex: none;
   width: 16px;
   height: 16px;
+  margin: 0;
+  padding: 0;
   accent-color: var(--js-accent);
 }
 .js-entry-dialog input::placeholder {
@@ -1064,17 +1165,11 @@
 .js-resume-studio-heading .js-heading {
   min-height: 0;
 }
-.js-editor .js-resume-form,
 .js-editor .js-stack {
   gap: 20px;
 }
 .js-editor h3 {
   font-size: 16px;
-}
-.js-resume-form > h3,
-.js-resume-form__section-heading {
-  padding-top: 16px;
-  border-top: 1px solid var(--js-line);
 }
 .js-resume-form__section-heading {
   justify-content: space-between;
@@ -1144,12 +1239,6 @@
   margin: 0;
   padding: 0;
   accent-color: var(--js-accent);
-}
-.js-preview-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 2.3fr) minmax(250px, 1fr);
-  gap: 24px;
-  align-items: start;
 }
 .js-missing-list {
   list-style-type: decimal-leading-zero;
@@ -1397,16 +1486,10 @@
   .js-search {
     grid-template-columns: minmax(0, 1fr) minmax(160px, 0.8fr);
   }
-  .js-search .js-button {
-    grid-column: 1 / -1;
-    justify-self: start;
-    min-width: 210px;
-  }
   .js-between {
     flex-wrap: wrap;
   }
-  .js-readiness,
-  .js-preview-columns {
+  .js-readiness {
     grid-template-columns: 1fr;
   }
 }
@@ -1461,52 +1544,6 @@
   margin-top: 16px;
 }
 
-.js-vacancy-ai-advice {
-  margin-top: 12px;
-  overflow-wrap: anywhere;
-}
-
-.js-vacancy-ai-steps {
-  margin: 10px 0 0;
-}
-
-.js-vacancy-ai-steps > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-  gap: 4px 16px;
-  padding: 9px 0;
-  border-top: 1px solid #dce8e4;
-}
-
-.js-vacancy-ai-steps > div:last-child {
-  padding-bottom: 0;
-}
-
-.js-vacancy-ai-steps dt {
-  font-weight: 600;
-}
-
-.js-vacancy-ai-steps dd {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-}
-
-.js-vacancy-ai-steps dd strong {
-  display: block;
-  color: var(--js-ink);
-}
-
-.js-vacancy-ai-steps dd p {
-  margin: 3px 0 0;
-}
-
-@media (max-width: 600px) {
-  .js-vacancy-ai-steps > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .js-saved-roadmaps {
   display: grid;
   margin: 0;
@@ -1544,6 +1581,16 @@
 
 .js-vacancy-empty > .js-button {
   flex: 0 0 auto;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-empty > .js-button--primary {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+html[data-color-mode='dark'] .js-page .js-vacancy-empty > .js-button--primary:hover {
+  background: #337454;
 }
 
 .js-card.js-saved-list-controls {
@@ -1664,26 +1711,37 @@
   white-space: normal;
 }
 
-.js-resume-list :is(.js-saved-roadmap, .js-saved-list-head) {
-  grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.45fr) minmax(9rem, 0.55fr) minmax(8rem, 0.4fr);
-}
-.js-resume-list .js-saved-roadmap__job h2 {
-  margin: 0;
-}
-.js-resume-list .js-saved-roadmap__status {
+.js-resume-list .js-saved-register .js-saved-roadmap__status {
+  justify-content: center;
+  width: max-content;
   min-width: 7rem;
+  white-space: nowrap;
 }
+.js-resume-list .js-resume-list__action { z-index: 1; }
+
 .js-resume-list__actions {
   justify-content: center;
+  gap: 12px;
+  flex-wrap: nowrap;
 }
 .js-resume-list__action {
   position: relative;
 }
-.js-resume-list__action .js-button {
-  width: 44px;
-  min-height: 44px;
+.js-resume-list .js-resume-list__action .js-button {
+  width: 40px;
+  min-height: 40px;
   justify-content: center;
   padding: 0;
+}
+.js-page .js-button--resume-delete {
+  border-color: #ebc2c8;
+  background: #fcebed;
+  color: #85333d;
+}
+html[data-color-mode='dark'] .js-page .js-button--resume-delete {
+  border-color: #754853;
+  background: #38272c;
+  color: #ffc0c7;
 }
 .js-resume-list__icon {
   width: 17px;
@@ -1712,15 +1770,6 @@
 }
 
 @media (max-width: 850px) {
-  .js-resume-list .js-saved-roadmap {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .js-resume-list :is(.js-saved-roadmap__meta, .js-resume-list__actions) {
-    justify-content: flex-start;
-  }
-  .js-resume-list .js-saved-roadmap__date {
-    text-align: start;
-  }
   .js-saved-list-head {
     display: none;
   }
@@ -3321,8 +3370,7 @@
     line-height: 1.45 !important;
   }
 
-  .js-interview-print-root .js-card,
-  .js-interview-print-root .js-interview-report-top .js-interview-criteria {
+  .js-interview-print-root .js-card {
     border-color: #d2d9df !important;
     border-radius: 0 !important;
     background: #fff !important;
@@ -3340,68 +3388,23 @@
     color: #14263b !important;
   }
 
+  .js-interview-print-root .js-interview-feedback-card > .js-card { margin-bottom: 12px; }
+  .js-interview-print-root .js-interview-score,
+  .js-interview-print-root .js-interview-criteria article,
+  .js-interview-print-root .js-interview-next-practice {
+    background: #fff !important;
+    color: #14263b !important;
+  }
+  .js-interview-print-root .js-interview-score-track { display: none; }
+
   .js-interview-print-root[data-print-mode='summary'] .js-interview-final-transcript,
   .js-interview-print-root[data-print-mode='script'] .js-interview-feedback-card,
   .js-interview-print-root[data-print-mode='script'] .js-interview-print-error,
+  .js-interview-download-card,
   .js-interview-print-actions,
   .js-interview-print-root .js-actions {
     display: none !important;
   }
-}
-
-.js-interview-report-top {
-  display: grid;
-  grid-template-columns: minmax(225px, 0.46fr) minmax(0, 1fr);
-  gap: 18px;
-  align-items: stretch;
-}
-
-.js-interview-report-top .js-interview-score {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 22px;
-}
-
-.js-interview-report-top .js-interview-score > strong {
-  font-size: 50px;
-  line-height: 1;
-}
-
-.js-interview-report-top .js-interview-score > strong small {
-  margin-left: 3px;
-  font-size: 26px;
-}
-
-.js-interview-score h3,
-.js-interview-score p {
-  margin: 0;
-}
-
-.js-interview-score p,
-.js-interview-not-hiring {
-  color: var(--js-muted);
-  font-size: 13px;
-}
-
-.js-interview-not-hiring {
-  margin-top: 8px;
-}
-
-.js-interview-report-top .js-interview-criteria {
-  padding: 20px 22px;
-  border: 1px solid var(--js-line);
-  border-radius: 12px;
-  background: #fff;
-}
-
-.js-interview-report-top .js-interview-criteria article {
-  padding: 5px 0 10px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
 }
 
 .js-interview-score-track {
@@ -3417,10 +3420,4 @@
   height: 100%;
   border-radius: inherit;
   background: var(--js-accent);
-}
-
-@media (max-width: 760px) {
-  .js-interview-report-top {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

@@ -3,9 +3,12 @@ import { Link, useLocation } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
+import JobFact from '../../components/jobseeker/JobFact'
+import editIcon from '../../assets/icons/pencil-square.svg'
 import useApiLoad from '../../hooks/useApiLoad'
 import { authError } from '../../services/auth'
 import { getJobSeekerProfile, jobSeekerPhotoUrl } from '../../services/jobSeekerProfile'
+import '../../styles/jobseeker/ProfileOverview.css'
 
 function formatDate(value) {
   if (!value || value.length === 4) return value
@@ -51,6 +54,22 @@ function ProfileDetails({ fields, grid = false }) {
         </div>
       ))}
     </dl>
+  )
+}
+
+function ProfileRecord({ title, subtitle, dates, fields, notes }) {
+  return (
+    <article className="js-profile-detail">
+      <header className="js-profile-record-heading">
+        <div>
+          <h3>{title}</h3>
+          {subtitle && <p className="js-profile-detail-subtitle">{subtitle}</p>}
+        </div>
+        {dates && <JobFact icon="calendar">{dates}</JobFact>}
+      </header>
+      <ProfileDetails fields={fields.filter(([, value]) => value)} />
+      {notes?.[1] && <div className="js-profile-record-note"><ProfileDetails fields={[notes]} /></div>}
+    </article>
   )
 }
 
@@ -101,6 +120,7 @@ export default function MyProfilePage() {
           className="js-button js-button--primary js-profile-edit-link"
           to="/jobseeker/profile/edit"
         >
+          <span className="js-profile-edit-icon" aria-hidden="true" style={{ '--edit-icon': `url("${editIcon}")` }} />
           Edit profile
         </Link>
       </div>
@@ -148,37 +168,24 @@ export default function MyProfilePage() {
             )}
             {profile.education.length === 0 && <p>No education entries yet.</p>}
             {profile.education.map(entry => (
-              <article className="js-profile-detail" key={entry.id}>
-                <h3>{entry.qualification || entry.institution}</h3>
-                {entry.qualification && <p className="js-profile-detail-subtitle">{entry.institution}</p>}
-                <ProfileDetails fields={[
-                  ['Dates', formatDateRange(entry)],
+              <ProfileRecord key={entry.id} title={entry.qualification || entry.institution}
+                subtitle={entry.qualification && entry.institution} dates={formatDateRange(entry)}
+                fields={[
                   ['Result', entry.result],
                   ['Field of study', entry.fieldOfStudy],
                   ['Qualification level', entry.qualificationLevel],
                   ['Location', entry.location],
-                ].filter(([, value]) => value)} />
-                {entry.additionalDetails && (
-                  <ProfileDetails fields={[['Additional details', entry.additionalDetails]]} />
-                )}
-              </article>
+                ]} notes={['Additional details', entry.additionalDetails]} />
             ))}
           </Card>
           <Card title="Work experience" className="js-profile-records">
             {profile.experience.length === 0 && <p>No work experience entries yet.</p>}
             {profile.experience.map(entry => (
-              <article className="js-profile-detail" key={entry.id}>
-                <h3>{entry.jobTitle}</h3>
-                {entry.company && <p className="js-profile-detail-subtitle">{entry.company}</p>}
-                <ProfileDetails fields={[
+              <ProfileRecord key={entry.id} title={entry.jobTitle} subtitle={entry.company}
+                dates={formatDateRange(entry)} fields={[
                   ['Employment type', entry.employmentType],
                   ['Location', entry.location],
-                  ['Dates', formatDateRange(entry)],
-                ].filter(([, value]) => value)} />
-                {entry.responsibilities && (
-                  <ProfileDetails fields={ [['Responsibilities', entry.responsibilities]] } />
-                )}
-              </article>
+                ]} notes={['Responsibilities', entry.responsibilities]} />
             ))}
           </Card>
           <section id="skills" className="js-card">
@@ -187,7 +194,8 @@ export default function MyProfilePage() {
               <ul className="js-profile-skill-list" aria-label="Skills">
                 {selectedSkills.map(skill => (
                   <li key={skill.skillId}>
-                    {skill.skillName}{skill.proficiencyLevel && ` · ${skill.proficiencyLevel[0]}${skill.proficiencyLevel.slice(1).toLowerCase()}`}
+                    <strong>{skill.skillName}</strong>
+                    {skill.proficiencyLevel && <span>{skill.proficiencyLevel.toLowerCase().replaceAll('_', ' ')}</span>}
                   </li>
                 ))}
               </ul>
@@ -213,9 +221,6 @@ export default function MyProfilePage() {
               ['Profile visibility', profile.visibility],
             ]} />
           </Card>
-          <Button to="/jobseeker/skill-gaps" variant="tint">
-            Review skill gaps
-          </Button>
         </div>
       </div>
     </div>

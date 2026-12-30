@@ -1,0 +1,19 @@
+.submitted-resume-pdf { display: grid; gap: 12px; min-width: 0; }
+.submitted-resume-pdf__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.submitted-resume-pdf__actions:empty { display: none; }
+.submitted-resume-pdf__actions > :is(a, button) {
+  display: inline-flex;
+  flex: 0 1 10rem;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.submitted-resume-pdf iframe {
+  display: block;
+  width: 100%;
+  height: min(72dvh, 820px);
+  border: 1px solid var(--app-line, var(--preview-line, #d6e0ed));
+  border-radius: 8px;
+  background: #fff;
+}
+.submitted-resume-pdf__error { display: grid; justify-items: start; gap: 8px; }

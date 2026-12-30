@@ -1,0 +1,110 @@
+.notifications-page {
+  --inbox-ink: var(--hr-ink);
+  --inbox-muted: var(--hr-muted);
+  --inbox-line: var(--hr-line);
+  --inbox-accent: var(--hr-accent);
+  --inbox-tint: var(--hr-tint);
+  --inbox-paper: #fff;
+  display: grid;
+  gap: 20px;
+  color: var(--inbox-ink);
+  font-size: 15px;
+}
+
+.admin-shell .notifications-page {
+  --inbox-ink: var(--adm-ink);
+  --inbox-muted: var(--adm-muted);
+  --inbox-line: var(--adm-line);
+  --inbox-accent: var(--adm-accent);
+  --inbox-tint: var(--adm-tint);
+  --inbox-paper: var(--adm-paper);
+}
+
+.jobseeker-layout .notifications-page { --inbox-accent: #126653; --inbox-tint: #e3f5eb; }
+html[data-color-mode='dark'] .hr-shell .notifications-page { --inbox-paper: #1a293d; }
+html[data-color-mode='dark'] .jobseeker-layout .notifications-page {
+  --inbox-ink: #e5eee9;
+  --inbox-muted: #a8bab1;
+  --inbox-line: #30483e;
+  --inbox-accent: #7ed3ad;
+  --inbox-tint: #1a352a;
+  --inbox-paper: #172620;
+}
+
+.notifications-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.notifications-page h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.25; }
+.notifications-page-heading p { margin: 4px 0 0; color: var(--inbox-muted); }
+.notifications-page button {
+  padding: 8px 12px;
+  min-height: 40px;
+  border: 1px solid var(--inbox-line);
+  border-radius: 8px;
+  background: var(--inbox-paper);
+  color: var(--inbox-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.notifications-page button:enabled:hover,
+.notifications-page button[aria-pressed='true'] { background: var(--inbox-tint); border-color: var(--inbox-accent); }
+.notifications-page button:disabled { opacity: .65; }
+.notifications-page :is(button, a):focus-visible { outline: 2px solid var(--inbox-accent); outline-offset: 2px; }
+
+.notifications-inbox { min-width: 0; border: 1px solid var(--inbox-line); border-radius: 12px; background: var(--inbox-paper); }
+.notifications-filters, .notifications-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+}
+.notifications-filters { border-bottom: 1px solid var(--inbox-line); }
+.notifications-pagination { justify-content: flex-end; border-top: 1px solid var(--inbox-line); color: var(--inbox-muted); }
+.notifications-state { padding: 20px 18px; margin: 0; color: var(--inbox-muted); }
+.notifications-state p { margin: 0 0 8px; }
+.notifications-list { margin: 0; padding: 0; list-style: none; }
+.notifications-list li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 18px;
+  border-inline-start: 3px solid transparent;
+  transition: background-color 180ms ease-in-out;
+}
+.notifications-list li + li { border-top: 1px solid var(--inbox-line); }
+.notifications-list li[data-unread='true'] { border-inline-start-color: var(--inbox-accent); background: var(--inbox-tint); }
+.notifications-list li:last-child { border-end-start-radius: 11px; border-end-end-radius: 11px; }
+.notifications-item-copy { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.notifications-list h2 { margin: 0 0 4px; font-size: 16px; line-height: 1.4; }
+.notifications-list p { margin: 0; color: var(--inbox-muted); line-height: 1.5; white-space: pre-wrap; }
+.notifications-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.notifications-item-meta time { color: var(--inbox-muted); font-size: 13px; }
+.notifications-item-meta a, .notifications-unread { color: var(--inbox-accent); font-size: 13px; font-weight: 600; }
+.notifications-row-action::after { position: absolute; inset: 0; content: ''; cursor: pointer; }
+.notifications-list li:has(.notifications-row-action:hover) {
+  background-color: color-mix(in srgb, var(--inbox-tint) 90%, var(--inbox-accent));
+}
+.notifications-page .notifications-row-hit-area {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.notifications-page .notifications-row-hit-area:enabled:hover { background: transparent; }
+.notifications-mark-unread { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .notifications-list li { transition: none; }
+}

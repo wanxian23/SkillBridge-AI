@@ -1,0 +1,133 @@
+.js-resume-editor {
+  --editor-surface: #fff;
+  --editor-inset: #f4f9f6;
+  --editor-border: #caded4;
+  gap: 24px;
+}
+.js-resume-editor-heading,
+.js-resume-editor .js-card {
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--editor-border);
+  border-radius: 14px;
+  background: var(--editor-surface);
+}
+.js-resume-editor-heading .js-heading { min-height: 0; }
+.js-resume-editor .js-card { gap: 16px; }
+.js-resume-editor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 310px);
+  align-items: start;
+  gap: 20px;
+}
+.js-resume-editor-sections,
+.js-resume-editor-tools { display: grid; gap: 20px; min-width: 0; }
+.js-resume-editor .js-form-grid { gap: 16px 18px; }
+.js-resume-editor label { gap: 7px; }
+.js-resume-date-field { display: grid; gap: 8px; min-width: 0; }
+.js-resume-date-field input[type='date'] { color-scheme: light; }
+html[data-color-mode='dark'] .js-resume-date-field input[type='date'] { color-scheme: dark; }
+.js-resume-editor label.js-resume-present { flex-direction: row; align-items: center; }
+.js-resume-editor .js-resume-present input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--js-accent);
+}
+.js-resume-editor .js-resume-form__section-heading {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.js-resume-form__section-heading .js-button { min-height: 40px; padding: 8px 12px; }
+.js-resume-editor-empty { font-size: 13px; }
+.js-resume-editor .js-resume-form__entry {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--editor-border);
+  border-radius: 10px;
+  background: var(--editor-inset);
+}
+.js-resume-form__entry > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.js-resume-editor-remove {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #ebc2c8;
+  border-radius: 8px;
+  background: #fcebed;
+  color: #85333d;
+  cursor: pointer;
+}
+.js-resume-editor-remove span {
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  mask: var(--resume-remove-icon) center / contain no-repeat;
+}
+.js-resume-editor-remove:hover { background: #f8dde2; }
+.js-resume-editor .js-photo-settings { padding: 0; border: 0; background: transparent; }
+.js-resume-ai-description { display: grid; gap: 10px; line-height: 1.6; }
+.js-resume-ai-description .js-resume-ai-privacy {
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--editor-border);
+  border-radius: 6px;
+  background: var(--editor-inset);
+}
+.js-resume-ai-privacy strong,
+.js-resume-ai-review .js-resume-field-polish__review strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--js-ink);
+}
+.js-resume-ai-review .js-resume-field-polish__review { gap: 14px; line-height: 1.55; }
+.js-resume-editor .js-photo-settings .js-checkbox {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  color: var(--js-ink);
+}
+.js-resume-editor-footer {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+}
+
+html[data-color-mode='dark'] .js-resume-editor {
+  --editor-surface: #172620;
+  --editor-inset: #14281f;
+  --editor-border: var(--js-line);
+  color-scheme: dark;
+}
+html[data-color-mode='dark'] .js-resume-editor .js-button--primary {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+html[data-color-mode='dark'] .js-resume-editor .js-resume-editor-remove {
+  border-color: #754853;
+  background: #38272c;
+  color: #ffc0c7;
+}
+html[data-color-mode='dark'] .js-resume-editor .js-resume-editor-remove:hover { background: #50323b; }
+html[data-color-mode='dark'] .js-resume-editor .js-photo-settings .js-checkbox {
+  background: transparent;
+  color: var(--js-ink);
+}
+
+@media (max-width: 950px) {
+  .js-resume-editor-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .js-resume-editor-layout, .js-resume-editor-sections, .js-resume-editor-tools { gap: 16px; }
+  .js-resume-editor-footer > .js-button { width: 100%; }
+}

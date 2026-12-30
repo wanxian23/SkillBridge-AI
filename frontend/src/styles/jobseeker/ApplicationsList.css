@@ -1,0 +1,208 @@
+.js-applications-list__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.js-applications-list__stats .js-stat {
+  min-height: 0;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+}
+
+.js-applications-list__stats strong { color: var(--js-accent); }
+.js-applications-list__register {
+  --application-columns: minmax(0, 1fr) 8rem 9rem 18px;
+  gap: 0;
+}
+.js-applications-list__register .js-applications-list__register-heading { margin-bottom: 16px; }
+.js-applications-list__register ul { list-style: none; margin: 0; padding: 0; }
+.js-applications-list__register li + li { border-top: 1px solid var(--js-line); }
+
+.js-applications-list__columns,
+.js-applications-list__row {
+  display: grid;
+  grid-template-columns: var(--application-columns);
+  align-items: center;
+  gap: 12px 20px;
+  padding-inline: 16px;
+}
+.js-applications-list__columns {
+  padding-block: 10px;
+  border-radius: 8px;
+  background: #215749;
+  color: #f1fcf6;
+  font-size: 13px;
+  font-weight: 650;
+}
+.js-applications-list__columns > :not(:first-child) { text-align: center; }
+.js-applications-list__row {
+  padding-block: 18px;
+  border-radius: 8px;
+  color: var(--js-ink);
+  text-decoration: none;
+}
+
+.js-applications-list__row:focus-visible {
+  outline: 2px solid var(--js-accent);
+  outline-offset: -2px;
+}
+
+.js-applications-list__vacancy { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.js-applications-list__vacancy strong { font-size: 16px; }
+.js-applications-list__facts { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.js-applications-list__facts,
+.js-applications-list__row time { color: var(--js-muted); font-size: 13px; }
+.js-applications-list__row time { text-align: center; }
+.js-applications-list__date-prefix { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.js-applications-list__arrow { width: 18px; height: 18px; color: var(--js-accent); }
+.js-applications-list__row .js-application-status { justify-self: center; }
+:is(.js-applications-list, .js-application-detail) .js-application-status { white-space: nowrap; border: 1px solid; }
+
+:is(.js-applications-list, .js-application-detail) .js-application-status[data-status='SUBMITTED'],
+:is(.js-applications-list, .js-application-detail) .js-application-status[data-status='WITHDRAWN'] { background: #eef3f0; color: #40584d; }
+:is(.js-applications-list, .js-application-detail) .js-application-status[data-status='ACCEPTED'] { background: #dcf3e5; color: #216144; }
+
+html[data-color-mode='dark'] .js-applications-list__row { background-color: #172620; }
+@media (hover: hover) {
+  html[data-color-mode='dark'] .js-applications-list__row:hover { background-color: #203a30; }
+}
+html[data-color-mode='dark'] :is(.js-applications-list, .js-application-detail) .js-application-status[data-status='SUBMITTED'],
+html[data-color-mode='dark'] :is(.js-applications-list, .js-application-detail) .js-application-status[data-status='WITHDRAWN'] { background: #293930; color: #c4d7cc; }
+html[data-color-mode='dark'] :is(.js-applications-list, .js-application-detail) .js-application-status[data-status='IN_REVIEW'] { background: #382f1e; color: #f1d99b; }
+html[data-color-mode='dark'] :is(.js-applications-list, .js-application-detail) .js-application-status[data-status='SHORTLISTED'] { background: #332749; color: #dec8fc; }
+html[data-color-mode='dark'] :is(.js-applications-list, .js-application-detail) .js-application-status[data-status='ACCEPTED'] { background: #1c392c; color: #a9e5c3; }
+html[data-color-mode='dark'] :is(.js-applications-list, .js-application-detail) .js-application-status[data-status='REJECTED'] { background: #412729; color: #ffc5c7; }
+
+@media (max-width: 900px) {
+  .js-applications-list__columns { display: none; }
+  .js-applications-list__register .js-applications-list__register-heading { margin-bottom: 4px; }
+  .js-applications-list__row { grid-template-columns: minmax(0, 1fr) auto 18px; }
+  .js-applications-list__vacancy { grid-column: 1 / 3; }
+  .js-applications-list__arrow { grid-column: 3; grid-row: 1; }
+  .js-applications-list__row .js-application-status { justify-self: start; }
+  .js-applications-list__row time { text-align: right; }
+  .js-applications-list__date-prefix { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+
+@media (max-width: 420px) {
+  .js-applications-list__row { gap: 10px; padding-inline: 6px; }
+}
+
+
+.js-application-detail__overview { gap: 20px; }
+.js-application-detail__vacancy-link { margin-inline-start: auto; }
+.js-application-detail__vacancy-link .js-button {
+  min-height: 40px;
+  padding: 8px 12px;
+}
+.document-preview.js-submitted-resume-preview {
+  --preview-border: var(--preview-line);
+  --preview-stage: #edf4ef;
+}
+.js-submitted-resume-preview__body { overflow: auto; min-height: 0; }
+.js-submitted-resume-preview__body > p { margin: 16px; }
+.js-submitted-resume-preview__body > .submitted-resume-pdf { padding: 12px; }
+.js-submitted-resume-preview .resume-pagination__source { height: 0; overflow: clip; }
+.js-submitted-resume-preview .resume-pagination__pages { align-items: center; }
+html[data-color-mode='dark'] .document-preview.js-submitted-resume-preview {
+  --preview-line: #30483e;
+  --preview-surface: #172620;
+  --preview-ink: #e5eee9;
+  --preview-muted: #abc5b8;
+  --preview-stage: #101c19;
+}
+.js-application-detail__support {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 20px;
+}
+.js-application-detail .js-application-update-heading { flex: 1 1 15rem; min-width: 0; gap: 8px; overflow-wrap: anywhere; }
+.js-application-detail__update-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.js-application-detail .js-application-update-heading h2 { font-size: clamp(20px, 3vw, 26px); }
+
+.js-application-detail__update {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--js-line);
+}
+.js-application-detail__update-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.js-application-detail__update-heading h3 { font-size: 16px; }
+.js-application-detail__update p { color: var(--js-muted); }
+.js-application-detail .js-application-decision-message { padding: 16px; }
+.js-application-detail .js-application-decision-message h3 { margin-bottom: 8px; }
+.js-application-detail .js-application-timeline li[data-state='current'] { color: var(--js-accent); }
+.js-application-detail .js-application-timeline__current {
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: var(--js-tint);
+  font-weight: 600;
+}
+.js-application-detail__submission { gap: 24px; }
+.js-application-detail .js-application-detail__details { align-content: start; gap: 16px; }
+.js-application-detail__resume,
+.js-application-detail__salary {
+  margin: 0;
+}
+.js-application-detail__salary {
+  padding-top: 16px;
+  border-top: 1px solid var(--js-line);
+}
+.js-application-detail__resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+.js-application-detail__resume dl { margin: 0; min-width: 0; }
+.js-application-detail__resume dt,
+.js-application-detail__salary dt,
+.js-application-detail__contact dt { color: var(--js-muted); font-size: 13px; font-weight: 600; }
+.js-application-detail__resume dd,
+.js-application-detail__salary dd {
+  margin: 5px 0 0 24px;
+  color: var(--js-ink);
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.js-application-detail__recruiter {
+  display: grid;
+  gap: 4px;
+  padding: 0 16px;
+  overflow-wrap: anywhere;
+}
+.js-application-detail__recruiter strong { font-size: 16px; }
+.js-application-detail__recruiter p { margin: 0; color: var(--js-muted); }
+.js-application-detail__contact {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 16px 16px 0;
+  border-top: 1px solid var(--js-line);
+}
+.js-application-detail__contact dd { margin: 8px 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.js-application-detail__contact a { color: var(--js-accent); text-underline-offset: 3px; }
+
+html[data-color-mode='dark'] .js-application-detail .js-application-decision-message {
+  background: #1a3027;
+  border-color: #36594a;
+}
+html[data-color-mode='dark'] .js-application-detail .js-application-timeline__marker { background: #172620; }
+html[data-color-mode='dark'] .js-application-detail [data-state='current'] .js-application-timeline__marker { background: currentColor; }

@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
-import { Button } from '../HrShared'
+import { Button, SideIcon } from '../HrShared'
+import RecruitmentPageNav from '../RecruitmentPageNav'
 import AuthMessage from '../../../components/auth/AuthMessage'
 import VacancyDeactivationNotice from '../../../components/VacancyDeactivationNotice'
 import trashIcon from '../../../assets/icons/trash.svg'
@@ -7,13 +8,19 @@ import editIcon from '../../../assets/icons/pencil-square.svg'
 import applicantsIcon from '../../../assets/icons/person.svg'
 import viewIcon from '../../../assets/icons/eye.svg'
 import useApiLoad from '../../../hooks/useApiLoad'
+import { fieldsOfStudy } from '../../../data/fieldsOfStudy'
 import '../../../styles/skillPicker.css'
+import '../../../styles/hr-applications.css'
+import '../../../styles/hr-vacancy-detail.css'
+import '../../../styles/hr-vacancy-edit.css'
 import {
   getRecruiterVacancies,
   getRecruiterVacancy,
   listVacancySkills,
   saveRecruiterVacancy,
   deleteRecruiterVacancy,
+  recruiterVacancyStatus,
+  recruiterVacancyStatuses as vacancyStatusLabels,
   vacancyApiError,
 } from '../../../services/recruiterVacancies'
 
@@ -40,7 +47,6 @@ const initialVacancy = {
   skills: [],
 }
 
-const vacancyStatusLabels = { UNDER_REVIEW: 'Under review', INACTIVE: 'Inactive', DRAFT: 'Draft', PUBLISHED: 'Published' }
 const experienceLabels = { NONE: 'No experience required', PREFERRED: 'Experience preferred', REQUIRED: 'Experience required' }
 const salaryFormat = new Intl.NumberFormat('en-MY', { style: 'currency', currency: 'MYR', maximumFractionDigits: 2 })
 
@@ -98,6 +104,7 @@ function VacancyAction({ label, icon, onClick, disabled, disabledHint, destructi
 
 export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacancyFilter }) {
   const [vacancies, setVacancies] = useState([])
+  const [vacancyView, setVacancyView] = useState('ALL')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [vacancyToDelete, setVacancyToDelete] = useState(null)
@@ -121,15 +128,18 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
     return () => controller.abort()
   }, [])
 
-  const filteredVacancies = vacancies.filter(vacancy => {
+  const listedVacancies = vacancies.map(vacancy => ({ ...vacancy, displayStatus: recruiterVacancyStatus(vacancy) }))
+  const filteredVacancies = listedVacancies.filter(vacancy => {
     const query = search.toLowerCase()
     const searchText = `${vacancy.title} ${vacancy.location}`.toLowerCase()
     const matchesSearch = searchText.includes(query)
-    const matchesStatus = vacancyFilter === 'All statuses'
-      || vacancy.status === vacancyFilter.toUpperCase().replaceAll(' ', '_')
+    const matchesStatus = vacancyView === 'ALL'
+      ? vacancyFilter === 'All statuses' || vacancy.displayStatus === vacancyFilter.toUpperCase().replaceAll(' ', '_')
+      : vacancy.displayStatus === vacancyView
     return matchesSearch && matchesStatus
   })
-  const publishedCount = vacancies.filter(vacancy => vacancy.status === 'PUBLISHED').length
+  const publishedCount = listedVacancies.filter(vacancy => vacancy.displayStatus === 'PUBLISHED').length
+  const closedCount = listedVacancies.filter(vacancy => vacancy.displayStatus === 'CLOSED').length
   const draftCount = vacancies.filter(vacancy => vacancy.status === 'DRAFT').length
 
   async function handleDelete() {
@@ -150,25 +160,36 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
   }
 
   return (
-    <>
-      <header className="hr-page-title hr-vacancy-page-title">
+    <div className="hr-vacancies-ui">
+      <header className="hr-app-heading">
         <div>
           <h1>Manage vacancies</h1>
           <p>Manage your roles, requirements and applications.</p>
         </div>
         <Button onClick={() => go('vacancy/new')}>Create vacancy</Button>
       </header>
+      <RecruitmentPageNav type="vacancies" />
 
-      <div className="hr-list-filter-panel hr-vacancy-search-row" role="group" aria-label="Vacancy filters">
-        <label className="hr-vacancy-field">
+      <div className="adm-catalogue-views adm-management-list-views hr-app-views" role="group" aria-label="Vacancy views">
+        <button type="button" aria-pressed={vacancyView === 'ALL'} onClick={() => setVacancyView('ALL')}>All vacancies</button>
+        <button type="button" aria-pressed={vacancyView === 'PUBLISHED'} onClick={() => setVacancyView('PUBLISHED')}>
+          Published <span>{publishedCount}</span>
+        </button>
+        <button type="button" aria-pressed={vacancyView === 'CLOSED'} onClick={() => setVacancyView('CLOSED')}>
+          Closed <span>{closedCount}</span>
+        </button>
+      </div>
+      <div className="hr-list-filter-panel hr-app-list-filters" role="group" aria-label="Vacancy filters">
+        <label className="hr-app-filter">
           <span>Search vacancies</span>
           <input
+            type="search"
             placeholder="Search by job title or location"
             value={search}
             onChange={event => setSearch(event.target.value)}
           />
         </label>
-        <label className="hr-vacancy-field">
+        {vacancyView === 'ALL' && <label className="hr-app-filter">
           <span>Vacancy status</span>
           <select
             value={vacancyFilter}
@@ -176,21 +197,22 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
           >
             <option>All statuses</option>
             <option>Published</option>
+            <option>Closed</option>
             <option>Draft</option>
             <option>Under review</option>
             <option>Inactive</option>
           </select>
-        </label>
+        </label>}
       </div>
 
       {error && <p className="hr-form-error" role="alert">{error}</p>}
       <section className="hr-card hr-vacancies-list" aria-labelledby="hr-vacancies-list-title">
         <header className="hr-vacancy-list-heading">
           <h2 id="hr-vacancies-list-title">Your vacancies</h2>
-          <p>{publishedCount} published · {draftCount} draft</p>
+          <p>{publishedCount} published · {closedCount} closed · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'}</p>
         </header>
         <div className="hr-vacancies-head">
-          <strong>Role / Location</strong>
+          <strong>Vacancy</strong>
           <strong>Status</strong>
           <strong>Applications</strong>
           <strong>Actions</strong>
@@ -205,20 +227,21 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
           <div className="hr-vacancy-row" key={vacancy.id}>
             <div className="hr-vacancy-role">
               <strong>{vacancy.title}</strong>
-              <span>{vacancy.location} · {vacancy.employmentType}</span>
+              <span>{[vacancy.location, vacancy.employmentType].filter(Boolean).join(' · ')}</span>
               <small>
                 {vacancy.status === 'UNDER_REVIEW' ? 'Hidden while an administrator reviews a report'
                   : vacancy.status === 'INACTIVE' ? 'Deactivated by an administrator' : vacancy.status === 'DRAFT'
                   ? 'Complete requirements before publishing'
-                  : `Closing ${displayDate(vacancy.closingDate)}`}
+                  : `${vacancy.displayStatus === 'CLOSED' ? 'Closed' : 'Closing'} ${displayDate(vacancy.closingDate)}`}
               </small>
             </div>
-            <strong className="hr-vacancy-status" data-vacancy-status={vacancy.status}>
-              {vacancyStatusLabels[vacancy.status]}
+            <strong className="hr-vacancy-status" data-vacancy-status={vacancy.displayStatus}>
+              {vacancyStatusLabels[vacancy.displayStatus]}
             </strong>
-            <strong className="hr-vacancy-apps">
-              {vacancy.status === 'DRAFT' ? 'Not published' : `${vacancy.applicationCount} applicants`}
-            </strong>
+            <span className="hr-vacancy-apps">
+              {vacancy.status === 'DRAFT' ? 'Not published'
+                : <><strong>{vacancy.applicationCount}</strong> {vacancy.applicationCount === 1 ? 'applicant' : 'applicants'}</>}
+            </span>
             <div className="hr-vacancy-actions">
               <VacancyAction icon={viewIcon} label="View vacancy"
                 onClick={() => go(`vacancy/view/${encodeURIComponent(vacancy.id)}`)} />
@@ -271,12 +294,45 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
           onDismiss={() => setDeleteResult(null)}
         />
       )}
-    </>
+    </div>
   )
 }
 
 function RequiredMark() {
   return <span className="hr-vacancy-required" aria-hidden="true"> *</span>
+}
+
+const anyStudyField = 'Any field'
+const unrestrictedStudyFields = ['any', 'any field', 'any discipline', 'not specified', 'none', 'n/a']
+
+function AcceptedStudyFields({ value, onChange }) {
+  const selected = value?.trim().toLowerCase() === 'n/a' ? [anyStudyField]
+    : (value || '').split(/[,;/\n]+|\s+or\s+/i).map(field => field.trim()).filter(Boolean)
+  const fields = new Set(selected.map(field => field.toLowerCase()))
+
+  return (
+    <div className="hr-field hr-accepted-study-fields">
+      <label className="hr-field">
+        <span>Accepted fields of study<RequiredMark /></span>
+        <select value="" onChange={event => {
+          const field = event.target.value
+          if (field === anyStudyField) onChange(anyStudyField)
+          else if (field) onChange([...selected.filter(item => !unrestrictedStudyFields.includes(item.toLowerCase())), field].join(', '))
+        }}>
+          <option value="" disabled>Select a field of study</option>
+          <option disabled={fields.has('any field')}>{anyStudyField}</option>
+          {fieldsOfStudy.map(field => <option key={field} disabled={fields.has(field.toLowerCase())}>{field}</option>)}
+        </select>
+      </label>
+      {selected.length > 0 && <ul aria-label="Selected fields of study">
+        {selected.map((field, index) => <li key={`${field}-${index}`}>
+          {field}
+          <button type="button" aria-label={`Remove ${field}`}
+            onClick={() => onChange(selected.filter((_, selectedIndex) => selectedIndex !== index).join(', '))}>×</button>
+        </li>)}
+      </ul>}
+    </div>
+  )
 }
 
 function VacancyField({ label, value, onChange, type = 'text', required = false, ...props }) {
@@ -371,6 +427,7 @@ export function VacancyDetailsPage({ id, go }) {
 function VacancyDetails({ vacancy, go }) {
   const underReview = vacancy.status === 'UNDER_REVIEW'
   const inactive = vacancy.status === 'INACTIVE'
+  const displayStatus = recruiterVacancyStatus(vacancy)
   const monthlySalary = Number(vacancy.salaryMin) || Number(vacancy.salaryMax)
     ? `${salaryFormat.format(vacancy.salaryMin)} – ${salaryFormat.format(vacancy.salaryMax)}`
     : 'Not disclosed'
@@ -384,7 +441,7 @@ function VacancyDetails({ vacancy, go }) {
   ]
   const education = [
     ['Minimum qualification', vacancy.minimumQualificationLevel],
-    ['Accepted fields of study', vacancy.acceptedFields],
+    ['Accepted fields of study', vacancy.acceptedFields, true],
     ['Equivalent qualifications', vacancy.acceptsEquivalentQualification ? 'Accepted' : 'Not accepted'],
   ]
   const experience = [
@@ -396,13 +453,19 @@ function VacancyDetails({ vacancy, go }) {
 
   return (
     <div className="hr-vacancy-detail">
-      <header>
+      <header className="hr-card hr-vacancy-detail__hero">
         <div className="hr-vacancy-detail-heading">
           <h1>{vacancy.title}</h1>
-          <strong className="hr-vacancy-status" data-vacancy-status={vacancy.status}>{vacancyStatusLabels[vacancy.status]}</strong>
+          <strong className="hr-vacancy-status" data-vacancy-status={displayStatus}>{vacancyStatusLabels[displayStatus]}</strong>
         </div>
-        {!underReview && !inactive && <Button onClick={() => go(`vacancy/edit/${vacancy.id}`)}>Edit vacancy</Button>}
+        {!underReview && !inactive && <Button onClick={() => go(`vacancy/edit/${vacancy.id}`)}>
+          <span className="hr-vacancy-detail__edit-icon" aria-hidden="true" style={{ '--icon-url': `url("${editIcon}")` }} />
+          Edit vacancy
+        </Button>}
       </header>
+      {displayStatus === 'CLOSED' && <p className="hr-vacancy-detail__closed-note">
+        This vacancy is closed to new applications. Set a new closing date to reopen it.
+      </p>}
       {inactive && (
         <VacancyDeactivationNotice>
           An administrator deactivated this vacancy. The listing and existing applications remain available for reference.
@@ -417,53 +480,78 @@ function VacancyDetails({ vacancy, go }) {
         </section>
       )}
       <section className="hr-card hr-vacancy-detail-card">
-        <h2>About the role</h2>
-        <VacancyFields fields={role} overview />
+        <VacancyCardHeading icon="document">About the role</VacancyCardHeading>
+        <VacancyFields fields={role} />
         <div className="hr-vacancy-detail-copy">
           <h3>Job description</h3>
           <p>{vacancy.description || 'No description provided.'}</p>
         </div>
       </section>
-      <section className="hr-card hr-vacancy-detail-card hr-vacancy-detail-card--requirements">
-        <h2>Education requirements</h2>
-        <VacancyFields fields={education} />
-        {vacancy.qualificationRequirement && <div className="hr-vacancy-detail-copy">
-          <h3>Qualification details</h3>
-          <p>{vacancy.qualificationRequirement}</p>
-        </div>}
-      </section>
-      <section className="hr-card hr-vacancy-detail-card hr-vacancy-detail-card--requirements">
-        <h2>Experience requirements</h2>
-        <VacancyFields fields={experience} />
-        {vacancy.experienceRequirement && <div className="hr-vacancy-detail-copy">
-          <h3>Experience details</h3>
-          <p>{vacancy.experienceRequirement}</p>
-        </div>}
-      </section>
-      <section className="hr-card hr-vacancy-detail-card hr-vacancy-detail-card--requirements">
-        <h2>Skills</h2>
+      <div className="hr-vacancy-detail__requirements">
+        <section className="hr-card hr-vacancy-detail-card hr-vacancy-detail-card--requirements">
+          <VacancyCardHeading icon="education">Education requirements</VacancyCardHeading>
+          <VacancyFields fields={education} />
+          {vacancy.qualificationRequirement && <div className="hr-vacancy-detail-copy">
+            <h3>Qualification details</h3>
+            <p>{vacancy.qualificationRequirement}</p>
+          </div>}
+        </section>
+        <section className="hr-card hr-vacancy-detail-card hr-vacancy-detail-card--requirements">
+          <VacancyCardHeading icon="briefcase">Experience requirements</VacancyCardHeading>
+          <VacancyFields fields={experience} />
+          {vacancy.experienceRequirement && <div className="hr-vacancy-detail-copy">
+            <h3>Experience details</h3>
+            <p>{vacancy.experienceRequirement}</p>
+          </div>}
+        </section>
+      </div>
+      <section className="hr-card hr-vacancy-detail-card">
+        <VacancyCardHeading icon="checklist">Skills</VacancyCardHeading>
         {vacancy.skills?.length ? (
-          <ul className="hr-vacancy-detail-skills">
-            {vacancy.skills.map(skill => (
-              <li key={skill.name}>
-                <div><strong>{skill.name}</strong><span className="hr-vacancy-skill-level">{skill.proficiency?.toLowerCase()}</span></div>
-                <span className="hr-vacancy-skill-requirement" data-mandatory={skill.mandatory}>
-                  {skill.mandatory ? 'Mandatory' : 'Optional'}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="hr-vacancy-detail__skill-groups">
+            <VacancySkillRows title="Mandatory skills" skills={vacancy.skills.filter(skill => skill.mandatory)} />
+            <VacancySkillRows title="Optional skills" skills={vacancy.skills.filter(skill => !skill.mandatory)} />
+          </div>
         ) : <p>No skills listed.</p>}
       </section>
     </div>
   )
 }
 
-function VacancyFields({ fields, overview = false }) {
+function VacancySkillRows({ title, skills }) {
+  if (!skills.length) return null
+
   return (
-    <dl className={overview ? 'hr-vacancy-detail-fields hr-vacancy-detail-facts' : 'hr-vacancy-detail-fields'}>
-      {fields.map(([label, value]) => (
-        <div key={label}><dt>{label}</dt><dd>{value || 'Not specified'}</dd></div>
+    <section className="hr-vacancy-detail__skill-group">
+      <h3>{title}</h3>
+      <ul className="hr-vacancy-detail__skill-list">
+        {skills.map(skill => (
+          <li key={skill.name}>
+            <strong>{skill.name}</strong>
+            <span className="hr-vacancy-detail__skill-level">{skill.proficiency?.toLowerCase().replaceAll('_', ' ') || '—'}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function VacancyCardHeading({ icon, children }) {
+  return (
+    <h2 className="hr-vacancy-detail__section-heading">
+      <span><SideIcon type={icon} /></span>
+      {children}
+    </h2>
+  )
+}
+
+function VacancyFields({ fields }) {
+  return (
+    <dl className="hr-vacancy-detail-fields">
+      {fields.map(([label, value, wide]) => (
+        <div key={label} className={wide ? 'hr-vacancy-detail__wide-field' : undefined}>
+          <dt>{label}</dt><dd>{value || 'Not specified'}</dd>
+        </div>
       ))}
     </dl>
   )
@@ -520,6 +608,10 @@ export function VacancyEditorPage({ page, flash, go }) {
       setError('Enter both the minimum and maximum monthly salary before saving a published vacancy.')
       return
     }
+    if (!vacancy.acceptedFields?.trim()) {
+      setError('Select at least one accepted field of study, or choose Any field.')
+      return
+    }
     setError('')
     setPublishDialog('confirm')
   }
@@ -563,7 +655,7 @@ export function VacancyEditorPage({ page, flash, go }) {
 
   return (
     <>
-      <header className="hr-page-title">
+      <header className="hr-page-title hr-vacancy-editor-title hr-vacancy-edit-heading">
         <h1>
           {isEditing
             ? vacancy.status === 'DRAFT'
@@ -571,15 +663,16 @@ export function VacancyEditorPage({ page, flash, go }) {
               : 'Edit vacancy'
             : 'Create vacancy'}
         </h1>
-        <p>Prepare vacancy details and requirements before publishing.</p>
+        <p>{isEditing ? 'Update the role details, requirements, and closing date.'
+          : 'Prepare vacancy details and requirements before publishing.'}</p>
       </header>
 
       {error && <p className="hr-form-error" role="alert">{error}</p>}
 
-      <div className="hr-editor-layout hr-editor-figma">
+      <div className="hr-editor-layout hr-editor-figma hr-vacancy-edit-layout">
         <div className="hr-editor-main">
           <section className="hr-card hr-form-card">
-            <h2 className="hr-editor-section-title">01 Role details</h2>
+            <VacancyCardHeading icon="building">Role details</VacancyCardHeading>
             <div className="hr-form-grid">
               <VacancyField
                 label="Job title"
@@ -652,7 +745,7 @@ export function VacancyEditorPage({ page, flash, go }) {
           </section>
 
           <section className="hr-card hr-form-card">
-            <h2 className="hr-editor-section-title">02 What will this person do?</h2>
+            <VacancyCardHeading icon="document">Role responsibilities</VacancyCardHeading>
             <label className="hr-field">
               <span>Job description / responsibilities<RequiredMark /></span>
               <textarea
@@ -665,7 +758,7 @@ export function VacancyEditorPage({ page, flash, go }) {
           </section>
 
           <section className="hr-card hr-form-card">
-            <h2 className="hr-editor-section-title">03 Education requirements</h2>
+            <VacancyCardHeading icon="education">Education requirements</VacancyCardHeading>
             <label className="hr-field">
               <span>Minimum qualification level<RequiredMark /></span>
               <select required value={vacancy.minimumQualificationLevel}
@@ -689,17 +782,14 @@ export function VacancyEditorPage({ page, flash, go }) {
               onChange={value => updateField('qualificationRequirement', value)}
               required
             />
-            <VacancyField
-              label="Accepted fields of study"
-              placeholder="e.g. Computer Science or Software Engineering"
+            <AcceptedStudyFields
               value={vacancy.acceptedFields}
               onChange={value => updateField('acceptedFields', value)}
-              required
             />
           </section>
 
           <section className="hr-card hr-form-card">
-            <h2 className="hr-editor-section-title">04 Experience requirements</h2>
+            <VacancyCardHeading icon="briefcase">Experience requirements</VacancyCardHeading>
             <div className="hr-field">
               <span>Experience policy<RequiredMark /></span>
               <div className="hr-choice-row">
@@ -708,6 +798,7 @@ export function VacancyEditorPage({ page, flash, go }) {
                     type="button"
                     key={option}
                     className={vacancy.experienceType === code ? 'chosen' : ''}
+                    aria-pressed={vacancy.experienceType === code}
                     onClick={() => updateField('experienceType', code)}
                   >
                     <i>{vacancy.experienceType === code ? '●' : '○'}</i>
@@ -748,7 +839,9 @@ export function VacancyEditorPage({ page, flash, go }) {
           </section>
 
           <section className="hr-card hr-form-card">
-            <h2 className="hr-editor-section-title">05 Required skills<RequiredMark /></h2>
+            <VacancyCardHeading icon="checklist">
+              <span className="hr-vacancy-edit-skill-title">Required skills<RequiredMark /></span>
+            </VacancyCardHeading>
             <p>Add at least one skill before publishing. Type to find existing skills or enter a new skill name.</p>
             {skillCatalogue.status === 'error' && (
               <p role="status">Skill suggestions are unavailable. You can still type a skill name.</p>
@@ -807,7 +900,7 @@ export function VacancyEditorPage({ page, flash, go }) {
 
           <div className="hr-editor-submit">
             <Button disabled={saving} onClick={confirmPublish}>
-              {saving ? 'Saving…' : `${publishActionLabel} →`}
+              {saving ? 'Saving…' : publishActionLabel}
             </Button>
             <Button kind="secondary" disabled={saving} onClick={() => save('DRAFT')}>
               Save as draft
@@ -818,15 +911,6 @@ export function VacancyEditorPage({ page, flash, go }) {
           </div>
         </div>
 
-        <aside className="hr-editor-aside">
-          <section className="hr-card hr-draft-note">
-            <h2>{vacancy.status === 'PUBLISHED' ? 'Published vacancy' : 'Vacancy draft'}</h2>
-            <strong>Company verified</strong>
-            <p>Applicants compare their skills, education and relevant experience against the requirements you set.</p>
-            <strong>Career level is a label</strong>
-            <small>“Junior” does not automatically require work experience. Set the experience policy separately.</small>
-          </section>
-        </aside>
       </div>
       {publishDialog === 'confirm' && (
         <AuthMessage

@@ -4,6 +4,7 @@ import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
 import Field from '../../components/admin/Field'
 import Button from '../../components/admin/Button'
+import Icon from '../../components/admin/Icon'
 import FeedbackDialog from '../../components/admin/FeedbackDialog'
 import LoadNotice from '../../components/admin/LoadNotice'
 import { useAdminProfile } from '../../hooks/useAdminProfile'
@@ -85,24 +86,24 @@ function ProfileForm({ profile }) {
     <>
       <PageHeading
         title="Edit my profile"
-        subtitle="Manage the account details used to identify your administrative actions."
+        subtitle="Update the name and email on your administrator account."
       />
       <form onSubmit={handleSubmit} noValidate className="adm-form adm-profile-edit">
-        <Card title="Account details">
-          <Field label="Full name" required autoComplete="name" {...bind('fullName')} />
-          <Field
-            label="Email address"
-            required
-            type="email"
-            autoComplete="email"
-            {...bind('email')}
-          />
-          <div className="adm-actions adm-actions--stack">
-            <Button type="submit" disabled={saving} style={{ width: 200 }}>
+        <Card title={<span className="adm-review-card-title"><Icon name="user" /> Account details</span>}>
+          <div className="adm-profile-edit-fields">
+            <Field label="Full name" required autoComplete="name" {...bind('fullName')} />
+            <Field
+              label="Email address"
+              required
+              type="email"
+              autoComplete="email"
+              {...bind('email')}
+            />
+          </div>
+          <div className="adm-actions adm-profile-edit-actions">
+            <Button to="/admin/profile" variant="outline" disabled={saving}>Cancel</Button>
+            <Button type="submit" disabled={saving} icon="checklist" iconPosition="start">
               {saving ? 'Saving…' : 'Save changes'}
-            </Button>
-            <Button to="/admin/profile" variant="tint" style={{ width: 200 }}>
-              Cancel
             </Button>
           </div>
         </Card>

@@ -13,6 +13,10 @@ import useApiLoad from '../../hooks/useApiLoad'
 import useSavedJobs from '../../hooks/useSavedJobs'
 import { experienceLabels, vacancyClosingDate, vacancyModerationNotice, vacancySalary } from '../../utils/jobSeekerVacancyDisplay'
 import VacancyDeactivationNotice from '../../components/VacancyDeactivationNotice'
+import companyIcon from '../../assets/icons/briefcase.svg'
+import locationIcon from '../../assets/icons/map.svg'
+import employmentIcon from '../../assets/icons/file-earmark-person.svg'
+import '../../styles/jobseeker/JobDetails.css'
 
 const categoryLabels = { SKILLS: 'Skills and proficiency', EDUCATION: 'Education', EXPERIENCE: 'Work experience' }
 const skillLabels = { MET: 'Meets requirement', BELOW_REQUIRED: 'Below required level', UNKNOWN: 'Evidence needed' }
@@ -187,9 +191,15 @@ function JobDetails({ jobId }) {
   const underReview = details.vacancyStatus === 'UNDER_REVIEW'
   return (
     <div className="js-page js-job-details">
-      <div className="js-job-details-heading">
+      <header className="js-job-details-heading">
         <div className="js-job-details-heading-copy">
-          <PageHeading title={job.title} subtitle={`${job.company} · ${job.location} · ${job.employmentType}`} />
+          <h1>{job.title}</h1>
+          <ul className="js-job-details-meta" aria-label="Vacancy information">
+            {[[companyIcon, job.company], [locationIcon, job.location], [employmentIcon, job.employmentType]]
+              .filter(([, label]) => label).map(([icon, label]) => (
+                <li key={icon} style={{ '--vacancy-meta-icon': `url("${icon}")` }}>{label}</li>
+              ))}
+          </ul>
         </div>
         {details.vacancyStatus !== 'INACTIVE' && <div className="js-job-details-actions">
           <SaveJobButton job={job} saved={saved.has(job.id)}
@@ -200,7 +210,7 @@ function JobDetails({ jobId }) {
             setAttempt(value => value + 1)
           }} />
         </div>}
-      </div>
+      </header>
       {saveError && <p className="js-error" role="alert">{saveError}</p>}
       {savedStatus === 'error' && <p role="alert">Could not load saved jobs.{' '}
         <button type="button" className="js-text-button" onClick={retrySaved}>Retry</button>
@@ -211,19 +221,19 @@ function JobDetails({ jobId }) {
         : details.openForApplications === false && <p role="status">This vacancy is closed.</p>}
       <Card title="About the role" className="js-vacancy-overview">
         <dl className="js-vacancy-facts">
-          <div><dt>Pay</dt><dd>{vacancySalary(job)}</dd></div>
+          <div><dt>Monthly pay</dt><dd>{vacancySalary(job)}</dd></div>
           <div>
             <dt>Experience</dt>
             <dd>{experienceLabels[details.experienceType] || experienceLabels.UNSPECIFIED}
               {details.minimumExperienceMonths > 0 && ` · ${details.minimumExperienceMonths} months minimum`}
             </dd>
           </div>
-          <div><dt>Closing date</dt><dd>{vacancyClosingDate(job.closingDate)}</dd></div>
+          <div><dt>Closing date</dt><dd>{job.closingDate ? vacancyClosingDate(job.closingDate) : 'Not specified'}</dd></div>
         </dl>
         <div className="js-vacancy-details">
           <section>
             <h3>Job description</h3>
-            <p className="js-vacancy-description">{details.description}</p>
+            <p className="js-vacancy-description">{details.description || 'No job description provided.'}</p>
           </section>
           <section>
             <h3>Qualifications</h3>
@@ -249,7 +259,7 @@ function JobDetails({ jobId }) {
             <MatchScoreExplanation match={match} />
             {match.status === 'PROVISIONAL' && <>
               <p><strong>Provisional match.</strong> Some requirements need more profile evidence.</p>
-              {match.possibleUpperBound !== null && (
+              {match.possibleUpperBound != null && (
                 <p>Could reach <strong>{points.format(match.possibleUpperBound)}%</strong> if that evidence is confirmed.</p>
               )}
             </>}
@@ -262,7 +272,7 @@ function JobDetails({ jobId }) {
             <section className="js-vacancy-category" key={category.name}>
               <div className="js-vacancy-category-heading">
                 <h4>{categoryLabels[category.name]}</h4>
-                <span>{category.status === 'NOT_APPLICABLE'
+                <span className="js-job-detail-points" data-scored={category.status !== 'NOT_APPLICABLE'}>{category.status === 'NOT_APPLICABLE'
                   ? 'Not scored'
                   : <><strong>{points.format(category.earnedPoints)}</strong> / {category.weight} pts</>}</span>
               </div>
@@ -274,7 +284,7 @@ function JobDetails({ jobId }) {
           ))}
         </div>
       </Card>
-      <div className="js-actions js-vacancy-decision-actions">
+      {(existingApplication || details.openForApplications !== false) && <div className="js-actions js-vacancy-decision-actions">
         {existingApplication ? (
           <Button to={`/jobseeker/applications/${existingApplication.id}`}>View application</Button>
         ) : details.openForApplications !== false && (
@@ -287,7 +297,7 @@ function JobDetails({ jobId }) {
         {details.openForApplications !== false && <Button to={`/jobseeker/mock-interview?vacancyId=${encodeURIComponent(job.id)}`} variant="tint">
           Practise interview for this vacancy
         </Button>}
-      </div>
+      </div>}
     </div>
   )
 }

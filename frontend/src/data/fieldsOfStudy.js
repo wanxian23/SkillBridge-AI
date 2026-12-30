@@ -1,0 +1,16 @@
+export const fieldsOfStudy = [
+  'Accounting', 'Actuarial Science', 'Agriculture', 'Architecture', 'Artificial Intelligence',
+  'Biomedical Science', 'Biology', 'Biotechnology', 'Business Administration', 'Business Analytics',
+  'Chemical Engineering', 'Chemistry', 'Civil Engineering', 'Communications', 'Computer Engineering',
+  'Computer Science', 'Construction Management', 'Cybersecurity', 'Data Science', 'Dentistry',
+  'Design', 'Digital Marketing', 'Economics', 'Education', 'Electrical Engineering',
+  'Electronics Engineering', 'English Language', 'Environmental Science', 'Finance', 'Food Science',
+  'Graphic Design', 'Hospitality Management', 'Human Resource Management', 'Industrial Engineering',
+  'Information Systems', 'Information Technology', 'International Business', 'International Relations',
+  'Journalism', 'Law', 'Logistics', 'Marketing', 'Mass Communication', 'Mathematics',
+  'Mechanical Engineering', 'Mechatronics Engineering', 'Medicine', 'Multimedia', 'Nursing',
+  'Occupational Safety and Health', 'Pharmacy', 'Physics', 'Physiotherapy', 'Political Science',
+  'Psychology', 'Public Administration', 'Public Health', 'Quantity Surveying', 'Social Work',
+  'Sociology', 'Software Engineering', 'Sports Science', 'Statistics', 'Supply Chain Management',
+  'Tourism Management', 'Urban Planning', 'Veterinary Medicine',
+]

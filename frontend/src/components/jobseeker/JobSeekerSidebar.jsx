@@ -7,9 +7,10 @@ import mapIcon from '../../assets/icons/map.svg'
 import resumeIcon from '../../assets/icons/file-earmark-person.svg'
 import applicationsIcon from '../../assets/icons/pencil-square.svg'
 import personIcon from '../../assets/icons/person.svg'
-import SignOutButton from '../auth/SignOutButton'
+import SidebarAccountActions from '../common/SidebarAccountActions'
+import WorkspaceSidebar from '../common/WorkspaceSidebar'
 
-const JobSeekerSidebar = ({ fullName, email, profilePhoto }) => {
+const JobSeekerSidebar = () => {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const menuItems = [
@@ -32,27 +33,25 @@ const JobSeekerSidebar = ({ fullName, email, profilePhoto }) => {
       path: '/jobseeker/applications',
     },
     { label: 'Mock Interview', icon: personIcon, path: '/jobseeker/mock-interview' },
-    { label: 'My Profile', icon: personIcon, path: '/jobseeker/profile' },
   ]
 
   return (
-    <div className="jobseeker-sidebar">
+    <WorkspaceSidebar className="jobseeker-sidebar" brand={
       <Link className="jobseeker-logo" to="/jobseeker/dashboard">
         <img src="/admin-icons/logo-mark.svg" alt="SkillBridge AI Logo" />
         <span>SkillBridge AI</span>
       </Link>
+    }>
 
       <h3>JOB SEEKER</h3>
       <ul>
         {menuItems.map(({ label: item, icon, path }) => (
           <li
             key={item}
-            className={
-              pathname === path || pathname.startsWith(`${path}/`)
-                ? 'active'
-                : ''
-            }
+            className={`jobseeker-nav-item ${pathname === path || pathname.startsWith(`${path}/`) ? 'active' : ''}`}
             role="button"
+            aria-label={item}
+            title={item}
             tabIndex={0}
             aria-pressed={pathname === path || pathname.startsWith(`${path}/`)}
             onClick={() => navigate(path)}
@@ -68,25 +67,14 @@ const JobSeekerSidebar = ({ fullName, email, profilePhoto }) => {
               style={{ '--sidebar-icon': `url("${icon}")` }}
               aria-hidden="true"
             />
-            <span>{item}</span>
+            <span className="workspace-sidebar__label">{item}</span>
           </li>
         ))}
       </ul>
       <div className="logout-section">
-        <div className="jobseeker-account-card">
-          <span className="jobseeker-account-avatar" aria-hidden="true">
-            {profilePhoto
-              ? <img src={profilePhoto} alt="" />
-              : fullName.trim().charAt(0).toUpperCase() || 'J'}
-          </span>
-          <div className="jobseeker-account-details">
-            <span className="jobseeker-account-label">CURRENT LOGIN</span>
-            {email && <span className="jobseeker-account-email">{email}</span>}
-          </div>
-        </div>
-        <SignOutButton className="logout-button" messageClassName="auth-message--jobseeker" />
+        <SidebarAccountActions messageClassName="auth-message--jobseeker" />
       </div>
-    </div>
+    </WorkspaceSidebar>
   )
 }
 

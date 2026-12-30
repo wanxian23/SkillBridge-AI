@@ -1,0 +1,37 @@
+.js-job-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.js-job-fact svg { flex: 0 0 16px; width: 16px; height: 16px; color: var(--js-accent); }
+.js-detail-identity {
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.js-detail-identity > .js-job-fact {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--js-tint);
+}
+.js-detail-identity > .js-job-fact svg { width: 22px; height: 22px; }
+.js-detail-identity p {
+  margin: 0 0 4px;
+  color: var(--js-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.js-detail-identity h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}

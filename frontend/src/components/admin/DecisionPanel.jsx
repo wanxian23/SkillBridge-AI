@@ -7,6 +7,7 @@ export default function DecisionPanel({
   onConfirm,
   confirmDisabled = false,
   confirmVariant = 'primary',
+  confirmIcon,
   cancelLabel = 'Cancel review',
   cancelTo,
   cancelVariant = 'tint',
@@ -14,24 +15,25 @@ export default function DecisionPanel({
   onAlt,
   altDisabled = false,
   altVariant = 'outline',
+  altIcon,
 }) {
   return (
     <aside className="adm-card adm-decision" aria-label={title}>
       <h2>{title}</h2>
       <p>{description}</p>
       {confirmLabel && (
-        <Button fullWidth variant={confirmVariant} onClick={onConfirm} disabled={confirmDisabled}>
+        <Button fullWidth variant={confirmVariant} icon={confirmIcon} iconPosition="start" onClick={onConfirm} disabled={confirmDisabled}>
           {confirmLabel}
         </Button>
       )}
       {altLabel && (
-        <Button fullWidth variant={altVariant} onClick={onAlt} disabled={altDisabled}>
+        <Button fullWidth variant={altVariant} icon={altIcon} iconPosition="start" onClick={onAlt} disabled={altDisabled}>
           {altLabel}
         </Button>
       )}
-      <Button fullWidth variant={cancelVariant} to={cancelTo}>
-        {cancelLabel}
-      </Button>
+      {cancelTo && (
+        <Button fullWidth variant={cancelVariant} to={cancelTo}>{cancelLabel}</Button>
+      )}
     </aside>
   )
 }

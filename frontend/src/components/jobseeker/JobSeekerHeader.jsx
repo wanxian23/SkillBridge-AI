@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import NotificationBell from '../common/NotificationBell'
 import ThemeToggle from '../common/ThemeToggle'
 
@@ -9,6 +10,7 @@ const initialsFor = (name = '') => name
   .join('') || 'JS'
 
 const JobSeekerHeader = ({ fullName, profilePhoto }) => {
+  const name = fullName || 'Job Seeker'
   return (
     <header className="jobseeker-header">
       <div className="jobseeker-header__workspace">
@@ -16,17 +18,17 @@ const JobSeekerHeader = ({ fullName, profilePhoto }) => {
         <span>Job seeker workspace</span>
       </div>
       <div className="jobseeker-header__account">
-        <NotificationBell />
+        <NotificationBell inboxPath="/jobseeker/notifications" />
         <ThemeToggle />
-        <div className="jobseeker-header__identity">
-          <span className="jobseeker-header__name">{fullName || 'Job Seeker'}</span>
-          <span className="jobseeker-header__role">Personal account</span>
-        </div>
-        <div className="jobseeker-header__avatar" aria-label={fullName ? `${fullName} profile photo` : 'Profile photo'}>
-          {profilePhoto
-            ? <img src={profilePhoto} alt="" />
-            : <span>{initialsFor(fullName)}</span>}
-        </div>
+        <Link className="workspace-profile-link" to="/jobseeker/profile" aria-label={`Open profile for ${name}`}>
+          <span className="jobseeker-header__identity">
+            <span className="jobseeker-header__name">{name}</span>
+            <span className="jobseeker-header__role">Personal account</span>
+          </span>
+          <span className="jobseeker-header__avatar" aria-hidden="true">
+            {profilePhoto ? <img src={profilePhoto} alt="" /> : initialsFor(fullName)}
+          </span>
+        </Link>
       </div>
     </header>
   )

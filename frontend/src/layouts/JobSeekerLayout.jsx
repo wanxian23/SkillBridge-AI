@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import JobSeekerSidebar from '../components/jobseeker/JobSeekerSidebar'
 import JobSeekerHeader from '../components/jobseeker/JobSeekerHeader'
 import Footer from '../components/common/Footer'
+import WorkspaceContent from '../components/common/WorkspaceContent'
 import useApiLoad from '../hooks/useApiLoad'
 import { getCurrentUser } from '../services/auth'
 import { getJobSeekerProfile, jobSeekerPhotoUrl } from '../services/jobSeekerProfile'
@@ -13,23 +14,19 @@ const loadAccount = (_key, signal) => getCurrentUser(signal)
 export default function JobSeekerLayout() {
   const location = useLocation()
   const { key } = location
-  const isResumePreview = /^\/jobseeker\/resume-studio\/[^/]+\/preview\/?$/.test(location.pathname)
   const account = useApiLoad(loadAccount, key)
   const profile = useApiLoad(getJobSeekerProfile, key)
   const fullName = account.data?.fullName || ''
   const profilePhoto = jobSeekerPhotoUrl(profile.data?.additionalProfile?.profilePhotoPath)
 
   return (
-    <div className="jobseeker-layout">
-      <JobSeekerSidebar
-        fullName={fullName}
-        email={account.data?.email || ''}
-        profilePhoto={profilePhoto}
-      />
+    <div className="jobseeker-layout workspace-frame">
+      <JobSeekerSidebar />
 
-      <div className={`jobseeker-main${isResumePreview ? ' jobseeker-main--resume-preview' : ''}`}>
+      <div className="jobseeker-main workspace-column">
         <JobSeekerHeader fullName={fullName} profilePhoto={profilePhoto} />
 
+        <WorkspaceContent>
         <main className="jobseeker-content">
             {/* Outlet below referring to the nested routes
                 which means it is linked to file like DashboardPage.jsx, BrowseJobPage.jsx, SkillGapsPage.jsx, LearningRoadmapPage.jsx, ResumeStudioPage.jsx, ApplicationsPage.jsx, MyProfilePage.jsx\
@@ -39,6 +36,7 @@ export default function JobSeekerLayout() {
           <Outlet context={{ fullName, profilePhoto }} />
         </main>
         <Footer />
+        </WorkspaceContent>
       </div>
     </div>
   )

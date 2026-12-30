@@ -12,7 +12,7 @@ export default function CompanySubmission({ title, children }) {
   const result = useApiLoad(getCompanyVerificationReview, id, reload)
   if (result.status === 'ready') return children(result.data)
   if (errorStatus(result.error ?? {}) === 404) {
-    return <NotFoundNotice title={title} backTo="/admin/companies" backLabel="Back to verification queue" />
+    return <NotFoundNotice title={title} backTo="/admin/companies/submissions" backLabel="Back to verification queue" />
   }
   return (
     <>

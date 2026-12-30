@@ -65,7 +65,7 @@ export function paginateResume(source) {
       }
 
       // Split a long description across the remaining space and the next page.
-      const textNode = block.querySelector(':scope > p:not(.resume-document__subtitle), :scope > dl dd')
+      const textNode = block.querySelector(':scope > .resume-document__body, :scope > dl dd')
       if (!textNode) {
         overflow = true
         break outer
@@ -97,6 +97,7 @@ export function paginateResume(source) {
         ensureSection(index)
         const continuation = document.createElement('div')
         const paragraph = document.createElement('p')
+        if (textNode.classList.contains('resume-document__bullet')) paragraph.className = 'resume-document__bullet'
         paragraph.textContent = remaining
         continuation.append(paragraph)
         section.append(continuation)

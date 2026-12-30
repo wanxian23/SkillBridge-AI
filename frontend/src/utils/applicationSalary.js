@@ -14,5 +14,6 @@ export function formatApplicationSalary(salary, currency = 'MYR') {
     minimumFractionDigits: 0, maximumFractionDigits: 2,
   })
   const range = salary.min === salary.max ? money.format(salary.min) : `${money.format(salary.min)} – ${money.format(salary.max)}`
-  return `${range} per ${salary.period === 'YEAR' ? 'year' : 'month'}`
+  const period = { WEEK: 'week', MONTH: 'month', YEAR: 'year' }[salary.period] ?? 'month'
+  return `${range} per ${period}`
 }

@@ -190,7 +190,8 @@ export default function RegisterPage() {
         <div className="auth-role-list">
           {Object.entries(roles).map(([key, item]) => (
             <Link className="auth-role" key={key} to={`/register?role=${key}`}>
-              <span className="auth-role-icon"><img src={item.icon} alt="" /></span>
+              <span className="auth-role-icon" aria-hidden="true"
+                style={{ '--auth-role-icon': `url("${item.icon}")` }} />
               <span><strong>{item.label}</strong><small>{item.short}</small></span>
               <span aria-hidden="true">→</span>
             </Link>

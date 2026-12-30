@@ -1,4 +1,7 @@
 const iconPaths = {
+  document: <path d="M4 1.5h5.5l3 3v10h-8.5zM9.5 1.5v3h3M6 7.5h4m-4 3h4" />,
+  education: <path d="m1.5 6 6.5-3 6.5 3L8 9 1.5 6Zm2.75 1.4v3.2c2.4 2 5.1 2 7.5 0V7.4M14.5 6v4" />,
+  checklist: <path d="M7 4h7M7 8h7m-7 4h7M2 4l1 1 2-2M2 8l1 1 2-2m-3 5 1 1 2-2" />,
   home: <path d="m2.5 7 5.5-4.5L13.5 7v6.5h-4v-4h-3v4h-4z" />,
   briefcase: (
     <>

@@ -1,14 +1,20 @@
 import { useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import applicationIcon from '../../../assets/icons/file-earmark-person.svg'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import applicationIcon from '../../../assets/icons/eye.svg'
 import AuthMessage from '../../../components/auth/AuthMessage'
+import DocumentPreview from '../../../components/common/DocumentPreview'
+import SubmittedResumePdf from '../../../components/common/SubmittedResumePdf'
 import MatchScoreExplanation, { DetailMatchScore, MatchScoreNote } from '../../../components/MatchScoreExplanation'
 import ApplicantAssistant from './ApplicantAssistant'
+import { SideIcon } from '../HrShared'
+import RecruitmentPageNav from '../RecruitmentPageNav'
 import PaginatedResume from '../../../components/jobseeker/PaginatedResume'
 import useApiLoad from '../../../hooks/useApiLoad'
 import {
   getRecruiterApplication,
   listRecruiterApplications,
+  recruiterApplicantPhotoUrl,
+  recruiterApplicationStatuses as statuses,
   updateRecruiterApplication,
 } from '../../../services/recruiterApplications'
 import { buildResumeDocument } from '../../../utils/resumeDocument'
@@ -16,17 +22,16 @@ import { formatApplicationSalary } from '../../../utils/applicationSalary'
 import { vacancyMatchTone } from '../../../utils/jobSeekerVacancyDisplay'
 import { printResume } from '../../../utils/printResume'
 import '../../../styles/hr-applications.css'
+import '../../../styles/hr-applicant-detail.css'
 
-const statuses = {
-  SUBMITTED: 'Submitted',
-  IN_REVIEW: 'In review',
-  SHORTLISTED: 'Shortlisted',
-  ACCEPTED: 'Approved',
-  REJECTED: 'Rejected',
-  WITHDRAWN: 'Withdrawn',
-}
 const closed = new Set(['ACCEPTED', 'REJECTED', 'WITHDRAWN'])
 const reviewStatuses = ['IN_REVIEW', 'SHORTLISTED', 'ACCEPTED', 'REJECTED']
+const applicantViews = [
+  { value: 'ALL', label: 'All Applicants' },
+  { value: 'SUBMITTED', label: 'Submitted' },
+  { value: 'IN_REVIEW', label: 'In Review' },
+  { value: 'SHORTLISTED', label: 'Shortlisted' },
+]
 const applicantSorts = {
   match: { label: 'Highest match' },
   lowestMatch: { label: 'Lowest match', compare: (a, b) => (a.matchScore ?? Infinity) - (b.matchScore ?? Infinity) },
@@ -44,12 +49,43 @@ function formatDate(value) {
   return value ? dateFormat.format(new Date(value)) : '—'
 }
 
+function applicantInitials(name) {
+  return name.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase()
+}
+
+function ApplicantSectionHeading({ icon, children }) {
+  return <h2 className="hr-applicant-detail__section-title"><span><SideIcon type={icon} /></span>{children}</h2>
+}
+
+function ApplicantPhoto({ application }) {
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [photoFailed, setPhotoFailed] = useState(false)
+  if (!application.hasProfilePhoto || photoFailed) {
+    return <span className="hr-applicant-detail__initials" aria-hidden="true">{applicantInitials(application.name)}</span>
+  }
+
+  const url = recruiterApplicantPhotoUrl(application.id)
+  return (
+    <>
+      <button type="button" className="hr-applicant-detail__photo" aria-label={`View profile photo of ${application.name}`}
+        aria-haspopup="dialog" onClick={() => setPreviewOpen(true)}>
+        <img src={url} alt="" onError={() => setPhotoFailed(true)} />
+      </button>
+      {previewOpen && <div className="hr-applicant-photo-preview">
+        <DocumentPreview title={`${application.name}’s profile photo`} evidenceUrl={url}
+          closeClassName="hr-app-button" onClose={() => setPreviewOpen(false)} />
+      </div>}
+    </>
+  )
+}
+
 function StatusBadge({ status }) {
   return <span className="hr-app-status" data-status={status}>{statuses[status] || status}</span>
 }
 
 const scoreFormat = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 2 })
 const matchCategories = { SKILLS: 'Skills', EDUCATION: 'Education', EXPERIENCE: 'Work experience' }
+const matchCategoryIcons = { SKILLS: 'checklist', EDUCATION: 'education', EXPERIENCE: 'briefcase' }
 const evidenceLabels = { MET: 'Meets requirement', NOT_MET: 'Does not meet requirement', BELOW_REQUIRED: 'Below required level', UNKNOWN: 'Evidence needed' }
 
 function MatchScore({ score, status }) {
@@ -63,46 +99,66 @@ function ApplicantMatch({ match }) {
   if (!match) return null
   return (
     <section className="hr-app-panel hr-app-match">
-      <h2 className="hr-app-match-title">Vacancy match</h2>
+      <ApplicantSectionHeading icon="checklist">Vacancy match</ApplicantSectionHeading>
       <div className="match-score-summary">
         <DetailMatchScore score={match.score} />
         <div className="match-score-summary__details">
-          <MatchScoreExplanation match={match} />
+          <MatchScoreExplanation match={match}
+            renderCategoryIcon={name => <SideIcon type={matchCategoryIcons[name] ?? 'checklist'} />} />
         </div>
         <MatchScoreNote score={match.score} profileLabel="the applicant’s current profile" />
       </div>
       {match.status === 'PROVISIONAL' && <p className="hr-app-match-note">Some vacancy requirements are unconfirmed.
         {match.possibleUpperBound != null && ` The score could reach ${scoreFormat.format(match.possibleUpperBound)}% if the missing evidence is confirmed.`}
       </p>}
-      <h3 className="match-breakdown-heading">Detailed breakdown</h3>
-      {match.categories.map(category => (
-        <section className="hr-app-match-category" key={category.name}>
-          <div className="hr-app-heading">
-            <h4>{matchCategories[category.name]}</h4>
-            <span className="hr-app-match-points">{category.status === 'NOT_APPLICABLE' ? 'Not scored' : `${scoreFormat.format(category.earnedPoints)} / ${category.weight} points`}</span>
-          </div>
-          {category.explanation && <p>{category.explanation}</p>}
-          {category.educationEvidence?.qualification && <dl className="hr-app-match-values">
-            <div><dt>Recorded qualification</dt><dd>{category.educationEvidence.qualification}</dd></div>
-            {category.educationEvidence.fieldOfStudy && <div><dt>Field of study</dt><dd>{category.educationEvidence.fieldOfStudy}</dd></div>}
-          </dl>}
-          {(category.name === 'SKILLS' ? match.skills.map(skill => ({
-            label: skill.name, required: skill.requiredProficiency, recorded: skill.currentProficiency,
-            status: skill.status, mandatory: skill.mandatory,
-          })) : category.checks ?? []).map((check, index) => (
-            <div className="hr-app-match-check" key={`${check.label}-${index}`}>
-              <div className="hr-app-match-check__heading">
-                <h4>{check.label}{check.mandatory && <small>Required skill</small>}</h4>
-                <span className="hr-app-evidence-status" data-evidence={check.status}>{evidenceLabels[check.status] ?? check.status}</span>
+      {match.categories.length > 0 && (
+        <section className="hr-app-breakdown" aria-labelledby="hr-app-breakdown-title">
+          <h3 className="match-breakdown-heading" id="hr-app-breakdown-title">Detailed breakdown</h3>
+          {match.categories.map(category => <ApplicantMatchCategory key={category.name} category={category} skills={match.skills} />)}
+        </section>
+      )}
+    </section>
+  )
+}
+
+function ApplicantMatchCategory({ category, skills }) {
+  const checks = category.name === 'SKILLS' ? skills.map(skill => ({
+    label: skill.name, required: skill.requiredProficiency, recorded: skill.currentProficiency,
+    status: skill.status, mandatory: skill.mandatory,
+  })) : category.checks ?? []
+  const education = category.educationEvidence
+  return (
+    <section className="hr-app-match-category">
+      <header className="hr-app-breakdown__category-heading">
+        <h4><SideIcon type={matchCategoryIcons[category.name] ?? 'checklist'} />{matchCategories[category.name] ?? category.name}</h4>
+        <span className="hr-app-match-points">
+          {category.status === 'NOT_APPLICABLE' ? 'Not scored' : `${scoreFormat.format(category.earnedPoints)} / ${category.weight} points`}
+        </span>
+      </header>
+      {category.explanation && <p className="hr-app-breakdown__description">{category.explanation}</p>}
+      {education?.qualification && (
+        <dl className="hr-app-match-values hr-app-breakdown__education">
+          <div><dt>Recorded qualification</dt><dd>{education.qualification}</dd></div>
+          {education.fieldOfStudy && <div><dt>Field of study</dt><dd>{education.fieldOfStudy}</dd></div>}
+        </dl>
+      )}
+      {checks.length > 0 && (
+        <ul className="hr-app-breakdown__checks">
+          {checks.map((check, index) => (
+            <li className="hr-app-breakdown__check" key={`${check.label}-${index}`}>
+              <div className="hr-app-breakdown__check-name">
+                <h5>{check.label}</h5>
+                {check.mandatory && <span>Required skill</span>}
               </div>
               <dl className="hr-app-match-values">
                 <div><dt>Vacancy requirement</dt><dd>{check.required || 'Not specified'}</dd></div>
-                <div><dt>Applicant’s profile</dt><dd>{check.recorded || 'Not recorded'}</dd></div>
+                <div><dt>Applicant evidence</dt><dd>{check.recorded || 'Not recorded'}</dd></div>
               </dl>
-            </div>
+              <span className="hr-app-evidence-status" data-evidence={check.status}>{evidenceLabels[check.status] ?? check.status}</span>
+            </li>
           ))}
-        </section>
-      ))}
+        </ul>
+      )}
     </section>
   )
 }
@@ -117,20 +173,20 @@ function LoadError({ retry }) {
   )
 }
 
-function ResumeExport({ document, paper, layout }) {
+function ResumeExport({ document, paper, layout, wordOnly = false }) {
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
 
   async function exportResume(format) {
+    if (!wordOnly && (!layout || layout.overflow)) return
     setExporting(true)
     setError('')
-    if (!layout || layout.overflow) return
     try {
       if (format === 'pdf') {
         await printResume(paper.current, document.filename)
       } else {
         const { createResumeDocx } = await import('../../../utils/exportResumeDocx')
-        const file = await createResumeDocx(document, layout.pages)
+        const file = await createResumeDocx(document, layout?.pages)
         const url = URL.createObjectURL(file)
         const download = window.document.createElement('a')
         download.href = url
@@ -145,10 +201,19 @@ function ResumeExport({ document, paper, layout }) {
     }
   }
 
+  if (wordOnly) {
+    return <>
+      <button className="hr-app-button" type="button" disabled={exporting} onClick={() => exportResume('docx')}>Word (.docx)</button>
+      {error && <p className="hr-app-error" role="alert">{error}</p>}
+    </>
+  }
+
   return (
-    <section className="hr-app-panel">
-      <h2>Export resume</h2>
-      <p>Download the submitted version. For PDF, choose Save as PDF in the print dialog.</p>
+    <section className="hr-applicant-detail__export" aria-label="Export resume">
+      <div className="hr-applicant-detail__export-copy">
+        <h3>Export resume</h3>
+        <p>For PDF, choose Save as PDF in the print dialog.</p>
+      </div>
       <div className="hr-app-decision-buttons hr-app-export-buttons">
         <button className="hr-app-button" disabled={exporting || !layout || layout.overflow} onClick={() => exportResume('pdf')}>PDF</button>
         <button className="hr-app-button" disabled={exporting || !layout || layout.overflow} onClick={() => exportResume('docx')}>Word (.docx)</button>
@@ -160,20 +225,29 @@ function ResumeExport({ document, paper, layout }) {
 
 export function RecruiterApplicationsPage() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const vacancyId = params.get('vacancyId') || ''
   const [stage, setStage] = useState('ALL')
+  const view = applicantViews.find(option => option.value === params.get('view'))?.value ?? 'ALL'
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('match')
   const [attempt, setAttempt] = useState(0)
   const result = useApiLoad(listRecruiterApplications, vacancyId, attempt)
   const applications = result.status === 'ready' ? result.data : []
   const keyword = search.trim().toLowerCase()
+  const activeStage = view === 'ALL' ? stage : view
   const visible = applications.filter(item =>
-    (stage === 'ALL' || item.status === stage)
+    (activeStage === 'ALL' || item.status === activeStage)
     && (!keyword || item.name.toLowerCase().includes(keyword) || item.title.toLowerCase().includes(keyword)))
   const compare = applicantSorts[sort].compare
   if (compare) visible.sort(compare)
+
+  function setView(value) {
+    const next = new URLSearchParams(params)
+    if (value === 'ALL') next.delete('view')
+    else next.set('view', value)
+    setParams(next)
+  }
 
   function openApplication(id) {
     const query = vacancyId ? `?vacancyId=${encodeURIComponent(vacancyId)}` : ''
@@ -187,26 +261,35 @@ export function RecruiterApplicationsPage() {
           <h1>Applicants</h1>
           <p>{vacancyId ? 'Review applications for the selected vacancy.' : 'Review applications for your vacancies.'}</p>
         </div>
-        {vacancyId && <button className="hr-app-button" onClick={() => navigate('/hr/applicants/all')}>All vacancies</button>}
+        {vacancyId && <Link className="hr-app-button" to="/hr/applicants/all">All vacancies</Link>}
       </header>
+      <RecruitmentPageNav type="applicants" />
 
       {result.status === 'loading' && <p role="status">Loading applications…</p>}
       {result.status === 'error' && <LoadError retry={() => setAttempt(attempt + 1)} />}
       {result.status === 'ready' && (
         <>
+          <div className="adm-catalogue-views adm-management-list-views hr-app-views" role="group" aria-label="Applicant views">
+            {applicantViews.map(({ value, label }) => (
+              <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>
+                {label}
+                {value !== 'ALL' && <span>{applications.filter(item => item.status === value).length}</span>}
+              </button>
+            ))}
+          </div>
           <div className="hr-list-filter-panel hr-app-list-filters" role="group" aria-label="Filter and sort applications">
             <label className="hr-app-filter">
               <span>Search applicants</span>
               <input type="search" placeholder="Search by applicant name or vacancy" value={search}
                 onChange={event => setSearch(event.target.value)} />
             </label>
-            <label className="hr-app-filter">
+            {view === 'ALL' && <label className="hr-app-filter">
               <span>Application status</span>
               <select value={stage} onChange={event => setStage(event.target.value)}>
                 <option value="ALL">All statuses</option>
                 {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
-            </label>
+            </label>}
             <label className="hr-app-filter">
               <span>Sort by</span>
               <select value={sort} onChange={event => setSort(event.target.value)}>
@@ -214,28 +297,40 @@ export function RecruiterApplicationsPage() {
               </select>
             </label>
           </div>
-          <section className="hr-app-panel">
+          <section className="hr-app-panel hr-applicant-register" aria-labelledby="hr-applicant-list-title">
             <div className="hr-app-list-tools">
-              <h2>Application list</h2>
+              <h2 id="hr-applicant-list-title">Application list</h2>
               <p>{visible.length} {visible.length === 1 ? 'application' : 'applications'}</p>
             </div>
-            <div className="hr-app-table-wrap">
-              <table className="hr-app-table">
-                <thead><tr>
-                  <th scope="col">Applicant</th><th scope="col">Vacancy</th><th scope="col">Applied</th>
+            {visible.length > 0 ? <div className="hr-app-table-wrap">
+              <table className="hr-app-table" role="table" aria-labelledby="hr-applicant-list-title">
+                <thead role="rowgroup"><tr role="row">
+                  <th scope="col">Applicant</th><th scope="col">Vacancy</th>
+                  <th scope="col" className="hr-app-table-center">Date Applied</th>
                   <th scope="col" className="hr-app-table-center">Match Score</th>
                   <th scope="col" className="hr-app-table-center">Status</th>
                   <th scope="col" className="hr-app-table-center">Action</th>
                 </tr></thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {visible.map(item => (
-                    <tr key={item.id}>
-                      <td><strong>{item.name}</strong></td>
-                      <td>{item.title}</td>
-                      <td>{formatDate(item.appliedAt)}</td>
-                      <td className="hr-app-table-center"><MatchScore score={item.matchScore} status={item.matchStatus} /></td>
-                      <td className="hr-app-table-center"><StatusBadge status={item.status} /></td>
-                      <td className="hr-app-table-center">
+                    <tr key={item.id} role="row">
+                      <td role="cell">
+                        <div className="hr-applicant-register__person">
+                          <ApplicantTableAvatar application={item} />
+                          <strong>{item.name}</strong>
+                        </div>
+                      </td>
+                      <td role="cell" className="hr-applicant-register__vacancy">{item.title}</td>
+                      <td role="cell" className="hr-app-table-center hr-applicant-register__date">
+                        <span className="hr-applicant-register__mobile-label" aria-hidden="true">Applied </span>
+                        <time dateTime={item.appliedAt}>{formatDate(item.appliedAt)}</time>
+                      </td>
+                      <td role="cell" className="hr-app-table-center hr-applicant-register__score">
+                        <span className="hr-applicant-register__mobile-label" aria-hidden="true">Match </span>
+                        <MatchScore score={item.matchScore} status={item.matchStatus} />
+                      </td>
+                      <td role="cell" className="hr-app-table-center hr-applicant-register__status"><StatusBadge status={item.status} /></td>
+                      <td role="cell" className="hr-app-table-center hr-applicant-register__actions">
                         <div className="hr-vacancy-actions">
                           <span className="hr-vacancy-action">
                             <button type="button" aria-label={`View application for ${item.name}`} onClick={() => openApplication(item.id)}>
@@ -249,14 +344,25 @@ export function RecruiterApplicationsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
-            {visible.length === 0 && <p className="hr-app-empty">
-              {keyword || stage !== 'ALL' ? 'No applications match your search and filters.' : 'No applications yet.'}
+            </div> : <p className="hr-app-empty">
+              {keyword || (view === 'ALL' && stage !== 'ALL') ? 'No applications match your search and filters.'
+                : 'No applications in this view.'}
             </p>}
           </section>
         </>
       )}
     </div>
+  )
+}
+
+function ApplicantTableAvatar({ application }) {
+  const [photoFailed, setPhotoFailed] = useState(false)
+  return (
+    <span aria-hidden="true">
+      {application.hasProfilePhoto && !photoFailed
+        ? <img src={recruiterApplicantPhotoUrl(application.id)} alt="" loading="lazy" onError={() => setPhotoFailed(true)} />
+        : applicantInitials(application.name)}
+    </span>
   )
 }
 
@@ -309,14 +415,17 @@ export function RecruiterApplicationDetails({ id }) {
   if (!application) return null
 
   return (
-    <div className="hr-applications-ui">
-      <header className="hr-app-heading">
-        <h1>{application.name}</h1>
+    <div className="hr-applications-ui hr-applicant-detail">
+      <header className="hr-app-panel hr-applicant-detail__heading">
+        <div className="hr-applicant-detail__identity">
+          <ApplicantPhoto key={application.id} application={application} />
+          <h1>{application.name}</h1>
+        </div>
+        <StatusBadge status={application.status} />
       </header>
       <div className="hr-app-review-layout">
-        <div className="hr-app-review-main">
-          <section className="hr-app-panel">
-            <h2>Application details</h2>
+          <section className="hr-app-panel hr-applicant-detail__facts">
+            <ApplicantSectionHeading icon="person">Application details</ApplicantSectionHeading>
             <dl className="hr-app-facts">
               <div><dt>Vacancy</dt><dd>{application.title}</dd></div>
               <div><dt>Applied on</dt><dd>{formatDate(application.appliedAt)}</dd></div>
@@ -332,19 +441,22 @@ export function RecruiterApplicationDetails({ id }) {
             </dl>
           </section>
           <ApplicantMatch match={application.match} />
-          <section className="hr-app-panel">
-            <div className="hr-app-panel-heading"><h2>Submitted resume</h2></div>
-            {resumeDocument
-              ? <PaginatedResume document={resumeDocument} paperRef={paper} onLayout={setResumeLayout} />
+          <section className="hr-app-panel hr-applicant-detail__resume">
+            <ApplicantSectionHeading icon="document">Submitted resume</ApplicantSectionHeading>
+            {application.hasResumePdf
+              ? <SubmittedResumePdf key={application.id} endpoint={`/recruiters/applications/${encodeURIComponent(application.id)}/submitted-resume/pdf`}
+                filename={resumeDocument?.filename || 'Submitted resume'} actionClassName="hr-app-button">
+                {resumeDocument && <ResumeExport document={resumeDocument} wordOnly />}
+              </SubmittedResumePdf>
+              : resumeDocument
+              ? <>
+                <ResumeExport document={resumeDocument} paper={paper} layout={resumeLayout} />
+                <PaginatedResume document={resumeDocument} paperRef={paper} onLayout={setResumeLayout} />
+              </>
               : <p className="hr-app-empty">No resume snapshot is available for this application.</p>}
           </section>
-        </div>
-        <aside className="hr-app-review-sidebar">
           <section className="hr-app-panel hr-app-decision">
-            <h2>Application decision</h2>
-            <div className="hr-app-current-status">
-              <span>Current status</span><StatusBadge status={application.status} />
-            </div>
+            <ApplicantSectionHeading icon="shield">Application decision</ApplicantSectionHeading>
             {closed.has(application.status) ? <p>This application is closed.</p> : (
               <>
                 <label className="hr-app-filter">
@@ -375,8 +487,6 @@ export function RecruiterApplicationDetails({ id }) {
               {messageAdded ? 'Message saved.' : `Status updated to ${statuses[saved.status]}.`}
             </p>}
           </section>
-          {resumeDocument && <ResumeExport document={resumeDocument} paper={paper} layout={resumeLayout} />}
-        </aside>
       </div>
       <ApplicantAssistant key={application.id} applicationId={application.id}
         applicant={application.name} vacancy={application.title} />

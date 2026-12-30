@@ -13,7 +13,7 @@ export default function ResumeDocument({ document, paperRef, showHeader = true, 
       {document.sections.map(section => (
         <section key={section.title}>
           <h3>{section.title}</h3>
-          {section.blocks.map(({ label, title, date, subtitle, text }, index) => (
+          {section.blocks.map(({ label, title, date, subtitle, metadata, text, bulleted }, index) => (
             <div key={index}>
               {(title || date) && (
                 <div className="resume-document__entry">
@@ -22,9 +22,10 @@ export default function ResumeDocument({ document, paperRef, showHeader = true, 
                 </div>
               )}
               {subtitle && <p className="resume-document__subtitle">{subtitle}</p>}
+              {metadata && <p className="resume-document__metadata">{metadata}</p>}
               {text && (label ? (
                 <dl className="resume-document__detail"><dt>{label}</dt><dd>{text}</dd></dl>
-              ) : <p>{text}</p>)}
+              ) : <p className={`resume-document__body${bulleted ? ' resume-document__bullet' : ''}`}>{text}</p>)}
             </div>
           ))}
         </section>

@@ -1,13 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
+import JobFact from '../../components/jobseeker/JobFact'
+import ResumeStudioPagination from '../../components/jobseeker/ResumeStudioPagination'
 import useApiLoad from '../../hooks/useApiLoad'
-import { getApplication, listApplications } from '../../services/jobSeekerApplications'
+import { getApplication, getSubmittedResume, listApplications } from '../../services/jobSeekerApplications'
+import { buildResumeDocument } from '../../utils/resumeDocument'
 import { formatApplicationSalary } from '../../utils/applicationSalary'
 import { vacancyModerationNotice } from '../../utils/jobSeekerVacancyDisplay'
 import VacancyDeactivationNotice from '../../components/VacancyDeactivationNotice'
+import '../../styles/jobseeker/ApplicationsList.css'
+import '../../styles/jobseeker/ResumePreview.css'
+import '../../components/common/DocumentPreview.css'
+import SubmittedResumePdf from '../../components/common/SubmittedResumePdf'
 
 const dateFormat = new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeZone: 'Asia/Kuala_Lumpur' })
 const statuses = {
@@ -29,8 +36,13 @@ export default function ApplicationsPage() {
   const applications = result.data ?? []
 
   return (
-    <div className="js-page">
-      <PageHeading title="My applications" subtitle="Track your submissions and see the latest status from each hiring team." />
+    <div className="js-page js-applications-list">
+      <div className="js-applications-list__heading">
+        <PageHeading title="My applications" subtitle="Track your submissions and see the latest status from each hiring team." />
+        {applications.length > 0 && <div className="js-application-browse-actions">
+          <Button to="/jobseeker/jobs">Browse jobs</Button>
+        </div>}
+      </div>
       {result.status === 'loading' && <p role="status">Loading applications…</p>}
       {result.status === 'error' && <Card title="Could not load applications">
         <div className="js-actions"><Button onClick={() => setAttempt(current => current + 1)}>Try again</Button></div>
@@ -41,26 +53,42 @@ export default function ApplicationsPage() {
       </Card>}
       {applications.length > 0 && (
         <>
-          <div className="js-stats js-application-stats">
-            <div className="js-stat"><strong>{applications.length}</strong><span>Total applications</span></div>
-            <div className="js-stat"><strong>{applications.filter(item => item.status === 'SUBMITTED').length}</strong><span>Submitted</span></div>
-            <div className="js-stat"><strong>{applications.filter(item => item.status === 'IN_REVIEW').length}</strong><span>In review</span></div>
+          <div className="js-stats js-applications-list__stats">
+            <div className="js-stat"><JobFact icon="employment">Total applications</JobFact><strong>{applications.length}</strong></div>
+            <div className="js-stat"><JobFact icon="calendar">Submitted</JobFact><strong>{applications.filter(item => item.status === 'SUBMITTED').length}</strong></div>
+            <div className="js-stat"><JobFact icon="clock">In review</JobFact><strong>{applications.filter(item => item.status === 'IN_REVIEW').length}</strong></div>
           </div>
-          <div className="js-stack">
-            <h2>Recent applications</h2>
-            {applications.map(application => (
-              <Link key={application.id} to={`/jobseeker/applications/${application.id}`} className="js-card js-application js-hover-surface">
-                <div className="js-between">
-                  <h3>{application.title}</h3>
-                  <ApplicationStatus status={application.status} />
-                </div>
-                <p>{application.company} · {application.location}</p>
-                <p>Applied {applicationDate(application.appliedAt)}</p>
-                <span className="js-accent">View application</span>
-              </Link>
-            ))}
-            <div className="js-actions js-application-browse-actions"><Button to="/jobseeker/jobs">Browse more jobs</Button></div>
-          </div>
+          <section className="js-card js-applications-list__register" aria-labelledby="applications-list-title">
+            <h2 className="js-applications-list__register-heading" id="applications-list-title">Application history</h2>
+            <div className="js-applications-list__columns" aria-hidden="true">
+              <span>Vacancy</span>
+              <span>Status</span>
+              <span>Date Applied</span>
+            </div>
+            <ul>
+              {applications.map(application => (
+                <li key={application.id}>
+                  <Link to={`/jobseeker/applications/${application.id}`} className="js-hover-surface js-applications-list__row">
+                    <div className="js-applications-list__vacancy">
+                      <strong>{application.title}</strong>
+                      <div className="js-applications-list__facts">
+                        {application.company && <JobFact icon="company">{application.company}</JobFact>}
+                        {application.location && <JobFact icon="location">{application.location}</JobFact>}
+                      </div>
+                    </div>
+                    <ApplicationStatus status={application.status} />
+                    <time dateTime={application.appliedAt}>
+                      <span className="js-applications-list__date-prefix">Applied </span>
+                      {applicationDate(application.appliedAt)}
+                    </time>
+                    <svg className="js-applications-list__arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         </>
       )}
     </div>
@@ -75,8 +103,9 @@ export function ApplicationStatusPage() {
   const notFound = result.error?.response?.status === 404
 
   return (
-    <div className="js-page">
-      <PageHeading title="Application status" subtitle={application ? `${application.title} · ${application.company}` : undefined} />
+    <div className="js-page js-application-detail">
+      <PageHeading title="Application status"
+        subtitle="Track your progress and see updates from the hiring team." />
       {result.status === 'loading' && <p role="status">Loading application…</p>}
       {result.status === 'error' && <Card title={notFound ? 'Application unavailable' : 'Could not load application'}>
         {notFound ? <p>Choose an application from your list.</p> : <div className="js-actions">
@@ -110,7 +139,6 @@ function ApplicationTimeline({ application }) {
                 <strong>{statuses[stage]?.[0] ?? 'Decision'}</strong>
                 {current && <span className="js-application-timeline__current">Current stage</span>}
                 {date && <time dateTime={date}>{applicationDate(date)}</time>}
-                {current && <p>{statuses[stage][1]}</p>}
               </div>
             </li>
           )
@@ -121,20 +149,38 @@ function ApplicationTimeline({ application }) {
 }
 
 function ApplicationDetails({ application }) {
+  const [previewOpen, setPreviewOpen] = useState(false)
   const { contact } = application
   const moderationNotice = vacancyModerationNotice(application.vacancyStatus)
   const showDecision = ['SHORTLISTED', 'ACCEPTED', 'REJECTED'].includes(application.status)
   return (
     <>
-      <Card>
+      <Card className="js-application-detail__overview">
         <div className="js-application-update-meta">
           <div className="js-application-update-heading">
-            <h2>Latest update</h2>
-            <time className="js-application-update-date" dateTime={application.updatedAt || application.appliedAt}>
-              {application.updatedAt ? 'Updated' : 'Submitted'} {applicationDate(application.updatedAt || application.appliedAt)}
-            </time>
+            <h2>{application.title}</h2>
+            <div className="js-applications-list__facts">
+              {application.company && <JobFact icon="company">{application.company}</JobFact>}
+              {application.location && <JobFact icon="location">{application.location}</JobFact>}
+            </div>
           </div>
-          <ApplicationStatus status={application.status} />
+          <div className="js-application-detail__vacancy-link">
+            <Button to={`/jobseeker/jobs/${application.jobId}`} variant="tint">View vacancy</Button>
+          </div>
+        </div>
+        <div className="js-application-detail__update">
+          <div className="js-application-detail__update-heading">
+            <div className="js-application-detail__update-status">
+              <h3>Latest update</h3>
+              <ApplicationStatus status={application.status} />
+            </div>
+            <JobFact icon="calendar">
+              <time className="js-application-update-date" dateTime={application.updatedAt || application.appliedAt}>
+                {application.updatedAt ? 'Updated' : 'Submitted'} {applicationDate(application.updatedAt || application.appliedAt)}
+              </time>
+            </JobFact>
+          </div>
+          <p>{statuses[application.status]?.[1]}</p>
         </div>
         {application.vacancyStatus === 'INACTIVE'
           ? <VacancyDeactivationNotice>{moderationNotice}</VacancyDeactivationNotice>
@@ -144,29 +190,91 @@ function ApplicationDetails({ application }) {
           <p>{application.decisionMessage?.trim() || 'The recruiter hasn’t added a message yet.'}</p>
         </section>}
       </Card>
-    <div className="js-columns js-application-columns">
       <Card title="Application progress">
         <ApplicationTimeline application={application} />
       </Card>
-      <div className="js-stack">
-      <Card title="Application details">
-        <dl className="js-application-facts">
-          <div><dt>Resume submitted</dt><dd>{application.resumeTitle}</dd></div>
-          {application.expectedSalary && <div><dt>Expected salary</dt>
-            <dd>{formatApplicationSalary(application.expectedSalary, application.salaryCurrency)}</dd>
-          </div>}
-        </dl>
-        <div className="js-actions"><Button to={`/jobseeker/jobs/${application.jobId}`} variant="tint">View vacancy</Button></div>
-      </Card>
-      {contact && <Card title="Hiring contact">
-        <div className="js-application-contact">
-          <p><strong>{contact.name}</strong>{contact.position ? ` · ${contact.position}` : ''}</p>
-          {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
-          {contact.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}
-        </div>
-      </Card>}
+      <div className="js-application-detail__support">
+        <Card title="Application details" className="js-application-detail__submission js-application-detail__details">
+          <div className="js-application-detail__resume">
+            <dl>
+              <dt><JobFact icon="document">Submitted resume</JobFact></dt>
+              <dd>{application.resumeTitle}</dd>
+            </dl>
+            <button type="button" className="js-button js-button--tint" aria-haspopup="dialog"
+              aria-label="Preview submitted resume" onClick={() => setPreviewOpen(true)}>
+              Preview resume
+            </button>
+          </div>
+          {application.expectedSalary && (
+            <dl className="js-application-detail__salary">
+              <dt><JobFact icon="salary">Expected salary</JobFact></dt>
+              <dd>{formatApplicationSalary(application.expectedSalary, application.salaryCurrency)}</dd>
+            </dl>
+          )}
+        </Card>
+        {contact && <Card title="Hiring contact" className="js-application-detail__submission">
+          <div className="js-application-detail__recruiter">
+            <strong>{contact.name}</strong>
+            {contact.position && <p>{contact.position}</p>}
+          </div>
+          {(contact.email || contact.phone) && (
+            <dl className="js-application-detail__contact">
+              {contact.email && <div>
+                <dt>Email</dt>
+                <dd><a href={`mailto:${contact.email}`}>{contact.email}</a></dd>
+              </div>}
+              {contact.phone && <div>
+                <dt>Phone</dt>
+                <dd><a href={`tel:${contact.phone}`}>{contact.phone}</a></dd>
+              </div>}
+            </dl>
+          )}
+        </Card>}
       </div>
-    </div>
+      {previewOpen && <SubmittedResumePreview application={application} onClose={() => setPreviewOpen(false)} />}
     </>
   )
+}
+
+function SubmittedResumePreview({ application, onClose }) {
+  const dialog = useRef(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    if (!dialog.current.open) dialog.current.showModal()
+  }, [])
+
+  return (
+    <dialog ref={dialog} className="document-preview js-submitted-resume-preview" aria-labelledby={titleId} onClose={onClose}>
+      <header>
+        <div>
+          <h2 id={titleId}>Submitted resume</h2>
+          <p>{application.resumeTitle}</p>
+        </div>
+        <Button variant="tint" showArrow={false} onClick={() => dialog.current.close()}>Close preview</Button>
+      </header>
+      <div className="js-submitted-resume-preview__body">
+        {application.hasResumePdf
+          ? <SubmittedResumePdf endpoint={`/job-seekers/applications/${encodeURIComponent(application.id)}/submitted-resume/pdf`}
+            filename={application.resumeTitle || 'Submitted resume'} actionClassName="js-button js-button--tint" />
+          : <SubmittedResumeSnapshot applicationId={application.id} />}
+      </div>
+    </dialog>
+  )
+}
+
+function SubmittedResumeSnapshot({ applicationId }) {
+  const paper = useRef(null)
+  const result = useApiLoad(getSubmittedResume, applicationId)
+  const document = useMemo(() => result.data ? buildResumeDocument(result.data) : null, [result.data])
+  const [overflow, setOverflow] = useState(false)
+
+  return <>
+    {result.status === 'loading' && <p role="status">Loading resume…</p>}
+    {result.status === 'error' && <p role="alert">{result.error?.response?.status === 404
+      ? 'A preview is unavailable for this submission.'
+      : 'Could not load the resume. Close the preview and try again.'}</p>}
+    {document && <ResumeStudioPagination document={document} paperRef={paper} onOverflow={setOverflow} />}
+    {overflow && <p role="status">The preview shows the first two pages.</p>}
+  </>
 }

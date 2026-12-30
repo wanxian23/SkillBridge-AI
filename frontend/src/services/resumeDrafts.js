@@ -20,6 +20,10 @@ export function saveResume(id, content) {
   return id ? write('put', `${resumesPath}/${encodeURIComponent(id)}`, content) : write('post', resumesPath, content)
 }
 
+export function deleteResume(id) {
+  return write('delete', `${resumesPath}/${encodeURIComponent(id)}`)
+}
+
 async function write(method, url, body) {
   const { data: csrf } = await api.get('/users/csrf', { withCredentials: true })
   const { data } = await api.request({

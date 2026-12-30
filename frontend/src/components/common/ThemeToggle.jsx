@@ -19,6 +19,10 @@ export default function ThemeToggle() {
     }
 
     root.dataset.colorMode = isDark ? 'dark' : 'light'
+    const favicon = document.querySelector('link[rel="icon"]')
+    if (favicon) {
+      favicon.href = `${import.meta.env.BASE_URL}${isDark ? 'skillbridge-ai-dark.svg' : 'skillbridge-ai.svg'}`
+    }
     window.localStorage.setItem(STORAGE_KEY, isDark ? 'dark' : 'light')
     hasMounted.current = true
 

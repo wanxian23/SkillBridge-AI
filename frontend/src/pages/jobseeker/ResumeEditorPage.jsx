@@ -5,6 +5,9 @@ import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
 import PhotoCropControls from '../../components/jobseeker/PhotoCropControls'
 import ResumeImportPanel from '../../components/jobseeker/ResumeImportPanel'
+import InstitutionInput from '../../components/jobseeker/InstitutionInput'
+import { qualificationLevels } from '../../components/jobseeker/qualificationLevels'
+import { fieldsOfStudy } from '../../data/fieldsOfStudy'
 import { reviewResumeDraft, getResume } from '../../services/resumeDrafts'
 import { getJobSeekerPhotoData, getJobSeekerProfile } from '../../services/jobSeekerProfile'
 import { resumeFields } from '../../data/jobseekerMockData'
@@ -15,62 +18,102 @@ import {
   applyResumeSuggestion, batchResumeAiFields, collectResumeAiFields, formatRefereeSuggestion, isCurrentSuggestion,
 } from '../../utils/resumeAiReview'
 import { cropPhoto, initialPhotoCrop, photoBlobToDataUrl } from '../../utils/photoCrop'
+import trashIcon from '../../assets/icons/trash.svg'
+import '../../styles/jobseeker/ResumeEditor.css'
 
 const educationFields = [
-  ['qualification', 'Qualification'], ['institution', 'Institution'], ['qualificationLevel', 'Qualification level'],
-  ['fieldOfStudy', 'Field of study'], ['startDate', 'Start date or year'], ['endDate', 'End date, year or Present'],
+  ['qualification', 'Qualification'], ['institution', 'Institution'],
+  ['qualificationLevel', 'Qualification level', false, qualificationLevels],
+  ['fieldOfStudy', 'Field of study', false, fieldsOfStudy], ['startDate', 'Start date'], ['endDate', 'End date'],
   ['result', 'Result (e.g. CGPA 3.75 / 4.00)'], ['location', 'Location'], ['additionalDetails', 'Honours and achievements', true],
 ]
 const experienceFields = [
   ['jobTitle', 'Position'], ['company', 'Employer'], ['employmentType', 'Type (e.g. Internship or Full-time)'],
-  ['location', 'Location'], ['startDate', 'Start date or year'], ['endDate', 'End date, year or Present'],
+  ['location', 'Location'], ['startDate', 'Start date'], ['endDate', 'End date'],
   ['responsibilities', 'Responsibilities and achievements', true],
 ]
-const skillFields = [['name', 'Skill'], ['proficiency', 'Proficiency']]
+const skillFields = [['name', 'Skill'], ['proficiency', 'Proficiency', false, ['Beginner', 'Intermediate', 'Advanced']]]
 const projectFields = [['name', 'Project name'], ['details', 'Project details', true]]
 
 // A small input component keeps the editor fields consistent and easy to read.
-function Field({ label, name, resume, onChange, placeholder, type = 'text', multiline = false }) {
+function Field({ label, name, resume, onChange, placeholder, type = 'text', multiline = false, options }) {
   const value = resume[name] ?? ''
+  const marked = label.endsWith(' *')
   const props = { name, value, onChange: event => onChange(name, event.target.value), placeholder }
   return (
     <div className={multiline ? 'js-resume-form__multiline' : undefined}>
       <label>
-        {label}
-        {multiline ? <textarea rows={4} {...props} /> : <input type={type} {...props} />}
+        <span>{marked ? label.slice(0, -2) : label}{marked && <span className="js-required-mark" aria-hidden="true"> *</span>}</span>
+        {options ? (
+          <select {...props}>
+            <option value="">Select {label.toLowerCase()}</option>
+            {value && !options.includes(value) && <option>{value}</option>}
+            {options.map(option => <option key={option}>{option}</option>)}
+          </select>
+        ) : name === 'institution' ? <InstitutionInput {...props} />
+          : multiline ? <textarea rows={4} {...props} /> : <input type={type} {...props} />}
       </label>
+    </div>
+  )
+}
+
+function ResumeDateField({ name, label, entry, onChange }) {
+  const value = entry[name] ?? ''
+  const present = name === 'endDate' && value.toLowerCase() === 'present'
+  const calendarValue = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''
+
+  return (
+    <div className="js-resume-date-field">
+      <label>
+        {label}
+        <input type="date" name={name} value={calendarValue} disabled={present}
+          onChange={event => onChange(event.target.value)} />
+      </label>
+      {value && !calendarValue && !present && <p className="js-small">Saved as {value}. Choose a date to replace it.</p>}
+      {name === 'endDate' && <label className="js-resume-present">
+        <input type="checkbox" checked={present} onChange={event => onChange(event.target.checked ? 'Present' : '')} />
+        Present
+      </label>}
     </div>
   )
 }
 
 function EntryFields({ title, itemLabel, entries, fields, onChange }) {
   return (
-    <>
+    <Card>
       <div className="js-actions js-resume-form__section-heading">
-        <h3 className="js-accent">{title}</h3>
+        <h2>{title}</h2>
         <Button variant="tint" showArrow={false} onClick={() => onChange([...entries, {}])}>
           Add {itemLabel.toLowerCase()}
         </Button>
       </div>
+      {!entries.length && <p className="js-resume-editor-empty">No {itemLabel.toLowerCase()}s added yet.</p>}
       {entries.map((entry, index) => (
-        <Card key={index} title={`${itemLabel} ${index + 1}`}>
+        <article key={index} className="js-resume-form__entry">
+          <header>
+            <h3>{itemLabel} {index + 1}</h3>
+            <button type="button" className="js-resume-editor-remove"
+              aria-label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`} title={`Remove ${itemLabel.toLowerCase()}`}
+              onClick={() => onChange(entries.filter((_, i) => i !== index))}>
+              <span aria-hidden="true" style={{ '--resume-remove-icon': `url("${trashIcon}")` }} />
+            </button>
+          </header>
           {entry.dates && <p>Existing date range: {entry.dates}. Enter dates below to replace it.</p>}
           <div className="js-form-grid">
-            {fields.map(([name, label, multiline]) => (
-              <Field key={name} {...{ name, label, multiline }} resume={entry} onChange={(_, value) => {
-                const newDates = name === 'startDate' || name === 'endDate' ? { dates: '' } : {}
+            {fields.map(([name, label, multiline, options]) => {
+              const isDate = name === 'startDate' || name === 'endDate'
+              function update(value) {
+                const newDates = isDate ? { dates: '' } : {}
                 onChange(entries.map((item, i) => i === index ? { ...item, ...newDates, [name]: value } : item))
-              }} />
-            ))}
+              }
+              return isDate
+                ? <ResumeDateField key={name} name={name} label={label} entry={entry} onChange={update} />
+                : <Field key={name} {...{ name, label, multiline, options }} resume={entry} onChange={(_, value) => update(value)} />
+            })}
           </div>
-          <div className="js-actions">
-            <Button variant="tint" showArrow={false} onClick={() => onChange(entries.filter((_, i) => i !== index))}>
-              Remove {itemLabel.toLowerCase()} {index + 1}
-            </Button>
-          </div>
-        </Card>
+        </article>
       ))}
-    </>
+    </Card>
   )
 }
 
@@ -274,30 +317,27 @@ function ResumeEditor({ resumeId, existing }) {
   const fieldProps = { resume, onChange: updateField }
   const visibleReviews = reviews.filter(review => isCurrentSuggestion(resume, review))
   return (
-    <form className="js-page js-editor" onSubmit={preview}>
-      <PageHeading
-        title={resumeId ? 'Edit your resume' : 'Create a new resume'}
-        subtitle={
-          resumeId
-            ? 'Edit the source fields; the preview keeps the same Qarera section order and alignment.'
-            : 'Use the Qarera layout, check required details, then generate your draft.'
-        }
-      />
-      <div className="js-columns js-profile-columns">
-        <div className="js-stack">
-          <Card title="Import CV from PDF or photo">
+    <form className="js-page js-editor js-resume-editor" onSubmit={preview}>
+      <header className="js-resume-editor-heading">
+        <PageHeading title={resumeId ? 'Edit your resume' : 'Create a new resume'}
+          subtitle="Add your details, then check the A4 preview before saving." />
+      </header>
+      <div className="js-resume-editor-layout">
+        <div className="js-resume-editor-sections">
+          <Card title="Import a CV">
             <ResumeImportPanel onImported={data => {
               setResume(current => fillResumeFromProfile(current, importedResumeFields(data)))
             }} />
           </Card>
-          <Card title="Resume information" className="js-resume-form">
-            <div className="js-actions">
+          <Card>
+            <div className="js-actions js-resume-form__section-heading">
+              <h2>Resume information</h2>
               <Button variant="tint" onClick={loadProfile} disabled={loadingProfile || generating}>
                 {loadingProfile ? 'Loading profile…' : 'Fill from my profile'}
               </Button>
             </div>
             {profileMessage && <p role="status">{profileMessage}</p>}
-            <Field label="Resume title" name="title" {...fieldProps} />
+            <Field label="Resume title *" name="title" {...fieldProps} />
             <div className="js-form-grid">
               <Field label="Full name *" name="name" {...fieldProps} />
               <Field label="Location *" name="location" {...fieldProps} />
@@ -317,38 +357,36 @@ function ResumeEditor({ resumeId, existing }) {
               />
             </div>
             <Field label="Career objective" name="objective" multiline {...fieldProps} />
-            <h3 className="js-accent">Professional links and availability</h3>
+          </Card>
+          <Card title="Professional links and availability">
             <div className="js-form-grid">
               <Field label="LinkedIn" name="linkedInUrl" {...fieldProps} />
               <Field label="Portfolio" name="portfolioUrl" {...fieldProps} />
               <Field label="Notice period (days)" name="noticePeriodDays" {...fieldProps} />
             </div>
-            <EntryFields title="Education" itemLabel="Education record" entries={resume.education}
-              fields={educationFields} onChange={education => updateField('education', education)} />
-            <EntryFields title="Work experience and internships" itemLabel="Work record" entries={resume.experience}
-              fields={experienceFields} onChange={experience => updateField('experience', experience)} />
-            {existing?.extraWork && (
-              <Field label="Additional work experience" name="extraWork" multiline {...fieldProps} />
-            )}
-            <EntryFields title="Skills" itemLabel="Skill" entries={resume.skillEntries}
-              fields={skillFields} onChange={skillEntries => updateField('skillEntries', skillEntries)} />
-            <EntryFields title="Projects" itemLabel="Project" entries={resume.projects}
-              fields={projectFields} onChange={projects => updateField('projects', projects)} />
-            <h3 className="js-accent">Additional sections</h3>
+          </Card>
+          <EntryFields title="Education" itemLabel="Education record" entries={resume.education}
+            fields={educationFields} onChange={education => updateField('education', education)} />
+          <EntryFields title="Work experience and internships" itemLabel="Work record" entries={resume.experience}
+            fields={experienceFields} onChange={experience => updateField('experience', experience)} />
+          {existing?.extraWork && (
+            <Card><Field label="Additional work experience" name="extraWork" multiline {...fieldProps} /></Card>
+          )}
+          <EntryFields title="Skills" itemLabel="Skill" entries={resume.skillEntries}
+            fields={skillFields} onChange={skillEntries => updateField('skillEntries', skillEntries)} />
+          <EntryFields title="Projects" itemLabel="Project" entries={resume.projects}
+            fields={projectFields} onChange={projects => updateField('projects', projects)} />
+          <Card title="Additional sections">
             <Field label="Certifications" name="certifications" multiline {...fieldProps} />
             <Field label="Languages and proficiency" name="languages" multiline {...fieldProps} />
             <Field label="Co-curricular activities" name="activities" multiline {...fieldProps} />
             <Field label="Referees (with their permission)" name="referees" multiline {...fieldProps} />
           </Card>
         </div>
-        <div className="js-stack">
-          <Card title="Qarera · Malaysia">
-            <p className="js-small">A4 · Single column · Dates aligned right</p>
+        <aside className="js-resume-editor-tools" aria-label="Resume tools">
+          <Card title="Resume photo">
             <div className="js-photo-settings">
-              <div className="js-between">
-                <h3>Resume photo</h3>
-                <span className="js-small">Optional</span>
-              </div>
+              <p className="js-small">Optional · JPG or PNG up to 2 MB</p>
               <label className="js-checkbox">
                 <input type="checkbox" checked={useProfilePhoto} disabled={profilePhotoStatus !== 'ready' || preparingPreview}
                   onChange={event => selectProfilePhoto(event.target.checked)} />
@@ -381,7 +419,6 @@ function ResumeEditor({ resumeId, existing }) {
                   <strong>
                     {photoSource ? 'Photo selected' : 'No photo uploaded'}
                   </strong>
-                  <p className="js-note">JPG or PNG · Max 2 MB</p>
                 </div>
               </div>
               <PhotoCropControls source={photoSource} crop={photoCrop} onChange={crop => {
@@ -404,21 +441,12 @@ function ResumeEditor({ resumeId, existing }) {
               </p>
             </div>
           </Card>
-          <Card>
-            <h3 className="js-accent">Before generating</h3>
-            <p className="js-small">
-              Missing details are flagged in the draft. Complete required fields
-              before export; empty optional sections are omitted.
-            </p>
-            <p className="js-small">
-              AI can refine wording, not create qualifications, employers, dates
-              or achievements.
-            </p>
-            <p className="js-small">
-              Generate with AI reviews the wording in filled text sections. Names, dates and proficiency stay as entered.
-              Review each suggestion before applying it.
-              Remove confidential details from the text first. Referee formatting runs in your browser.
-            </p>
+          <Card title="AI wording review" className="js-resume-ai-review">
+            <div className="js-resume-ai-description">
+              <p>AI suggests clearer wording for sections you’ve filled in. Names, dates, and skill levels stay as entered.</p>
+              <p>Review each suggestion and choose whether to apply it.</p>
+              <p className="js-resume-ai-privacy"><strong>Before you start</strong> Remove confidential details. Referee formatting runs in your browser.</p>
+            </div>
             <Button variant="tint" onClick={generateWithAi} disabled={generating || loadingProfile}>
               {generating ? 'Generating…' : 'Generate with AI'}
             </Button>
@@ -448,7 +476,7 @@ function ResumeEditor({ resumeId, existing }) {
                   <div className="js-resume-field-polish__review" key={review.id}>
                     <h4>{review.label}</h4>
                     {review.source.trim() && <div><strong>Original</strong><p>{review.source}</p></div>}
-                    <div><strong>Suggestion</strong><p>{review.suggestion}</p></div>
+                    <div><strong>Suggested wording</strong><p>{review.suggestion}</p></div>
                     <div className="js-actions">
                       <Button showArrow={false} onClick={() => {
                         setResume(current => applyResumeSuggestion(current, review))
@@ -461,25 +489,19 @@ function ResumeEditor({ resumeId, existing }) {
               </div>
             )}
           </Card>
-        </div>
+        </aside>
       </div>
       {error && (
         <p role="alert" className="js-error">
           {error}
         </p>
       )}
-      <div>
+      <div className="js-actions js-resume-editor-footer">
+        <Button to="/jobseeker/resume-studio" variant="tint">Back to my resumes</Button>
         <Button type="submit" disabled={preparingPreview}>
           {preparingPreview ? 'Preparing preview…' : resumeId ? 'Preview resume' : 'Generate resume draft'}
         </Button>
       </div>
-      {!resumeId && (
-        <div>
-          <Button to="/jobseeker/resume-studio" variant="tint">
-            Back to my resumes
-          </Button>
-        </div>
-      )}
     </form>
   )
 }

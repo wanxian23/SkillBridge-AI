@@ -1,24 +1,31 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import PageHeading from '../../components/admin/PageHeading'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
-import Card from '../../components/admin/Card'
+import ManagementOverview from '../../components/admin/ManagementOverview'
 import TableAction from '../../components/admin/TableAction'
 import LoadNotice from '../../components/admin/LoadNotice'
 import useApiLoad from '../../hooks/useApiLoad'
-import { listUsers } from '../../services/adminApi'
+import { adminUserPhotoUrl, listUsers } from '../../services/adminApi'
 import { ROLE_LABELS, STATUS_LABELS, roleLabel, userStatusLabel } from '../../data/userOptions'
 
 const COLUMNS = [
-  { label: 'User', width: '350fr' },
-  { label: 'Role', width: '200fr' },
-  { label: 'Account Status', width: '260fr' },
-  { label: 'Actions', width: '64px' },
+  { label: 'User', width: 'minmax(0, 2fr)' },
+  { label: 'Role', width: 'minmax(108px, 1fr)' },
+  { label: 'Account Status', width: 'minmax(130px, 1fr)' },
+  { label: 'Actions', width: 'minmax(64px, 0.55fr)' },
 ]
 
 const STATUS_ORDER = ['UNDER_REVIEW', 'SUSPENDED', 'ACTIVE', 'BANNED']
+const statusTones = { UNDER_REVIEW: 'warning', SUSPENDED: 'critical', ACTIVE: 'positive', BANNED: 'neutral' }
 const statusOrder = new Map(STATUS_ORDER.map((status, index) => [status, index]))
 const nameOrder = new Intl.Collator('en-MY', { sensitivity: 'base' })
+const views = [
+  { value: 'all', label: 'All Accounts' },
+  { value: 'UNDER_REVIEW', label: 'Awaiting Review' },
+  { value: 'SUSPENDED', label: 'Suspended' },
+]
 
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All roles and statuses' },
@@ -41,11 +48,27 @@ function matchesFilter(user, filter) {
   return kind === 'role' ? user.role === value : user.accountStatus === value
 }
 
+function AccountAvatar({ user }) {
+  const [photoFailed, setPhotoFailed] = useState(false)
+  const initials = user.fullName.trim().split(/\s+/).slice(0, 2)
+    .map(word => Array.from(word)[0]).join('').toUpperCase()
+
+  return (
+    <span className="adm-account-initials" aria-hidden="true">
+      {user.role === 'J' && !photoFailed ? (
+        <img src={adminUserPhotoUrl(user.userId)} alt="" loading="lazy" onError={() => setPhotoFailed(true)} />
+      ) : initials}
+    </span>
+  )
+}
+
 export default function UserAccountsPage() {
   const [reloadToken, setReloadToken] = useState(0)
   const load = useApiLoad(listUsers, undefined, reloadToken)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
+  const [params] = useSearchParams()
+  const [view, setView] = useState(() => views.find(option => option.value === params.get('view'))?.value ?? 'all')
 
   if (load.status !== 'ready') {
     return (
@@ -64,9 +87,12 @@ export default function UserAccountsPage() {
   }
 
   const text = query.trim().toLowerCase()
-  const shown = load.data.filter(
+  const actionableAccounts = load.data.filter(user => user.role !== 'A')
+  const visibleAccounts = view === 'all' ? load.data
+    : actionableAccounts.filter(user => user.accountStatus === view)
+  const shown = visibleAccounts.filter(
     (user) =>
-      matchesFilter(user, filter) &&
+      (view !== 'all' || matchesFilter(user, filter)) &&
       (!text ||
         user.fullName.toLowerCase().includes(text) ||
         user.email.toLowerCase().includes(text)),
@@ -90,18 +116,25 @@ export default function UserAccountsPage() {
   const rows = shown.map((user) => ({
     key: user.userId,
     cells: [
-      <>
-        <span className="adm-user-name">{user.fullName}</span>
-        <span className="adm-cell-sub">{user.email}</span>
-      </>,
+      <div className="adm-account-identity">
+        <AccountAvatar user={user} />
+        <div className="adm-account-name">
+          <strong>{user.fullName}</strong>
+          <span className="adm-cell-sub">{user.email}</span>
+        </div>
+      </div>,
       roleLabel(user.role),
-      userStatusLabel(user.accountStatus),
+      <span className="adm-account-status" data-status={user.accountStatus}>
+        {userStatusLabel(user.accountStatus)}
+      </span>,
       <div className="adm-table-actions">
-        {user.role !== 'A' && (user.accountStatus === 'UNDER_REVIEW' ? (
-          <TableAction to={`/admin/users/${user.userId}/review`} icon="search" label="Review account" />
-        ) : user.accountStatus === 'SUSPENDED' ? (
-          <TableAction to={`/admin/users/${user.userId}/review`} icon="restore" label="Restore account" />
-        ) : null)}
+        {user.role !== 'A' && user.accountStatus === 'UNDER_REVIEW' ? (
+          <TableAction to={`/admin/users/${user.userId}/review`} icon="search" label="Review account" variant="account-review" />
+        ) : user.role !== 'A' && user.accountStatus === 'SUSPENDED' ? (
+          <TableAction to={`/admin/users/${user.userId}/review`} icon="restore" label="Restore account" variant="account-restore" />
+        ) : (
+          <TableAction to={`/admin/users/${user.userId}/review`} icon="view" label="View account" />
+        )}
       </div>,
     ],
   }))
@@ -112,21 +145,42 @@ export default function UserAccountsPage() {
         title="Manage user accounts"
         subtitle="Search by name or filter by role and status."
       />
+      <ManagementOverview
+        title="User account overview"
+        subtitle="Counts cover all registered accounts across job seekers, recruiters and administrators."
+        metrics={[
+          { label: 'Total accounts', value: load.data.length },
+          ...Object.entries(ROLE_LABELS).map(([role, label]) => ({
+            label: `${label}s`, value: load.data.filter(user => user.role === role).length,
+          })),
+        ]}
+        chartTitle="Accounts by current status"
+        bars={STATUS_ORDER.map(status => ({
+          label: userStatusLabel(status),
+          tone: statusTones[status],
+          value: load.data.filter(user => user.accountStatus === status).length,
+        }))}
+        emptyMessage="No user accounts to show."
+      />
+      <div className="adm-catalogue-views" role="group" aria-label="User account views">
+        {views.map(({ value, label }) => (
+          <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>
+            {label}
+            {value !== 'all' && <span>{actionableAccounts.filter(user => user.accountStatus === value).length}</span>}
+          </button>
+        ))}
+      </div>
       <SearchFilterBar
         query={query}
         onQueryChange={setQuery}
         searchPlaceholder="Search by name or email"
         filter={filter}
         onFilterChange={setFilter}
-        filterOptions={FILTER_OPTIONS}
+        filterOptions={view === 'all' ? FILTER_OPTIONS : undefined}
       />
-      <ManagementTable title="Account directory" subtitle={subtitle} columns={COLUMNS} rows={rows} divided />
-      <Card title="Review before changing access" tone="tint" compact>
-        <p>
-          Account status controls access to SkillBridge AI. Company verification is reviewed
-          separately.
-        </p>
-      </Card>
+      <ManagementTable className="adm-account-directory" title="Account directory" subtitle={subtitle}
+        columns={COLUMNS} rows={rows} divided
+        emptyMessage={visibleAccounts.length ? undefined : 'No accounts in this view.'} />
     </>
   )
 }

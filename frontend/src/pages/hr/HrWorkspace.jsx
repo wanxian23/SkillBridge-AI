@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Footer from '../../components/common/Footer'
 import NotificationBell from '../../components/common/NotificationBell'
+import NotificationsPage from '../NotificationsPage'
 import ThemeToggle from '../../components/common/ThemeToggle'
-import SignOutButton from '../../components/auth/SignOutButton'
+import SidebarAccountActions from '../../components/common/SidebarAccountActions'
+import WorkspaceSidebar from '../../components/common/WorkspaceSidebar'
+import WorkspaceContent from '../../components/common/WorkspaceContent'
 import '../../styles/hr.css'
 import { SideIcon } from './HrShared'
 import { candidates, nav } from './HrData'
@@ -12,6 +15,7 @@ import { VacancyDetailsPage, VacancyEditorPage, VacancyListPage } from './screen
 import { RecruiterApplicationDetails, RecruiterApplicationsPage } from './screens/RecruiterApplicationsPage'
 import { CompanyProfilePage } from './screens/CompanyProfilePage'
 import { VerificationPage } from './screens/VerificationPage'
+import RecruitmentSummaryPage from './screens/RecruitmentSummaryPage'
 import { getRecruiterProfile } from '../../services/recruiter'
 
 const vacancyOptions = [
@@ -172,63 +176,55 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
 
   function isActive(route) {
     return route === page
-      || (route === 'vacancies' && page.startsWith('vacancy/view/'))
-      || (route === 'company' && page === 'company/edit')
-      || (route === 'applicants/all' && page.startsWith('applicants'))
-      || (route === 'applicants' && (page.startsWith('applicants') || page === 'shortlisted'))
+      || (route === 'vacancies/summary' && (page === 'vacancies' || page.startsWith('vacancy/')))
+      || (route === 'applicants/summary' && (page.startsWith('applicants') || page === 'shortlisted'))
       || (route === 'vacancy/new' && page.startsWith('vacancy'))
       || (route === 'verification/1' && page.startsWith('verification'))
   }
 
   const sidebarItems = page.startsWith('verification')
     ? [
-        ['dashboard', 'Recruiter dashboard', 'home'],
-        ['vacancies', 'Vacancies', 'briefcase'],
-        ['applicants', 'Applicants', 'person'],
-        ['company', 'Company profile', 'building'],
-        ['verification/1', 'Company verification', 'building'],
+        ['dashboard', 'Recruiter Dashboard', 'home'],
+        ['vacancies/summary', 'Vacancies', 'briefcase'],
+        ['applicants/summary', 'Applicants', 'person'],
+        ['verification/1', 'Company Verification', 'building'],
       ]
     : nav
 
   const sidebar = (
-    <aside className="hr-sidebar">
+    <WorkspaceSidebar className="hr-sidebar" brand={
       <Link className="hr-brand" to="/hr/dashboard">
         <img src="/admin-icons/logo-mark.svg" alt="" />
         <span>SkillBridge AI</span>
       </Link>
+    }>
 
       <div className="hr-nav-label">HR / RECRUITER</div>
 
-      <nav>
+      <nav aria-label="Recruiter">
         {sidebarItems.map(([route, label, icon]) => (
           <button
             key={route}
             type="button"
+            title={label}
+            aria-label={label}
+            aria-current={isActive(route) ? 'page' : undefined}
             className={`hr-nav-item ${isActive(route) ? 'active' : ''}`}
-            disabled={!isVerified && route !== 'company' && route !== 'verification/1'}
+            disabled={!isVerified && route !== 'verification/1'}
             onClick={() => go(route)}
           >
             <span className={`hr-nav-icon ${icon}`} aria-hidden="true">
               <SideIcon type={icon} />
             </span>
-            {label}
+            <span className="workspace-sidebar__label">{label}</span>
           </button>
         ))}
       </nav>
 
       <section className="hr-demo">
-        <div className="hr-demo-account">
-          <span className="hr-demo-avatar" aria-hidden="true">
-            {getInitials(recruiterProfile?.name || 'Recruiter')}
-          </span>
-          <div className="hr-demo-account__details">
-            <div className="hr-nav-label">CURRENT LOGIN</div>
-            {recruiterProfile?.email && <div className="hr-demo-email">{recruiterProfile.email}</div>}
-          </div>
-        </div>
-        <SignOutButton className="hr-signout" />
+        <SidebarAccountActions />
       </section>
-    </aside>
+    </WorkspaceSidebar>
   )
 
   const ctx = {
@@ -272,7 +268,9 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
 
   let content
   if (page === 'dashboard') content = <DashboardPage {...ctx} />
+  else if (page === 'notifications') content = <NotificationsPage />
   else if (page === 'vacancies') content = <VacancyListPage {...ctx} />
+  else if (page === 'vacancies/summary') content = <RecruitmentSummaryPage key="vacancies" type="vacancies" />
   else if (page.startsWith('vacancy/view/')) {
     content = <VacancyDetailsPage id={page.slice('vacancy/view/'.length)} go={go} />
   }
@@ -281,6 +279,8 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
   } else if (page.startsWith('applicants/detail/')) {
     const id = page.slice('applicants/detail/'.length)
     content = <RecruiterApplicationDetails key={id} id={id} />
+  } else if (page === 'applicants/summary') {
+    content = <RecruitmentSummaryPage key="applicants" type="applicants" />
   } else if (page.startsWith('applicants') || page === 'shortlisted' || page === 'evidence') {
     content = <RecruiterApplicationsPage />
   }
@@ -297,28 +297,32 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
   const companyName = recruiterProfile?.companyDisplayName
 
   return (
-    <div className="hr-shell">
+    <div className="hr-shell workspace-frame">
       {sidebar}
-      <main className="hr-main">
+      <main className="hr-main workspace-column">
         <header className="hr-shell-header">
           <div className="hr-shell-header__workspace">
             <span className="hr-shell-header__status" aria-hidden="true" />
             <span>HR / Recruiter workspace</span>
           </div>
           <div className="hr-shell-header__account">
-            <NotificationBell />
+            <NotificationBell inboxPath="/hr/notifications" />
             <ThemeToggle />
-            <div className="hr-shell-header__identity">
-              <span>{recruiterName}</span>
-              {companyName && <small>{companyName}</small>}
-            </div>
-            <div className="hr-shell-header__avatar" aria-hidden="true">{getInitials(recruiterName)}</div>
+            <Link className="workspace-profile-link" to="/hr/company" aria-label={`Open company profile for ${recruiterName}`}>
+              <span className="hr-shell-header__identity">
+                <span>{recruiterName}</span>
+                {companyName && <small>{companyName}</small>}
+              </span>
+              <span className="hr-shell-header__avatar" aria-hidden="true">{getInitials(recruiterName)}</span>
+            </Link>
           </div>
         </header>
-        <div className={`hr-content ${page === 'dashboard' ? 'hr-dashboard-content' : ''}`}>
-          {content}
-        </div>
-        <Footer />
+        <WorkspaceContent>
+          <div className={`hr-content ${page === 'dashboard' ? 'hr-dashboard-content' : ''}`}>
+            {content}
+          </div>
+          <Footer />
+        </WorkspaceContent>
       </main>
       {notice && <div className="hr-toast">✓ {notice}</div>}
     </div>

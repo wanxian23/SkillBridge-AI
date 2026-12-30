@@ -8,6 +8,7 @@ export default function SearchFilterBar({
   filter,
   onFilterChange,
   filterOptions,
+  filterLabel = 'Filter',
 }) {
   return (
     <div className="adm-filters adm-list-filter-panel" role="group" aria-label="List filters">
@@ -19,13 +20,13 @@ export default function SearchFilterBar({
         placeholder={searchPlaceholder}
         autoComplete="off"
       />
-      <Field
-        label="Filter"
+      {filterOptions && <Field
+        label={filterLabel}
         as="select"
         value={filter}
         onChange={(event) => onFilterChange(event.target.value)}
         options={filterOptions}
-      />
+      />}
     </div>
   )
 }

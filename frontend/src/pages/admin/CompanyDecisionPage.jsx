@@ -1,9 +1,9 @@
 import { Navigate } from 'react-router-dom'
 import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
-import Button from '../../components/admin/Button'
 import CompanySubmission from '../../components/admin/CompanySubmission'
-import DetailCard from '../../components/admin/DetailCard'
+import CompanySubmissionEvidence from '../../components/admin/CompanySubmissionEvidence'
+import CompanyRepresentativeDetails, { CompanySubmissionSummary } from '../../components/admin/CompanyRepresentativeDetails'
 import { companyVerificationDate, companyVerificationLabel } from '../../data/companyVerification'
 
 export default function CompanyDecisionPage() {
@@ -15,11 +15,13 @@ export default function CompanyDecisionPage() {
         const rejected = company.status === 'REJECTED'
         return (
           <>
-            <PageHeading title="Company verification decision"
-              subtitle={company.companyName}
-              context="ADMINISTRATOR · Employer verification" showUser={false}
-              action={<Button to="/admin/companies" variant="outline">Back to verification queue</Button>} />
-            <div className="adm-columns">
+            <PageHeading title="Company verification decision" />
+            <CompanySubmissionSummary company={company} />
+            <div className="adm-company-review-layout">
+              <div className="adm-stack">
+                <CompanyRepresentativeDetails company={company} />
+                <CompanySubmissionEvidence key={company.id} company={company} />
+              </div>
               <div className="adm-stack">
                 <Card title="Decision summary" className="adm-company-outcome">
                   <div className="adm-company-outcome-status" data-status={company.status}>
@@ -53,13 +55,6 @@ export default function CompanyDecisionPage() {
                     </ol>
                   )}
                 </Card>
-              </div>
-              <div className="adm-account-details">
-                <DetailCard title="Submission details" items={[
-                  { label: 'Verification reference', value: company.id },
-                  { label: 'Company representative (PIC)', value: company.recruiter },
-                  { label: 'Submitted on', value: companyVerificationDate(company.submittedAt) },
-                ]} />
               </div>
             </div>
           </>

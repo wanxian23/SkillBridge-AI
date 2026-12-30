@@ -1,0 +1,163 @@
+.adm-card.adm-report-trend-card { gap: 14px; }
+
+.adm-report-trend-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.adm-report-trend {
+  --report-axis-width: clamp(36px, 8vw, 62px);
+  margin: 4px 0 0;
+  padding-inline-start: var(--report-axis-width);
+}
+
+.adm-report-trend-plot {
+  position: relative;
+  height: clamp(115px, 15vw, 170px);
+  margin-block: 12px 14px;
+}
+
+.adm-report-trend-guide {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--adm-line);
+}
+
+.adm-report-trend-guide span {
+  position: absolute;
+  right: calc(100% + 8px);
+  color: var(--adm-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.adm-report-trend-line {
+  position: absolute;
+  inset: 0;
+  background: var(--adm-accent);
+}
+
+.adm-report-trend-point {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--adm-paper);
+  border-radius: 50%;
+  background: var(--adm-accent);
+  transform: translate(-50%, -50%);
+}
+
+.adm-report-trend-labels {
+  display: grid;
+  grid-template-columns: repeat(var(--report-months), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.adm-report-trend-labels li {
+  display: grid;
+  gap: 3px;
+  color: var(--adm-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.adm-report-trend-labels strong {
+  color: var(--adm-ink);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-report-trend-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.adm-verification-activity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  color: var(--adm-muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.adm-verification-activity-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.adm-verification-activity-legend li::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--series-color);
+  content: '';
+}
+
+[data-verification-series='submissions'] { --series-color: var(--adm-accent); }
+[data-verification-series='decisions'] { --series-color: #267c67; }
+html[data-color-mode='dark'] [data-verification-series='decisions'] { --series-color: #69c7a8; }
+
+.adm-verification-activity-bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--report-months), minmax(0, 1fr));
+}
+
+.adm-verification-activity-bars > div,
+.adm-verification-activity-counts {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: clamp(3px, 1vw, 8px);
+}
+
+.adm-verification-activity-bars span {
+  width: min(30px, 37%);
+  border-radius: 4px 4px 0 0;
+  background: var(--series-color);
+}
+
+.adm-verification-activity-counts strong {
+  min-width: 0;
+  color: var(--series-color);
+  font-size: 12px;
+}
+
+.adm-chart-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.adm-report-trend-card .adm-verification-chart-note { font-size: 13px; }
+
+@media (forced-colors: active) {
+  .adm-report-trend-line, .adm-report-trend-point {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .adm-verification-activity-bars span,
+  .adm-verification-activity-legend li::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .adm-verification-activity-bars span[data-verification-series='decisions'],
+  .adm-verification-activity-legend li[data-verification-series='decisions']::before { background: CanvasText; }
+}

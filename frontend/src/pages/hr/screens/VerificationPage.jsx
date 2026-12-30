@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
+import previewIcon from '../../../assets/icons/eye.svg'
 import AuthMessage from '../../../components/auth/AuthMessage'
+import DocumentPreview from '../../../components/common/DocumentPreview'
+import FileCard from '../CompanyEvidenceUpload'
 import {
+  companyVerificationEvidenceUrl,
   fileToBase64,
   getCompanyVerification,
   getLatestRecruiterProfileChangeRequest,
@@ -8,7 +12,8 @@ import {
   submitCompanyVerification,
   updateRecruiterProfile,
 } from '../../../services/recruiter'
-import { Button } from '../HrShared'
+import { Button, SideIcon } from '../HrShared'
+import '../../../styles/hr-verification.css'
 
 const emptyProfile = {
   name: '',
@@ -26,7 +31,7 @@ const emptyProfile = {
 function VerificationField({ label, name, value, onChange, type = 'text', required = false }) {
   return (
     <label className="hr-field">
-      <span>{label}</span>
+      <span>{label}{required && <span className="hr-vacancy-required" aria-hidden="true"> *</span>}</span>
       <input
         name={name}
         type={type}
@@ -53,46 +58,15 @@ function readableDate(value) {
   }).format(new Date(value))
 }
 
-function FileCard({ title, detail, file, savedName, onChange }) {
-  const visibleName = file?.name || savedName
-  const fileStatus = file ? 'Selected for submission' : 'Saved for resubmission'
-  const actionLabel = visibleName ? 'Replace file' : 'Choose file'
-
+function PageHeading({ title, subtitle, action, step }) {
   return (
-    <section className="hr-card hr-verification-doc">
-      <strong>{title}</strong>
-      <p>{detail}</p>
-      <div className="hr-evidence-file-status" role="status">
-        {visibleName ? (
-          <>
-            <span className="hr-evidence-file-label">{fileStatus}</span>
-            <strong className="hr-evidence-file-name">{visibleName}</strong>
-            {file && savedName && file.name !== savedName && (
-              <span className="hr-evidence-file-previous">Replaces {savedName} when submitted</span>
-            )}
-          </>
-        ) : (
-          <span>No file selected · Maximum 5 MB</span>
-        )}
+    <header className={`hr-page-title${action ? ' hr-verification-heading-with-action' : ''}`}>
+      <div>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+        {step && <VerificationSteps current={step} />}
       </div>
-      <label className="hr-doc-button">
-        {actionLabel}
-        <input
-          type="file"
-          aria-label={`${actionLabel} for ${title}`}
-          accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-          onChange={onChange}
-        />
-      </label>
-    </section>
-  )
-}
-
-function PageHeading({ title, subtitle }) {
-  return (
-    <header className="hr-page-title">
-      <h1>{title}</h1>
-      <p>{subtitle}</p>
+      {action}
     </header>
   )
 }
@@ -107,6 +81,68 @@ function SubmissionFields({ fields }) {
         </div>
       ))}
     </dl>
+  )
+}
+
+function VerificationSteps({ current }) {
+  return (
+    <ol className="hr-verification-steps" aria-label="Company verification steps">
+      {['Company details', 'Documents'].map((label, index) => (
+        <li key={label} aria-current={current === index + 1 ? 'step' : undefined}>
+          <span>{index + 1}</span>{label}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function VerificationStatusCard({ status, title, children }) {
+  return (
+    <section className={`hr-verification-alert ${status} hr-verification-result`}>
+      <span className="hr-verification-result__icon"><SideIcon type="shield" /></span>
+      <div className="hr-verification-result__details">
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+function SubmittedDocuments({ verification }) {
+  const [preview, setPreview] = useState(null)
+  const documents = [
+    { kind: 'registration', title: 'Company registration evidence', name: verification?.registrationEvidenceName, attached: verification?.registrationEvidenceAttached },
+    { kind: 'authority', title: 'Representative authority', name: verification?.authorityEvidenceName, attached: verification?.authorityEvidenceAttached },
+  ].filter(document => document.attached)
+
+  if (documents.length === 0) return null
+
+  return (
+    <section className="hr-card hr-verification-info hr-verification-submitted">
+      <h2 className="hr-submission-heading">Submitted documents</h2>
+      <ul className="hr-submitted-documents">
+        {documents.map(document => (
+          <li key={document.kind}>
+            <div className="hr-verification-submitted__file">
+              <span className="hr-verification-submitted__icon" data-pdf={/\.pdf$/i.test(document.name || '')} aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" />
+                </svg>
+              </span>
+              <div><strong>{document.title}</strong><p>{document.name || 'File attached'}</p></div>
+            </div>
+            <button type="button" className="hr-button secondary" onClick={() => setPreview(document)}
+              aria-label={`Preview ${document.title}`} aria-haspopup="dialog">
+              <span className="hr-verification-submitted__preview-icon" aria-hidden="true" style={{ '--preview-icon': `url("${previewIcon}")` }} />
+              Preview
+            </button>
+          </li>
+        ))}
+      </ul>
+      {preview && <DocumentPreview key={preview.kind} title={preview.title} filename={preview.name}
+        evidenceUrl={companyVerificationEvidenceUrl(preview.kind)} closeClassName="hr-button secondary"
+        onClose={() => setPreview(null)} />}
+    </section>
   )
 }
 
@@ -300,17 +336,6 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
     </div>
   )
 
-  const submitTerms = (
-    <>
-      <p className="hr-submit-instruction">Attach your documents, then review your declaration before submitting.</p>
-      <p className="hr-submit-terms">By submitting, I agree to the Employer Terms. Read our Privacy Notice in Bahasa Melayu or English.</p>
-    </>
-  )
-
-  if (error) {
-    // Keep the error visible while retaining the same form layout.
-  }
-
   return (
     <div className="hr-verification-screen">
       {error && <p className="hr-form-error" role="alert">{error}</p>}
@@ -319,25 +344,28 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
         <>
           <PageHeading
             title="Verify your company"
-            subtitle="Step 1 of 2 · Company details · Publishing unlocks after approval."
+            subtitle="Enter the details shown on your company registration and identify the recruiter representing it."
+            step={1}
           />
-          <div className="hr-verify-fields">
+          <section className="hr-card hr-verification-form-section">
+            <h2><SideIcon type="building" /> Company details</h2>
+            <div className="hr-verify-fields">
             <VerificationField
-              label="Registered company name *"
+              label="Registered company name"
               name="registeredCompanyName"
               value={profile.registeredCompanyName}
               onChange={updateProfile}
               required
             />
             <VerificationField
-              label="SSM registration number *"
+              label="SSM registration number"
               name="companyRegistrationNumber"
               value={profile.companyRegistrationNumber}
               onChange={updateProfile}
               required
             />
             <VerificationField
-              label="Company address *"
+              label="Company address"
               name="companyAddress"
               value={profile.companyAddress}
               onChange={updateProfile}
@@ -350,22 +378,27 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
               onChange={updateProfile}
               type="url"
             />
+            </div>
+          </section>
+          <section className="hr-card hr-verification-form-section">
+            <h2><SideIcon type="person" /> Recruiter details</h2>
+            <div className="hr-verify-fields">
             <VerificationField
-              label="Recruiter name *"
+              label="Recruiter name"
               name="name"
               value={profile.name}
               onChange={updateProfile}
               required
             />
             <VerificationField
-              label="Job position *"
+              label="Job position"
               name="jobPosition"
               value={profile.jobPosition}
               onChange={updateProfile}
               required
             />
             <VerificationField
-              label="Contact email *"
+              label="Contact email"
               name="email"
               value={profile.email}
               onChange={updateProfile}
@@ -373,14 +406,15 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
               required
             />
             <VerificationField
-              label="Contact phone *"
+              label="Contact phone"
               name="phone"
               value={profile.phone}
               onChange={updateProfile}
               type="tel"
               required
             />
-          </div>
+            </div>
+          </section>
           <div className="hr-verification-alert">
             <strong>Company verification required</strong>
             <p>
@@ -394,7 +428,7 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
 
       {(step === 2 || step === 7 || step === 8) && (
         <>
-          <PageHeading title="Submit verification" subtitle="Step 2 of 2 · Documents and declaration" />
+          <PageHeading title="Submit verification" subtitle="Attach both documents and confirm your declaration before submitting." step={2} />
           <div className="hr-verification-docs">
             <FileCard
               title="Company registration evidence"
@@ -411,6 +445,8 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
               onChange={event => selectFile(setAuthorityFile, event)}
             />
           </div>
+          <section className="hr-card hr-verification-form-section">
+          <h2>Declaration</h2>
           {summary}
           <label className="hr-declaration">
             <input
@@ -420,7 +456,8 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
             />
             I am authorised to recruit for this company and confirm these details are accurate.
           </label>
-          {submitTerms}
+          <p className="hr-submit-terms">By submitting, I agree to the Employer Terms. Read our Privacy Notice in Bahasa Melayu or English.</p>
+          </section>
           <div className="hr-verify-actions">
             <Button onClick={confirmSubmission} disabled={submitting}>
               {submitting ? 'Submitting…' : 'Submit for review'}
@@ -476,14 +513,30 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
 
       {step === 3 && (
         <>
-          <PageHeading title="Verification submitted" subtitle="Your company details are awaiting administrator review." />
-          <div className="hr-verification-alert status hr-submission-status">
-            <strong>Awaiting review</strong>
+          <PageHeading title="Verification submitted" subtitle="Your company details are awaiting administrator review."
+            action={(
+              <span className="hr-vacancy-action hr-verification-refresh">
+                <Button type="button" kind="secondary" aria-label="Refresh verification status" onClick={() => {
+                  setError('')
+                  setLoading(true)
+                  setRefresh(value => value + 1)
+                }}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                    strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 5v5h-5" />
+                    <path d="M20 10a8 8 0 1 0 0 5" />
+                  </svg>
+                </Button>
+                <span className="hr-remove-skill-hint" aria-hidden="true">Refresh verification status</span>
+              </span>
+            )} />
+          <VerificationStatusCard status="status hr-submission-status" title="Awaiting review">
             <SubmissionFields fields={[
               ['Submission reference', verification?.reference],
               ['Submitted on', verification?.submittedAt && readableDate(verification.submittedAt)],
             ]} />
-          </div>
+          </VerificationStatusCard>
+          <div className="hr-verification-review-details">
           <section className="hr-card hr-verification-info">
             <h2 className="hr-submission-heading">Company details</h2>
             <SubmissionFields fields={[
@@ -502,34 +555,15 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
               ['Contact phone', submittedProfile.phone],
             ]} />
           </section>
-          <section className="hr-card hr-verification-info">
-            <h2 className="hr-submission-heading">Submitted documents</h2>
-            <SubmissionFields fields={[
-              ['Company registration evidence', verification?.registrationEvidenceName
-                || (verification?.registrationEvidenceAttached ? 'File attached' : null)],
-              ['Representative authority', verification?.authorityEvidenceName
-                || (verification?.authorityEvidenceAttached ? 'File attached' : null)],
-            ]} />
-          </section>
+          </div>
+          <SubmittedDocuments verification={verification} />
           <section className="hr-card hr-verification-info">
             <h2 className="hr-submission-heading">What happens next?</h2>
             <p>
-              Check back here for the administrator’s decision. Vacancy publishing
+              No action is needed while we review your submission. Check back here for the administrator’s decision. Vacancy publishing
               and applicant access become available after approval.
             </p>
           </section>
-          <p className="hr-review-wait">No action is needed while we review your submission.</p>
-          <Button
-            type="button"
-            kind="secondary"
-            onClick={() => {
-              setError('')
-              setLoading(true)
-              setRefresh(value => value + 1)
-            }}
-          >
-            Refresh verification status
-          </Button>
         </>
       )}
 
@@ -537,15 +571,17 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
         <>
           <PageHeading title={step === 5 ? 'Company verification rejected' : 'Changes requested'}
             subtitle="Review the administrator’s decision before resubmitting." />
-          <div className={`hr-verification-alert ${step === 5 ? 'rejected' : 'changes-requested'}`}>
-            <strong>{step === 5 ? 'Rejected' : 'Changes requested'}</strong>
-            <p>{[submittedProfile.registeredCompanyName,
-              verification?.reviewedAt && `Reviewed ${readableDate(verification.reviewedAt)}`].filter(Boolean).join(' · ')}</p>
+          <VerificationStatusCard status={step === 5 ? 'rejected' : 'changes-requested'}
+            title={step === 5 ? 'Rejected' : 'Changes requested'}>
+            {submittedProfile.registeredCompanyName && <strong>{submittedProfile.registeredCompanyName}</strong>}
+            {verification?.reviewedAt && (
+              <time dateTime={verification.reviewedAt}>Reviewed {readableDate(verification.reviewedAt)}</time>
+            )}
             <dl className="hr-verification-decision-note">
               <dt>Administrator’s note</dt>
               <dd>{verification?.decisionReason || 'No reason was provided.'}</dd>
             </dl>
-          </div>
+          </VerificationStatusCard>
           <section className="hr-card hr-verification-info">
             <strong>{step === 5 ? 'Prepare a new submission' : 'Update your submission'}</strong>
             <p>
@@ -553,6 +589,7 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
               Recruitment access becomes available after approval.
             </p>
           </section>
+          <SubmittedDocuments verification={verification} />
           <div className="hr-verify-actions">
             <Button type="button" onClick={() => setStep(1, true)}>{step === 5 ? 'Correct company details' : 'Update submission'}</Button>
           </div>
@@ -562,23 +599,24 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
       {step === 6 && (
         <>
           <PageHeading title="Company details verified" subtitle="Your recruiter workspace is ready." />
-          <div className="hr-verification-alert approved">
-            <strong>Approved</strong>
-            <p>
-              {profile.registeredCompanyName} · Reviewed {readableDate(
-                approvedSsmReviewDate || verification?.reviewedAt,
+          <VerificationStatusCard status="approved" title="Approved">
+              <strong>{profile.registeredCompanyName}</strong>
+              {(approvedSsmReviewDate || verification?.reviewedAt) && (
+                <time dateTime={approvedSsmReviewDate || verification.reviewedAt}>
+                  Reviewed {readableDate(approvedSsmReviewDate || verification.reviewedAt)}
+                </time>
               )}
-            </p>
-            <p>Company details and representative authority checked. This does not endorse individual job advertisements.</p>
-          </div>
-          <section className="hr-card hr-verification-info">
-            <strong>Start recruiting</strong>
+              <p>Company details and representative authority checked. This does not endorse individual job advertisements.</p>
+          </VerificationStatusCard>
+          <SubmittedDocuments verification={verification} />
+          <section className="hr-card hr-verification-info hr-verification-recruiting">
+            <h2 className="hr-submission-heading">Start recruiting</h2>
             <p>You can now create vacancies and review applicants. Each listing must follow the Employer Terms and job-posting rules.</p>
+            <div className="hr-verify-actions">
+              <Button onClick={() => go('vacancy/new')}>Create vacancy</Button>
+              <Button kind="secondary" onClick={() => go('dashboard')}>Go to dashboard</Button>
+            </div>
           </section>
-          <div className="hr-verify-actions">
-            <Button onClick={() => go('dashboard')}>Go to dashboard</Button>
-            <Button kind="secondary" onClick={() => go('vacancy/new')}>Create vacancy</Button>
-          </div>
         </>
       )}
     </div>

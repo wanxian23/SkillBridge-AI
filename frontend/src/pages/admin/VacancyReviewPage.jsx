@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
+import Icon from '../../components/admin/Icon'
 import Button from '../../components/admin/Button'
 import FeedbackDialog from '../../components/admin/FeedbackDialog'
-import VacancyListingDetails from '../../components/admin/VacancyListingDetails'
+import VacancyListingDetails, { VacancyReviewSummary } from '../../components/admin/VacancyListingDetails'
 import DecisionPanel from '../../components/admin/DecisionPanel'
 import RestoreVacancyDialog from '../../components/admin/RestoreVacancyDialog'
 import NotFoundNotice from '../../components/admin/NotFoundNotice'
@@ -37,7 +38,7 @@ function SubmittedReports({ id, initialReports, initialTotal }) {
   return (
     <Card className="adm-vacancy-report-card">
       <header className="adm-vacancy-report-heading">
-        <h2>Submitted reports</h2>
+        <h2 className="adm-review-card-title"><Icon name="flag" /> Submitted reports</h2>
         <p className="adm-vacancy-report-count" role="status">
           {loading ? 'Loading reports…' : reports?.length
             ? `Showing ${reportNumber.format(offset + 1)}–${reportNumber.format(offset + reports.length)} of ${reportNumber.format(total)} reports`
@@ -92,7 +93,7 @@ export default function VacancyReviewPage() {
     return (
       <NotFoundNotice
         title="Review flagged vacancy"
-        backTo="/admin/vacancies"
+        backTo="/admin/vacancies/listings"
         backLabel="Back to moderation"
       />
     )
@@ -118,14 +119,13 @@ export default function VacancyReviewPage() {
     <>
       <PageHeading
         title={canDeactivate ? 'Review flagged vacancy' : 'Vacancy details'}
-        subtitle={listing.title}
       />
+      <VacancyReviewSummary listing={listing} />
       <div className={canDeactivate ? 'adm-columns adm-vacancy-review' : 'adm-vacancy-review'}>
         <div className="adm-vacancy-review-content">
-          {listing.reportCount > 0 && <>
+          {listing.reportCount > 0 && (
             <SubmittedReports key={id} id={id} initialReports={reports} initialTotal={listing.reportCount} />
-            <hr className="adm-vacancy-review-divider" />
-          </>}
+          )}
           <VacancyListingDetails listing={listing} vacancy={vacancy} />
         </div>
         {canDeactivate && (
@@ -134,15 +134,17 @@ export default function VacancyReviewPage() {
               title="Review decision"
               description="Restore the vacancy if the report is unfounded, or deactivate it to remove it from job discovery."
               confirmLabel="Deactivate vacancy"
+              confirmIcon="suspend"
               confirmVariant="danger-solid"
               onConfirm={() => { setError(''); setShowDeactivate(true) }}
               confirmDisabled={saving}
               altLabel="Restore vacancy"
+              altIcon="restore"
               onAlt={() => setConfirmRestore(true)}
               altDisabled={saving}
               altVariant="primary"
               cancelLabel="Cancel review"
-              cancelTo="/admin/vacancies"
+              cancelTo="/admin/vacancies/listings"
               cancelVariant="outline"
             />
           </div>

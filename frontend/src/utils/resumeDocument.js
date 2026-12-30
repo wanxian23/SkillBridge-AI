@@ -5,7 +5,8 @@ export function buildResumeDocument(resume) {
   const { education, experience, skillEntries, projects } = resumeEntries(resume)
 
   function add(title, blocks) {
-    const filled = blocks.filter(block => [block.text, block.title, block.date, block.subtitle].some(value => value?.trim()))
+    const filled = blocks.filter(block => [block.text, block.title, block.date, block.subtitle, block.metadata]
+      .some(value => value?.trim()))
     if (filled.length) sections.push({ title, blocks: filled })
   }
 
@@ -17,23 +18,26 @@ export function buildResumeDocument(resume) {
     { label: 'Notice period', text: resume.noticePeriodDays?.trim() ? `${resume.noticePeriodDays} days` : '' },
   ])
   add('Education', education.map(entry => ({
-    title: joined([entry.qualification, entry.result], ' – '),
+    title: entry.qualification,
     date: joined([entry.startDate, entry.endDate], ' – '),
     subtitle: joined([entry.institution, entry.location]),
-    text: joined([joined([entry.qualificationLevel, entry.fieldOfStudy]), entry.additionalDetails], '\n'),
+    metadata: joined([entry.qualificationLevel, entry.fieldOfStudy, entry.result]),
+    text: entry.additionalDetails,
+    bulleted: true,
   })))
   const internships = experience.filter(entry => /intern|latihan industri/i.test(entry.employmentType ?? ''))
   const work = experience.filter(entry => !internships.includes(entry))
-  add('Work experience', [...work.map(workBlock), { text: resume.extraWork }])
+  add('Work experience', [...work.map(workBlock), { text: resume.extraWork, bulleted: true }])
   add('Internship (Latihan Industri)', internships.map(workBlock))
-  add('Projects', projects.map(project => ({ title: project.name, text: project.details })))
-  add('Co-curricular activities', [{ text: resume.activities }])
+  add('Projects', projects.map(project => ({ title: project.name, text: project.details, bulleted: true })))
+  add('Co-curricular activities', [{ text: resume.activities, bulleted: true }])
   add('Skills', [
-    ...skillEntries.map(item => ({ title: joined([item.name, item.proficiency], ' – '), text: item.description })),
-    { text: resume.skills }, { text: resume.skillEvidence },
+    ...skillEntries.map(item => ({ title: joined([item.name, item.proficiency], ' – '), text: item.description, bulleted: true })),
+    { text: resume.skills },
   ])
-  add('Certifications', [{ text: resume.certifications }])
-  add('Languages', [{ text: resume.languages }])
+  add('Skill Evidence', [{ text: resume.skillEvidence, bulleted: true }])
+  add('Certifications', [{ text: resume.certifications, bulleted: true }])
+  add('Languages', [{ text: resume.languages, bulleted: true }])
   add('Referees', [{ text: resume.referees }])
 
   return {
@@ -55,5 +59,6 @@ function workBlock(entry) {
     date: joined([entry.startDate, entry.endDate], ' – ') || entry.dates,
     subtitle: joined([entry.company, entry.location, entry.employmentType]),
     text: entry.responsibilities,
+    bulleted: true,
   }
 }

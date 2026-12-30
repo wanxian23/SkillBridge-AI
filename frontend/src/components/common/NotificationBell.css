@@ -163,7 +163,9 @@
   right: 0;
   width: min(390px, calc(100vw - 28px));
   max-height: min(560px, calc(100vh - 76px));
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid #d7e1ec;
   border-radius: 12px;
   background: #fff;
@@ -178,12 +180,14 @@
 }
 
 .notification-bell__heading {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
   border-bottom: 1px solid #e3eaf1;
+  background: inherit;
 }
 
 .notification-bell__heading h2 {
@@ -205,37 +209,36 @@
   cursor: default;
 }
 
-.notification-bell__demo {
-  width: calc(100% - 28px);
-  margin: 12px 14px 0;
-  padding: 9px 12px;
-  border: 1px solid #dce7ff;
-  border-radius: 8px;
-  background: #f1f5ff;
-  color: #234db0;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: left;
-  transition: background-color 140ms ease, transform 140ms ease;
-}
-
-.notification-bell__demo:hover:not(:disabled) {
-  background: #e7eeff;
-  transform: translateY(-1px);
-}
-
-.notification-bell__demo:disabled {
-  cursor: wait;
-  opacity: .7;
-}
-
 .notification-bell__panel ul {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 48%, transparent) transparent;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+
+@media (forced-colors: active) {
+  .notification-bell__panel ul { scrollbar-color: auto; }
+}
+
+.notification-bell__footer {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--adm-line, var(--hr-line, #d7e1ec));
+  background: inherit;
+  text-align: center;
+}
+.notification-bell__footer a {
+  color: var(--adm-accent, var(--hr-accent, #2451b2));
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.jobseeker-layout .notification-bell__footer a { color: #126653; }
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__footer a { color: #7ed3ad; }
 
 .notification-bell__panel li + li {
   border-top: 1px solid #edf1f5;

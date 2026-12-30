@@ -45,11 +45,12 @@ export async function createResumeDocx(resume, pages = [resume.sections]) {
   return Packer.toBlob(document)
 }
 
-function blockParagraphs({ label, title, date, subtitle, text }, index) {
+function blockParagraphs({ label, title, date, subtitle, metadata, text, bulleted }, index) {
   const paragraphs = []
+  const entrySpacing = index > 0 ? { before: 180 } : undefined
   if (title || date) paragraphs.push(new Paragraph({
-    spacing: index > 0 ? { before: 120 } : undefined,
-    keepNext: Boolean(subtitle || text),
+    spacing: entrySpacing,
+    keepNext: Boolean(subtitle || metadata || text),
     tabStops: [{ type: TabStopType.RIGHT, position: textWidth }],
     children: [
       new TextRun({ text: title ?? '', bold: true }),
@@ -57,12 +58,19 @@ function blockParagraphs({ label, title, date, subtitle, text }, index) {
     ],
   }))
   if (subtitle) paragraphs.push(new Paragraph({
-    spacing: index > 0 && !paragraphs.length ? { before: 120 } : undefined,
-    keepNext: Boolean(text),
+    spacing: paragraphs.length ? undefined : entrySpacing,
+    keepNext: Boolean(metadata || text),
     children: [new TextRun({ text: subtitle, italics: true, color: '475467' })],
   }))
+  if (metadata) paragraphs.push(new Paragraph({
+    spacing: paragraphs.length ? undefined : entrySpacing,
+    keepNext: Boolean(text),
+    children: [new TextRun({ text: metadata, color: '475467', size: 18 })],
+  }))
   if (text) paragraphs.push(new Paragraph({
-    spacing: index > 0 && !paragraphs.length ? { before: 120 } : undefined,
+    alignment: label ? undefined : AlignmentType.JUSTIFIED,
+    bullet: bulleted && !label ? { level: 0 } : undefined,
+    spacing: paragraphs.length ? { before: 60 } : entrySpacing,
     tabStops: label ? [{ type: TabStopType.LEFT, position: Math.round(textWidth / 3) }] : undefined,
     children: [
       ...(label ? [new TextRun({ text: label, bold: true, color: '475467' }), new TextRun({ children: [new Tab()] })] : []),

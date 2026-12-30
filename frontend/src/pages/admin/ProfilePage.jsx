@@ -1,66 +1,49 @@
 import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
+import DetailCard from '../../components/admin/DetailCard'
 import Button from '../../components/admin/Button'
+import Icon from '../../components/admin/Icon'
 import LoadNotice from '../../components/admin/LoadNotice'
 import { useAdminProfile } from '../../hooks/useAdminProfile'
-
-const STATUS_LABELS = {
-  ACTIVE: 'Active',
-  UNDER_REVIEW: 'Under review',
-  SUSPENDED: 'Suspended',
-  BANNED: 'Banned',
-}
+import { roleLabel, userStatusLabel } from '../../data/userOptions'
+import pencil from '../../assets/icons/pencil-square.svg'
 
 export default function ProfilePage() {
   const { profile, status, reload } = useAdminProfile()
+  const initials = profile?.fullName.trim().split(/\s+/).slice(0, 2)
+    .map(word => Array.from(word)[0]).join('').toUpperCase()
 
   return (
     <>
-      <PageHeading
-        title="My profile"
-        subtitle="Manage the account details used to identify your administrative actions."
-        action={profile && <Button to="/admin/profile/edit" style={{ width: 200 }}>Edit profile</Button>}
-      />
+      <PageHeading title="My profile" action={profile && (
+        <Button to="/admin/profile/edit">
+          <span className="adm-profile-edit-label">
+            <span className="adm-icon" aria-hidden="true" style={{ '--icon-url': `url("${pencil}")` }} />
+            Edit profile
+          </span>
+        </Button>
+      )} />
       {!profile ? (
         <LoadNotice status={status} onRetry={reload} what="your profile" />
       ) : (
-        <div className="adm-columns adm-account-details">
-          <Card title="Account details">
-            <dl className="adm-detail">
-              <div>
-                <dt>Full name</dt>
-                <dd>{profile.fullName}</dd>
-              </div>
-              <div>
-                <dt>Email address</dt>
-                <dd>{profile.email}</dd>
-              </div>
-            </dl>
+        <div className="adm-profile-overview">
+          <Card className="adm-review-identity adm-profile-overview-identity">
+            <span className="adm-review-avatar" aria-hidden="true">{initials || <Icon name="user" />}</span>
+            <div className="adm-review-identity-copy">
+              <h2>{profile.fullName}</h2>
+              <p>{roleLabel(profile.role) || 'Administrator'}</p>
+            </div>
+            <span className="adm-account-status" data-status={profile.accountStatus}>
+              {userStatusLabel(profile.accountStatus)}
+            </span>
           </Card>
-
-          <Card title="Administrator identity" className="adm-identity">
-            <dl className="adm-detail">
-              <div>
-                <dt>Administrator ID</dt>
-                <dd>{profile.userId}</dd>
-              </div>
-              <div>
-                <dt>Role</dt>
-                <dd>Administrator</dd>
-              </div>
-              <div>
-                <dt>Account status</dt>
-                <dd>
-                  <span className={profile.accountStatus === 'ACTIVE' ? 'adm-identity-active' : undefined}>
-                    {STATUS_LABELS[profile.accountStatus] ?? profile.accountStatus}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-            <p className="adm-identity-help">
-              Company verification decisions are recorded against this account.
-            </p>
-          </Card>
+          <DetailCard className="adm-profile-overview-details"
+            title={<span className="adm-review-card-title"><Icon name="user" /> Account details</span>}
+            items={[
+              { label: 'Email address', value: profile.email },
+              { label: 'Administrator ID', value: profile.userId },
+            ]}
+          />
         </div>
       )}
     </>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import PageHeading from '../../components/admin/PageHeading'
 import SearchFilterBar from '../../components/admin/SearchFilterBar'
 import ManagementTable from '../../components/admin/ManagementTable'
@@ -12,28 +12,43 @@ import useApiLoad from '../../hooks/useApiLoad'
 import { createSkill, deleteSkill, errorMessage, listSkills, updateSkill } from '../../services/adminApi'
 
 const COLUMNS = [
-  { label: 'Skill', width: '220fr' },
-  { label: 'Category', width: '170fr' },
-  { label: 'Description', width: '370fr' },
+  { label: 'Skill', width: 'minmax(0, 1fr)' },
+  { label: 'Category', width: 'minmax(126px, 0.85fr)' },
+  { label: 'Description', width: 'minmax(0, 1.55fr)' },
   { label: 'Actions', width: '104px' },
 ]
 
 const EMPTY = { skillName: '', skillCategory: '', skillDescription: '' }
+const userAddedCategories = new Set(['recruiter defined', 'job seeker defined'])
+const skillSource = (skill) => skill.skillCategory?.trim().toLowerCase()
+const isUserAdded = (skill) => userAddedCategories.has(skillSource(skill))
+const sourceOptions = [
+  { value: '', label: 'All sources' },
+  { value: 'recruiter defined', label: 'Recruiter-added' },
+  { value: 'job seeker defined', label: 'Job seeker-added' },
+]
 
 export default function SkillCategoriesPage() {
   const [reloadToken, setReloadToken] = useState(0)
   const load = useApiLoad(listSkills, undefined, reloadToken)
   const [query, setQuery] = useState('')
+  const [view, setView] = useState('all')
   const [filter, setFilter] = useState('')
+  const [source, setSource] = useState('')
   const [draft, setDraft] = useState(null)
   const [saveDialog, setSaveDialog] = useState(null)
   const [removal, setRemoval] = useState(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const focusEditor = useCallback((form) => {
+    if (!form) return
+    form.elements.namedItem('skillName')?.focus({ preventScroll: true })
+    form.closest('.adm-skill-editor')?.scrollIntoView({ block: 'nearest' })
+  }, [])
 
   function startEditing(skill = EMPTY) {
     setError('')
-    setDraft(skill)
+    setDraft({ ...EMPTY, ...skill, skillDescription: skill.skillDescription ?? '' })
   }
 
   function handleSubmit(event) {
@@ -113,21 +128,26 @@ export default function SkillCategoriesPage() {
   }
 
   const skills = load.data
+  const userAdded = skills.filter(isUserAdded)
+  const isUserAddedView = view === 'user-added'
+  const visibleSkills = isUserAddedView ? userAdded : skills
   const categories = [...new Set(skills.map((skill) => skill.skillCategory))]
   const activeFilter = categories.includes(filter) ? filter : ''
   const text = query.trim().toLowerCase()
-  const shown = skills.filter((skill) =>
-    (!activeFilter || skill.skillCategory === activeFilter) &&
-    [skill.skillName, skill.skillCategory].some((value) => value.toLowerCase().includes(text)),
+  const shown = visibleSkills.filter((skill) =>
+    (isUserAddedView ? !source || skillSource(skill) === source : !activeFilter || skill.skillCategory === activeFilter) &&
+    (!text || [skill.skillName, skill.skillCategory].some((value) => value?.toLowerCase().includes(text))),
   )
   const rows = shown.map((skill) => ({
     key: skill.skillId,
     cells: [
-      skill.skillName,
-      skill.skillCategory,
-      skill.skillDescription,
+      <strong className="adm-skill-catalogue-name">{skill.skillName}</strong>,
+      <span className="adm-skill-category-tag" data-user-added={isUserAdded(skill)}>
+        {skill.skillCategory || 'Uncategorized'}
+      </span>,
+      <p className="adm-skill-catalogue-description">{skill.skillDescription || 'No description provided'}</p>,
       <div className="adm-table-actions">
-        <TableAction label="Edit skill" disabled={Boolean(draft)} onClick={() => startEditing(skill)} />
+        <TableAction label="Edit skill" disabled={pending} onClick={() => startEditing(skill)} />
         <TableAction
           label="Remove skill"
           destructive
@@ -143,20 +163,28 @@ export default function SkillCategoriesPage() {
       <PageHeading title="Manage skills" subtitle="Maintain the shared skills used across SkillBridge AI."
         action={<Button disabled={Boolean(draft)} onClick={() => startEditing()}>Add skill</Button>}
       />
+      <div className="adm-catalogue-views" role="group" aria-label="Skill catalogue views">
+        <button type="button" aria-pressed={!isUserAddedView} onClick={() => setView('all')}>
+          All Skills
+        </button>
+        <button type="button" aria-pressed={isUserAddedView} onClick={() => setView('user-added')}>
+          User-Added Skills <span>{userAdded.length}</span>
+        </button>
+      </div>
       {draft && (
-        <Card title={draft.skillId ? 'Edit skill' : 'Add skill'}>
-          <form className="adm-form" onSubmit={handleSubmit}>
+        <Card title={draft.skillId ? 'Edit skill' : 'Add skill'} className="adm-skill-editor">
+          <form key={draft.skillId ?? 'new'} ref={focusEditor} className="adm-form" onSubmit={handleSubmit}>
             <div className="adm-form-row">
-              <Field label="Skill name" required maxLength={200} autoFocus {...bind('skillName')} />
+              <Field label="Skill name" name="skillName" required maxLength={200} {...bind('skillName')} />
               <Field label="Category" required maxLength={100} {...bind('skillCategory')} />
             </div>
             <Field label="Description" required as="textarea" maxLength={500} {...bind('skillDescription')} />
             {error && <p role="alert" className="adm-field-error">{error}</p>}
-            <div className="adm-actions">
+            <div className="adm-actions adm-skill-editor-actions">
+              <Button variant="outline" disabled={pending} onClick={() => setDraft(null)}>Cancel</Button>
               <Button type="submit" disabled={pending}>
                 {pending ? 'Saving…' : draft.skillId ? 'Save changes' : 'Save skill'}
               </Button>
-              <Button variant="tint" disabled={pending} onClick={() => setDraft(null)}>Cancel</Button>
             </div>
           </form>
         </Card>
@@ -165,12 +193,15 @@ export default function SkillCategoriesPage() {
         query={query}
         onQueryChange={setQuery}
         searchPlaceholder="Search by skill name or category"
-        filter={activeFilter}
-        onFilterChange={setFilter}
-        filterOptions={[{ value: '', label: 'All categories' }, ...categories]}
+        filter={isUserAddedView ? source : activeFilter}
+        onFilterChange={isUserAddedView ? setSource : setFilter}
+        filterLabel={isUserAddedView ? 'Source' : 'Category'}
+        filterOptions={isUserAddedView ? sourceOptions : [{ value: '', label: 'All categories' }, ...categories]}
       />
-      <ManagementTable title="Skill catalogue" subtitle={`${shown.length} of ${skills.length} skills shown`}
-        columns={COLUMNS} rows={rows} divided emptyMessage={skills.length ? undefined : 'No skills yet.'} />
+      <ManagementTable className="adm-skill-catalogue" title={isUserAddedView ? 'User-Added Skills' : 'Skill catalogue'}
+        subtitle={`${shown.length} of ${visibleSkills.length} skills shown`}
+        columns={COLUMNS} rows={rows} divided
+        emptyMessage={visibleSkills.length ? undefined : isUserAddedView ? 'No user-added skills to categorize.' : 'No skills yet.'} />
       {saveDialog?.kind === 'confirm' && (
         <FeedbackDialog
           status="Confirm changes"

@@ -57,9 +57,10 @@ function paginate(source, sections) {
     const text = parts.slice(0, fit).join('').trimEnd()
     preview.lastElementChild.textContent = text
     appendBlock(section, sectionNode, { ...block, text }, preview)
-    const rest = { text: parts.slice(fit).join('') }
+    const rest = { text: parts.slice(fit).join(''), bulleted: block.bulleted }
     const restNode = blockNode.ownerDocument.createElement('div')
     const paragraph = blockNode.ownerDocument.createElement('p')
+    if (preview.lastElementChild.classList.contains('resume-document__bullet')) paragraph.className = 'resume-document__bullet'
     paragraph.textContent = rest.text
     restNode.append(paragraph)
     return { rest, restNode }
@@ -130,6 +131,14 @@ export default function PaginatedResume({ document, paperRef, onLayout }) {
       <div className="hr-resume-review__measure" aria-hidden="true">
         <ResumeDocument document={document} paperRef={measure} className="resume-document--a4" />
       </div>
+      <div className="hr-resume-review__toolbar">
+        <h3>A4 preview</h3>
+        {pages.length > 0 && <nav className="hr-resume-review__navigation" aria-label="Resume pages">
+          {pages.length > 1 && <button type="button" className="hr-app-button" disabled={current <= 0} onClick={() => setPage(current - 1)}>Previous</button>}
+          <span role="status">Page {current + 1} of {pages.length}</span>
+          {pages.length > 1 && <button type="button" className="hr-app-button" disabled={current >= pages.length - 1} onClick={() => setPage(current + 1)}>Next</button>}
+        </nav>}
+      </div>
       <div ref={viewport} className="hr-resume-review__viewport" onTouchStart={event => {
         const { clientX, clientY } = event.touches[0]
         touch.current = { clientX, clientY }
@@ -147,11 +156,6 @@ export default function PaginatedResume({ document, paperRef, onLayout }) {
             className="resume-document--a4" showHeader={index === 0} inactive={index !== current} />)}
         </div>
       </div>
-      <nav className="hr-resume-review__navigation" aria-label="Resume pages">
-        <button type="button" className="hr-app-button" disabled={current <= 0} onClick={() => setPage(current - 1)}>Previous</button>
-        <span role="status">Page {current + 1} of {pages.length}</span>
-        <button type="button" className="hr-app-button" disabled={current >= pages.length - 1} onClick={() => setPage(current + 1)}>Next</button>
-      </nav>
       {layout?.overflow && <p className="hr-app-error" role="status">
         The submitted resume exceeds two A4 pages. The preview shows the first two pages. Export is unavailable for this version.
       </p>}

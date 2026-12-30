@@ -25,14 +25,14 @@ import AdminDashboardPage from '../pages/admin/DashboardPage'
 import UserAccountsPage from '../pages/admin/UserAccountsPage'
 import UserReviewPage from '../pages/admin/UserReviewPage'
 import UserOutcomePage from '../pages/admin/UserOutcomePage'
-import CompanyVerificationPage from '../pages/admin/CompanyVerificationPage'
+import CompanyVerificationPage, { CompanyVerificationOverview, CompanyVerificationSubmissions } from '../pages/admin/CompanyVerificationPage'
 import CompanyProfileChangesPage from '../pages/admin/CompanyProfileChangesPage'
 import CompanyReviewPage from '../pages/admin/CompanyReviewPage'
 import CompanyEvidencePage from '../pages/admin/CompanyEvidencePage'
 import CompanyRequestChangesPage from '../pages/admin/CompanyRequestChangesPage'
 import CompanyRejectPage from '../pages/admin/CompanyRejectPage'
 import CompanyDecisionPage from '../pages/admin/CompanyDecisionPage'
-import VacancyModerationPage from '../pages/admin/VacancyModerationPage'
+import VacancyModerationPage, { VacancyModerationListings, VacancyModerationOverview } from '../pages/admin/VacancyModerationPage'
 import VacancyReviewPage from '../pages/admin/VacancyReviewPage'
 import VacancyOutcomePage from '../pages/admin/VacancyOutcomePage'
 import ProfilePage from '../pages/admin/ProfilePage'
@@ -40,7 +40,9 @@ import ProfileEditPage from '../pages/admin/ProfileEditPage'
 import LearningCataloguePage from '../pages/admin/LearningCataloguePage'
 import ResourceEditorPage from '../pages/admin/ResourceEditorPage'
 import SkillCategoriesPage from '../pages/admin/SkillCategoriesPage'
+import ReportsPage from '../pages/admin/ReportsPage'
 import HrWorkspace from '../pages/hr/HrWorkspace'
+import NotificationsPage from '../pages/NotificationsPage'
 import RequireRole from '../components/auth/RequireRole'
 import RequireVerifiedRecruiter from '../components/auth/RequireVerifiedRecruiter'
 
@@ -68,6 +70,7 @@ export default function AppRoutes() {
         <Route path="/jobseeker" element={<RequireRole role="J"><JobSeekerLayout /></RequireRole>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
           <Route path="jobs" element={<BrowseJobPage />} />
           <Route path="jobs/:jobId" element={<JobDetailsPage />} />
           <Route path="jobs/:jobId/apply" element={<ReviewApplicationPage />} />
@@ -102,12 +105,16 @@ export default function AppRoutes() {
         >
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<AdminDashboardPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
 
           <Route path="users" element={<UserAccountsPage />} />
           <Route path="users/:id/review" element={<UserReviewPage />} />
           <Route path="users/:id/outcome" element={<UserOutcomePage />} />
 
-          <Route path="companies" element={<CompanyVerificationPage />} />
+          <Route path="companies" element={<CompanyVerificationPage />}>
+            <Route index element={<CompanyVerificationOverview />} />
+            <Route path="submissions" element={<CompanyVerificationSubmissions />} />
+          </Route>
           <Route path="company-profile-changes" element={<CompanyProfileChangesPage />} />
           <Route path="companies/:id" element={<CompanyReviewPage />} />
           <Route path="companies/:id/evidence" element={<CompanyEvidencePage />} />
@@ -115,7 +122,10 @@ export default function AppRoutes() {
           <Route path="companies/:id/reject" element={<CompanyRejectPage />} />
           <Route path="companies/:id/decision" element={<CompanyDecisionPage />} />
 
-          <Route path="vacancies" element={<VacancyModerationPage />} />
+          <Route path="vacancies" element={<VacancyModerationPage />}>
+            <Route index element={<VacancyModerationOverview />} />
+            <Route path="listings" element={<VacancyModerationListings />} />
+          </Route>
           <Route path="vacancies/:id/review" element={<VacancyReviewPage />} />
           <Route path="vacancies/:id/outcome" element={<VacancyOutcomePage />} />
 
@@ -126,6 +136,7 @@ export default function AppRoutes() {
           <Route path="learning/new" element={<ResourceEditorPage />} />
           <Route path="learning/skills" element={<Navigate to="/admin/skills" replace />} />
           <Route path="skills" element={<SkillCategoriesPage />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="learning/:id/edit" element={<ResourceEditorPage />} />
         </Route>
       </Routes>

@@ -7,6 +7,11 @@ export async function listModeratedVacancies(_key, signal) {
   return data
 }
 
+export async function getVacancyReportTrend(_key, signal) {
+  const { data } = await api.get(`${path}/report-trend`, { withCredentials: true, signal })
+  return data
+}
+
 export async function getModeratedVacancy(id, signal) {
   const { data } = await api.get(`${path}/${encodeURIComponent(id)}`, { withCredentials: true, signal })
   return data

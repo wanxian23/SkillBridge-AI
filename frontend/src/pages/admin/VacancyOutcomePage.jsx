@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import PageHeading from '../../components/admin/PageHeading'
 import Card from '../../components/admin/Card'
-import VacancyListingDetails from '../../components/admin/VacancyListingDetails'
+import Icon from '../../components/admin/Icon'
+import VacancyListingDetails, { VacancyReviewSummary } from '../../components/admin/VacancyListingDetails'
 import DecisionPanel from '../../components/admin/DecisionPanel'
 import NotFoundNotice from '../../components/admin/NotFoundNotice'
 import RestoreVacancyDialog from '../../components/admin/RestoreVacancyDialog'
@@ -25,7 +26,7 @@ export default function VacancyOutcomePage() {
     return (
       <NotFoundNotice
         title="Listing status updated"
-        backTo="/admin/vacancies"
+        backTo="/admin/vacancies/listings"
         backLabel="Back to moderation"
       />
     )
@@ -33,13 +34,11 @@ export default function VacancyOutcomePage() {
 
   return (
     <>
-      <PageHeading
-        title="Listing status updated"
-        subtitle={vacancy.title}
-      />
-      <div className="adm-columns adm-vacancy-review">
+      <PageHeading title="Listing status updated" />
+      <VacancyReviewSummary listing={vacancy} />
+      <div className={restored ? 'adm-vacancy-review' : 'adm-columns adm-vacancy-review'}>
         <div className="adm-vacancy-review-content">
-          <Card title="Decision summary">
+          <Card title={<span className="adm-review-card-title"><Icon name="checklist" /> Decision summary</span>}>
             <div className="adm-company-outcome-status" data-status={restored ? 'APPROVED' : 'REJECTED'}>
               <strong>{restored ? 'Vacancy restored' : 'Vacancy deactivated'}</strong>
               <p>{restored
@@ -49,17 +48,13 @@ export default function VacancyOutcomePage() {
           </Card>
           <VacancyListingDetails listing={vacancy} vacancy={result.data.vacancy} />
         </div>
-        <DecisionPanel
-          title={restored ? 'Vacancy restored' : 'Restore this vacancy?'}
-          description={restored
-            ? 'The listing is back in Published status. You can return to the moderation queue.'
-            : 'Restore the vacancy if it should be available to job seekers again.'}
-          confirmLabel={restored ? undefined : 'Restore vacancy'}
+        {!restored && <DecisionPanel
+          title="Restore this vacancy?"
+          description="Restore the vacancy if it should be available to job seekers again."
+          confirmLabel="Restore vacancy"
+          confirmIcon="restore"
           onConfirm={() => setConfirmRestore(true)}
-          cancelLabel="Back to moderation"
-          cancelTo="/admin/vacancies"
-          cancelVariant="outline"
-        />
+        />}
       </div>
       {confirmRestore && <RestoreVacancyDialog id={id} expectedStatus="INACTIVE"
         onClose={() => setConfirmRestore(false)} onRestored={() => {

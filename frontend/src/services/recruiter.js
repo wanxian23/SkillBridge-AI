@@ -39,6 +39,10 @@ export async function submitRecruiterProfileChangeRequest(submission) {
   return data
 }
 
+export function companyVerificationEvidenceUrl(kind) {
+  return api.getUri({ url: `/recruiters/verification/evidence/${encodeURIComponent(kind)}` })
+}
+
 export async function getCompanyVerification(signal) {
   const { data } = await api.get('/recruiters/verification', {
     withCredentials: true,

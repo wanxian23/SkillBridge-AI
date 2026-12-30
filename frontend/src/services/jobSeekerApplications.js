@@ -17,6 +17,11 @@ export async function getApplicationResume(id, signal) {
   return data
 }
 
+export async function getSubmittedResume(id, signal) {
+  const { data } = await api.get(`${path}/${encodeURIComponent(id)}/submitted-resume`, { withCredentials: true, signal })
+  return data
+}
+
 export async function submitApplication(submission) {
   const { data: csrf } = await api.get('/users/csrf', { withCredentials: true })
   const { data } = await api.post(path, submission, {

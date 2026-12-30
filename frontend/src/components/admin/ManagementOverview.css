@@ -1,0 +1,187 @@
+.adm-management-overview {
+  container-type: inline-size;
+  min-width: 0;
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: var(--adm-paper);
+}
+
+.admin-shell .adm-management-overview-heading h2 {
+  margin: 0;
+  color: var(--adm-ink);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.adm-management-overview-heading p,
+.adm-overview-chart p {
+  margin: 5px 0 0;
+  color: var(--adm-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.adm-management-overview-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 20px 24px;
+  margin-top: 20px;
+}
+
+.workspace-dashboard--admin .adm-management-overview-body { align-items: stretch; }
+
+.adm-overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.adm-overview-metrics > div {
+  display: grid;
+  align-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  background: var(--adm-surface);
+}
+
+.adm-overview-metrics > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.adm-overview-metrics dt {
+  color: var(--adm-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.adm-overview-metrics dd {
+  margin: 0;
+  color: var(--adm-ink);
+  font-size: 22px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.workspace-dashboard--admin .adm-overview-metrics {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+}
+
+.workspace-dashboard--admin .adm-overview-metrics > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 14px 16px;
+}
+
+.workspace-dashboard--admin .adm-overview-metrics dt {
+  color: var(--adm-ink);
+  font-size: 14px;
+}
+
+.workspace-dashboard--admin .adm-overview-metrics dd {
+  font-size: 20px;
+  text-align: end;
+}
+
+.workspace-dashboard--admin .adm-overview-metrics > div:first-child dd {
+  color: var(--adm-accent);
+}
+
+.adm-overview-chart {
+  min-width: 0;
+  margin: 0;
+}
+
+.adm-overview-chart figcaption {
+  margin-bottom: 10px;
+  color: var(--adm-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.adm-overview-chart ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-overview-chart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 8px;
+  color: var(--adm-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.adm-overview-chart-link {
+  padding: 8px 10px;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  color: var(--adm-ink);
+  text-decoration: none;
+}
+
+.adm-overview-chart-link:hover {
+  background: var(--adm-surface);
+  border-color: var(--adm-accent);
+  text-decoration: none;
+}
+
+.adm-overview-chart-link:focus-visible {
+  outline: 2px solid var(--adm-accent);
+  outline-offset: 2px;
+}
+
+.adm-overview-chart li strong {
+  color: var(--adm-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-overview-bar {
+  grid-column: 1 / -1;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--adm-line) 75%, var(--adm-paper));
+}
+
+.adm-overview-bar > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--adm-accent);
+}
+
+.adm-overview-bar > [data-tone='positive'] { background: #28816b; }
+.adm-overview-bar > [data-tone='warning'] { background: #a66a15; }
+.adm-overview-bar > [data-tone='critical'] { background: #b44d62; }
+.adm-overview-bar > [data-tone='neutral'] { background: #617795; }
+
+html[data-color-mode='dark'] .adm-overview-bar > [data-tone='positive'] { background: #69c7a8; }
+html[data-color-mode='dark'] .adm-overview-bar > [data-tone='warning'] { background: #e0ad60; }
+html[data-color-mode='dark'] .adm-overview-bar > [data-tone='critical'] { background: #ed8fa3; }
+html[data-color-mode='dark'] .adm-overview-bar > [data-tone='neutral'] { background: #90a7c6; }
+
+@media (forced-colors: active) {
+  .adm-overview-bar { border: 1px solid CanvasText; }
+  .adm-overview-bar > div { forced-color-adjust: none; background: Highlight; }
+}
+
+@container (width < 580px) {
+  .adm-management-overview-body { grid-template-columns: minmax(0, 1fr); }
+}

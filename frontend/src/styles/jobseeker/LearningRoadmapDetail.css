@@ -1,0 +1,132 @@
+.js-roadmap-detail {
+  --roadmap-line: #caded4;
+  --roadmap-surface: #fff;
+  --roadmap-inset: #f4f9f6;
+  --roadmap-track: #e4eee8;
+  gap: 24px;
+}
+.js-roadmap-detail-heading,
+.js-roadmap-detail .js-card {
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--roadmap-line);
+  border-radius: 14px;
+  background: var(--roadmap-surface);
+}
+.js-roadmap-detail-heading,
+.js-roadmap-progress-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.js-roadmap-activity-heading h3 { overflow-wrap: anywhere; }
+.js-roadmap-detail .js-roadmap-progress-card { display: grid; gap: 14px; }
+.js-roadmap-progress-heading h2 { margin: 0; }
+.js-roadmap-progress-heading strong {
+  color: var(--js-accent);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.js-roadmap-progress-card progress {
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--roadmap-track);
+}
+.js-roadmap-progress-card progress::-webkit-progress-bar { background: var(--roadmap-track); border-radius: 8px; }
+.js-roadmap-progress-card progress::-webkit-progress-value { background: var(--js-accent); border-radius: 8px; }
+.js-roadmap-progress-card progress::-moz-progress-bar { background: var(--js-accent); border-radius: 8px; }
+.js-roadmap-progress-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 2px 0 0; }
+.js-roadmap-progress-facts dt { color: var(--js-muted); font-size: 14px; }
+.js-roadmap-progress-facts dd { margin: 4px 0 0 24px; color: var(--js-ink); font-weight: 650; }
+.js-roadmap-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--js-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.js-roadmap-detail .js-roadmap-waiting { background: var(--roadmap-inset); }
+.js-roadmap-waiting > :last-child:empty { display: none; }
+.js-roadmap-waiting .js-roadmap-resource-check__action { margin-block: auto; }
+.js-roadmap-check-result {
+  padding: 10px 12px;
+  border: 1px solid var(--roadmap-line);
+  border-radius: 8px;
+  background: var(--roadmap-surface);
+}
+.js-roadmap-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.js-roadmap-skills > li {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--js-tint);
+  color: var(--js-accent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.js-roadmap-activities,
+.js-roadmap-activities > ol { display: grid; gap: 16px; }
+.js-roadmap-activities > ol { margin: 0; padding: 0; list-style: none; }
+.js-roadmap-activity-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+}
+.js-roadmap-activity-heading h3 { align-self: center; font-size: 18px; font-weight: 700; }
+.js-roadmap-step {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--js-tint);
+  color: var(--js-accent);
+  font-weight: 700;
+}
+.js-roadmap-activity .js-job-fact { text-transform: capitalize; }
+.js-roadmap-activity-description { line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.js-roadmap-activity-actions,
+.js-roadmap-detail-actions {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.js-roadmap-activity-actions {
+  justify-content: flex-start;
+  padding-top: 14px;
+  border-top: 1px solid var(--roadmap-line);
+}
+.js-roadmap-activity-actions .js-resource-link { min-width: 0; justify-content: center; }
+
+html[data-color-mode='dark'] .js-roadmap-detail {
+  --roadmap-line: var(--js-line);
+  --roadmap-surface: #172620;
+  --roadmap-inset: #14281f;
+  --roadmap-track: #294237;
+}
+html[data-color-mode='dark'] .js-roadmap-detail .js-button--primary {
+  border-color: #39765a;
+  background: #286247;
+  color: #effff6;
+}
+
+@media (max-width: 540px) {
+  .js-roadmap-detail { gap: 16px; }
+  .js-roadmap-activity-heading { grid-template-columns: auto minmax(0, 1fr); }
+  .js-roadmap-activity-heading .js-saved-roadmap__status { grid-column: 2; justify-self: start; }
+  .js-roadmap-activity-actions > *,
+  .js-roadmap-detail-actions > .js-button { width: 100%; }
+  .js-roadmap-waiting .js-roadmap-resource-check__action { margin-inline-start: 0; }
+}

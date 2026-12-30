@@ -29,18 +29,25 @@ export default function ResumeStudioPagination({ document, paperRef, onOverflow 
   }, [])
 
   return (
-    <div className="resume-pagination" ref={container}>
+    <section className="resume-pagination" aria-label="A4 resume preview">
       <div className="resume-pagination__source" ref={source} aria-hidden="true">
         <ResumeDocument document={document} />
       </div>
-      <div className="resume-pagination__pages" ref={paperRef} data-current-page={pageNumber} style={{ zoom: scale }} />
-      <nav className="resume-pagination__navigation" aria-label="Resume pages">
-        <button type="button" className="js-entry-button" disabled={pageNumber === 1}
-          onClick={() => setPageNumber(current => Math.max(1, current - 1))}>Previous</button>
-        <span role="status">Page {pageNumber} of {pageCount}</span>
-        <button type="button" className="js-entry-button" disabled={pageNumber === pageCount}
-          onClick={() => setPageNumber(current => Math.min(pageCount, current + 1))}>Next</button>
-      </nav>
-    </div>
+      <header className="resume-pagination__toolbar">
+        <h2>A4 preview</h2>
+        <nav className="resume-pagination__navigation" aria-label="Resume pages">
+          {pageCount > 1 && <button type="button" className="js-entry-button" disabled={pageNumber === 1}
+            onClick={() => setPageNumber(current => Math.max(1, current - 1))}>Previous</button>}
+          <span role="status">Page {pageNumber} of {pageCount}</span>
+          {pageCount > 1 && <button type="button" className="js-entry-button" disabled={pageNumber === pageCount}
+            onClick={() => setPageNumber(current => Math.min(pageCount, current + 1))}>Next</button>}
+        </nav>
+      </header>
+      <div className="resume-pagination__stage">
+        <div className="resume-pagination__viewport" ref={container}>
+          <div className="resume-pagination__pages" ref={paperRef} data-current-page={pageNumber} style={{ zoom: scale }} />
+        </div>
+      </div>
+    </section>
   )
 }

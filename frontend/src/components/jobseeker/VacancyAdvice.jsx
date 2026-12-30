@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import sparkIcon from '../../assets/jobseeker/spark.svg'
 import Button from './Button'
 import { generateVacancyAdvice } from '../../services/jobSeekerVacancies'
 
@@ -28,29 +29,35 @@ export default function VacancyAdvice({
         {advice.status === 'loading' && <p>Analysing your match…</p>}
         {advice.status === 'error' && <p>AI advice is unavailable. You can still use the analysis above or try again.</p>}
         {advice.status === 'ready' && (
-          <section className="js-vacancy-category js-vacancy-ai-advice">
-            <div className="js-vacancy-category-heading"><h3>{heading}</h3></div>
-            <p>{advice.content.summary}</p>
+          <section className="js-gap-advice">
+            <header className="js-gap-advice-summary">
+              <span className="js-gap-advice-icon" aria-hidden="true"
+                style={{ '--advice-icon': `url("${sparkIcon}")` }} />
+              <div>
+                <h3>{heading}</h3>
+                <p>{advice.content.summary}</p>
+              </div>
+            </header>
             {advice.content.steps.length > 0 && (
-              <dl className="js-vacancy-ai-steps">
+              <ul className="js-gap-advice-steps" aria-label="Advice by skill">
                 {advice.content.steps.map((step, index) => (
-                  <div key={index}>
-                    <dt>{step.skill}</dt>
-                    <dd>
+                  <li key={index}>
+                    <h4>{step.skill}</h4>
+                    <dl className="js-gap-advice-instructions">
                       <div>
-                        <strong>Practice</strong>
-                        <p>{step.instruction}</p>
+                        <dt>What to practise</dt>
+                        <dd>{step.instruction}</dd>
                       </div>
                       {step.evidence && (
                         <div>
-                          <strong>Evidence to save</strong>
-                          <p>{step.evidence}</p>
+                          <dt>Evidence to save</dt>
+                          <dd>{step.evidence}</dd>
                         </div>
                       )}
-                    </dd>
-                  </div>
+                    </dl>
+                  </li>
                 ))}
-              </dl>
+              </ul>
             )}
           </section>
         )}

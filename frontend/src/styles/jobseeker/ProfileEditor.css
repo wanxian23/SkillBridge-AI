@@ -1,0 +1,82 @@
+.js-profile-editor {
+  --editor-surface: #fff;
+  --editor-inset: #f4f9f6;
+  gap: 24px;
+}
+
+.js-profile-editor__heading,
+.js-profile-editor .js-profile-edit-actions {
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--editor-surface);
+  border: 1px solid var(--js-line);
+  border-radius: 14px;
+}
+.js-profile-editor__heading .js-heading { min-height: 0; }
+.js-profile-editor .js-profile-columns { align-items: start; }
+.js-profile-editor .js-card { gap: 18px; padding: clamp(16px, 2.4vw, 24px); }
+.js-profile-editor .js-form-grid { gap: 18px 20px; }
+.js-profile-editor .js-card > p { margin: 0; color: var(--js-muted); line-height: 1.55; }
+.js-profile-editor .js-card > .js-feedback { color: inherit; }
+
+.js-profile-editor .js-profile-entries { gap: 12px; }
+.js-profile-editor .js-profile-entries + .js-profile-entries { margin-top: 6px; }
+.js-profile-editor .js-profile-entries .js-profile-entry {
+  padding: 14px;
+  border: 1px solid var(--js-line);
+  border-radius: 10px;
+  background: var(--editor-inset);
+}
+.js-profile-editor .js-profile-entry-details h4 { color: var(--js-ink); }
+.js-profile-editor .js-profile-entry-details p,
+.js-profile-editor .js-profile-entry-details .js-job-fact { color: var(--js-muted); }
+.js-profile-editor .js-profile-entry-details .js-job-fact { margin-top: 6px; font-size: 13px; }
+.js-profile-editor .js-profile-entry-actions { margin-inline-start: auto; }
+
+.js-profile-editor .js-profile-skill-proficiencies { gap: 14px; }
+.js-profile-editor .js-profile-skill-proficiencies label {
+  padding: 12px;
+  border: 1px solid var(--js-line);
+  border-radius: 8px;
+  background: var(--editor-inset);
+  overflow-wrap: anywhere;
+}
+.js-profile-editor__evidence { padding-top: 14px; border-top: 1px solid var(--js-line); }
+.js-profile-editor__photo .js-profile-photo {
+  width: 96px;
+  height: 96px;
+  margin-inline: auto;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #c4ddd1, 0 3px 9px rgb(17 61 53 / 10%);
+}
+.js-profile-editor .js-profile-editor__upload {
+  padding: 12px;
+  border: 1px dashed var(--js-line);
+  border-radius: 10px;
+  background: var(--editor-inset);
+}
+.js-profile-editor__upload input[type='file'] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--js-muted);
+}
+.js-profile-editor__upload input::file-selector-button {
+  margin-inline-end: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--js-line);
+  border-radius: 6px;
+  background: var(--js-tint);
+  color: var(--js-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.js-profile-editor .js-profile-edit-actions { gap: 12px; }
+html[data-color-mode='dark'] .js-profile-editor {
+  --editor-surface: #172620;
+  --editor-inset: #1b3027;
+}
+
+@media (max-width: 950px) {
+  .js-profile-editor .js-profile-columns { grid-template-columns: minmax(0, 1fr); }
+}

@@ -7,6 +7,7 @@ import VacancyAdvice from '../../components/jobseeker/VacancyAdvice'
 import SkillComparisonRows from '../../components/jobseeker/SkillComparisonRows'
 import { saveSkillGapAnalysis } from '../../services/jobSeekerVacancies'
 import { vacancyNextSteps, vacancyRecommendation, vacancySkillGaps } from '../../utils/jobSeekerNextSteps'
+import '../../styles/jobseeker/SkillGaps.css'
 
 export default function VacancyNextStepPage() {
   const { jobId } = useParams()
@@ -52,12 +53,17 @@ function VacancySkillGaps({ vacancy, match, back }) {
   const met = match.skills.length - gaps.length
 
   return (
-    <div className="js-page">
-      <PageHeading title="Skill gap analysis" subtitle={`${vacancy.title} · ${vacancy.company}`} />
+    <div className="js-page js-skill-gaps js-skill-gap-detail">
+      <header className="js-gap-detail-heading">
+        <PageHeading title="Skill gap analysis" subtitle={`${vacancy.title} · ${vacancy.company}`} />
+      </header>
       <Card title="How your skills compare">
-        <p>{match.skills.length
-          ? `${met} of ${match.skills.length} skills meet the required level.`
-          : 'This vacancy lists no skill requirements.'}</p>
+        {match.skills.length > 0 ? (
+          <dl className="js-gap-current-summary">
+            <div><dt>Skills meeting the required level</dt><dd>{met} of {match.skills.length}</dd></div>
+            <div><dt>Skills needing attention</dt><dd>{gaps.length}</dd></div>
+          </dl>
+        ) : <p>This vacancy lists no skill requirements.</p>}
         {match.skills.length > 0 && gaps.length === 0 && <p>Your profile meets every listed skill requirement.</p>}
         <SkillComparisonRows skills={gaps} />
       </Card>
@@ -65,7 +71,7 @@ function VacancySkillGaps({ vacancy, match, back }) {
         <p>{vacancyRecommendation(match, vacancyNextSteps(match))}</p>
         {gaps.length > 0 && <VacancyAdvice jobId={vacancy.id} actionLabel="Analyse gaps with AI" heading="AI skill gap advice" />}
       </Card>
-      <div className="js-actions">
+      <div className="js-actions js-gap-detail-actions">
         {gaps.length > 0 && <Button to={`${back}/roadmap`}>Generate learning roadmap</Button>}
         <Button to={back} variant="tint">Back to job</Button>
         <Button to="/jobseeker/skill-gaps" variant="tint">Saved analyses</Button>

@@ -482,10 +482,8 @@ export default function CompanyProfileChangesPage() {
       <PageHeading
         title="Company profile changes"
         subtitle="Review verified company detail changes and updated SSM documents."
-        context="ADMINISTRATOR · Employer verification"
-        showUser={false}
         action={(
-          <Button to="/admin/companies">
+          <Button to="/admin/companies/submissions">
             Initial verification queue
           </Button>
         )}
