@@ -17,9 +17,9 @@ export async function getModeratedVacancy(id, signal) {
   return data
 }
 
-export async function getVacancyReportPage(id, page, signal) {
+export async function getVacancyReportPage(id, page, scope, signal) {
   const { data } = await api.get(`${path}/${encodeURIComponent(id)}/reports`, {
-    params: { page }, withCredentials: true, signal,
+    params: { page, scope }, withCredentials: true, signal,
   })
   return data
 }

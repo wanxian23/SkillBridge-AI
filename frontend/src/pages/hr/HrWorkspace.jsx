@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Footer from '../../components/common/Footer'
 import NotificationBell from '../../components/common/NotificationBell'
 import NotificationsPage from '../NotificationsPage'
+import HelpAndFeedbackPage from '../HelpAndFeedbackPage'
 import ThemeToggle from '../../components/common/ThemeToggle'
 import SidebarAccountActions from '../../components/common/SidebarAccountActions'
 import WorkspaceSidebar from '../../components/common/WorkspaceSidebar'
@@ -202,7 +203,7 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
       <div className="hr-nav-label">HR / RECRUITER</div>
 
       <nav aria-label="Recruiter">
-        {sidebarItems.map(([route, label, icon]) => (
+        {[...sidebarItems, ['support', 'Help & Feedback', 'document']].map(([route, label, icon]) => (
           <button
             key={route}
             type="button"
@@ -210,7 +211,7 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
             aria-label={label}
             aria-current={isActive(route) ? 'page' : undefined}
             className={`hr-nav-item ${isActive(route) ? 'active' : ''}`}
-            disabled={!isVerified && route !== 'verification/1'}
+            disabled={!isVerified && route !== 'verification/1' && route !== 'support'}
             onClick={() => go(route)}
           >
             <span className={`hr-nav-icon ${icon}`} aria-hidden="true">
@@ -269,6 +270,7 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
   let content
   if (page === 'dashboard') content = <DashboardPage {...ctx} />
   else if (page === 'notifications') content = <NotificationsPage />
+  else if (page === 'support') content = <HelpAndFeedbackPage recruiter />
   else if (page === 'vacancies') content = <VacancyListPage {...ctx} />
   else if (page === 'vacancies/summary') content = <RecruitmentSummaryPage key="vacancies" type="vacancies" />
   else if (page.startsWith('vacancy/view/')) {

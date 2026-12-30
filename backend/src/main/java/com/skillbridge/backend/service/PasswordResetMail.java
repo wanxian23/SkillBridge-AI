@@ -48,13 +48,13 @@ public class PasswordResetMail {
 
     private void deliver(PinRequested event) {
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(sender);
+        message.setFrom("SkillBridge AI <" + sender.trim() + ">");
         message.setTo(event.email);
-        message.setSubject(event.verification ? "SkillBridge AI email verification code" : "SkillBridge AI password reset PIN");
+        message.setSubject(event.verification ? "SkillBridge AI Email Verification Code" : "SkillBridge AI Password Reset PIN");
         String instruction = event.verification ? "Your email verification code is " : "Your password reset PIN is ";
         message.setText(instruction + event.pin + ".\n\n"
                 + "It expires in " + PasswordResetService.PIN_MINUTES + " minutes. "
-                + "If you did not request this code, you can ignore this email.");
+                + "\n\nIf you did not request this code, you can ignore this email.");
         try {
             mail.getObject().send(message);
         } catch (MailException ex) {

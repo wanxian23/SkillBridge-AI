@@ -477,17 +477,12 @@ html[data-color-mode='dark'] .adm-verification-status[data-status='CHANGES_REQUE
   color: #ffdd91;
 }
 
-html[data-color-mode='dark'] .adm-verification-status[data-status='REJECTED'] {
+html[data-color-mode='dark'] :is(.adm-verification-status, .adm-company-outcome-status)[data-status='REJECTED'] {
   background: var(--adm-rose);
   color: var(--adm-danger);
 }
 
-html[data-color-mode='dark'] .adm-verification-status[data-status='APPROVED'] {
-  background: #1c3933;
-  color: #a9e2ce;
-}
-
-html[data-color-mode='dark'] .adm-company-review-layout .adm-company-outcome-status[data-status='APPROVED'] {
+html[data-color-mode='dark'] :is(.adm-verification-status, .adm-company-outcome-status)[data-status='APPROVED'] {
   background: #1c3933;
   color: #a9e2ce;
 }
@@ -497,7 +492,7 @@ html[data-color-mode='dark'] .adm-company-review-layout .adm-company-outcome-sta
   color: #ffdd91;
 }
 
-html[data-color-mode='dark'] .adm-company-review-layout .adm-company-outcome-status p {
+html[data-color-mode='dark'] .adm-company-outcome-status p {
   color: inherit;
 }
 

@@ -67,13 +67,13 @@ public class AdminCompanyVerificationService {
                     "This submission changed or is missing evidence required for approval. Reload the review before trying again.");
         }
         String title = switch (input.status()) {
-            case "APPROVED" -> "Company verification approved";
-            case "REJECTED" -> "Company verification rejected";
-            default -> "Company verification needs updates";
+            case "APPROVED" -> "Company Verification Approved";
+            case "REJECTED" -> "Company Verification Rejected";
+            default -> "Company Verification Needs Updates";
         };
         String message = "Your company verification was "
                 + input.status().toLowerCase(java.util.Locale.ROOT).replace('_', ' ') + ".";
-        if (!reason.isEmpty()) message += " Admin note: " + reason;
+        if (!reason.isEmpty()) message += "\n\nAdmin note: " + reason;
         notifications.notifyUser(submissions.recruiterId(id), title, message, "/hr/verification/1");
         return review(id);
     }

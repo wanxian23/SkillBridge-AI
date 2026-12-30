@@ -9,6 +9,16 @@
   },
   "variable": [
     {
+      "key": "supportFeedbackId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supportFaqId",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "requestedPic",
       "value": "",
       "type": "string"
@@ -1686,7 +1696,7 @@
     },
     {
       "name": "Vacancy reports and moderation",
-      "description": "Set reportedVacancyId to a test vacancy. Sign in as a job seeker and refresh the CSRF token before submitting. Sign in as an admin and refresh the CSRF token before reviewing or deactivating the vacancy.",
+      "description": "Set reportedVacancyId to a local test vacancy. The first report moves the vacancy under review. The third distinct reporter in a round triggers one alert for active admins and the recruiter. Sign in with the appropriate role and refresh CSRF before write requests.",
       "item": [
         {
           "name": "Submit vacancy report",
@@ -1712,6 +1722,14 @@
           "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/vacancies/{{reportedVacancyId}}" }
         },
         {
+          "name": "Page through vacancy reports",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/vacancies/{{reportedVacancyId}}/reports?page=1&scope=CURRENT",
+            "description": "Admin only. Use one-based pages and scope CURRENT, PREVIOUS, or ALL. Each response includes up to five reports."
+          }
+        },
+        {
           "name": "Deactivate reported test vacancy",
           "request": {
             "method": "POST",
@@ -1729,6 +1747,88 @@
             ],
             "body": { "mode": "raw", "raw": "{\n  \"expectedStatus\": \"INACTIVE\"\n}" },
             "url": "{{baseUrl}}/api/admin/vacancies/{{reportedVacancyId}}/restore"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Help and feedback",
+      "description": "Use a job seeker or recruiter session for published FAQs and submissions. Switch to an admin session for inbox and FAQ management. Use Get CSRF token after switching roles and before writes.",
+      "item": [
+        {
+          "name": "List FAQs for the current role",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/support/faqs",
+            "description": "Returns published FAQs for the authenticated job seeker or recruiter, including FAQs visible to both roles."
+          }
+        },
+        {
+          "name": "Submit feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"category\": \"BUG\",\n  \"subject\": \"Saved job missing after refresh\",\n  \"message\": \"I bookmarked a vacancy. It disappeared from Saved Jobs after I refreshed the page.\"\n}" },
+            "url": "{{baseUrl}}/api/support/feedback",
+            "description": "Category must be BUG, IMPROVEMENT, or OTHER. Save the returned id as supportFeedbackId for the review request."
+          }
+        },
+        {
+          "name": "List feedback awaiting review",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/support/feedback?page=0&reviewed=false",
+            "description": "Admin only. Pages start at zero and contain up to six entries. Pass category=BUG, IMPROVEMENT, or OTHER to filter by type. Use reviewed=true for reviewed feedback or omit reviewed for all entries."
+          }
+        },
+        {
+          "name": "Mark feedback as reviewed",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"reviewed\": true\n}" },
+            "url": "{{baseUrl}}/api/admin/support/feedback/{{supportFeedbackId}}/review",
+            "description": "Admin only. Send reviewed=false to reopen the feedback."
+          }
+        },
+        {
+          "name": "List all FAQs as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/support/faqs",
+            "description": "Returns published FAQs and drafts for all audiences."
+          }
+        },
+        {
+          "name": "Create a draft FAQ",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"question\": \"Where do I see my application status?\",\n  \"answer\": \"Open Applications and select the vacancy you applied for.\",\n  \"audience\": \"JOB_SEEKER\",\n  \"published\": false\n}" },
+            "url": "{{baseUrl}}/api/admin/support/faqs",
+            "description": "Admin only. Audience must be JOB_SEEKER, RECRUITER, or BOTH. Save the returned id as supportFaqId."
+          }
+        },
+        {
+          "name": "Edit and publish an FAQ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"question\": \"Where do I see my application status?\",\n  \"answer\": \"Open Applications, select the vacancy, and check the Application Progress section.\",\n  \"audience\": \"JOB_SEEKER\",\n  \"published\": true\n}" },
+            "url": "{{baseUrl}}/api/admin/support/faqs/{{supportFaqId}}",
+            "description": "Admin only. Send published=false to return an FAQ to draft."
           }
         }
       ]

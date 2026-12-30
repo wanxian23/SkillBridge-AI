@@ -123,6 +123,7 @@ public class SecurityConfig {
 
                 // Shared authenticated notification inbox
                 .requestMatchers("/api/notifications/**").authenticated()
+                .requestMatchers("/api/support/**").hasAnyRole("J", "R")
 
                 // Job Seeker endpoints
                 .requestMatchers("/api/job-seekers/**").hasRole("J")

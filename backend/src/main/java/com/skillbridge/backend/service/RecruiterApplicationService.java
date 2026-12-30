@@ -139,7 +139,7 @@ public class RecruiterApplicationService {
             case "ACCEPTED" -> "approved";
             default -> "rejected";
         };
-        notifications.notifyUser(updated.seekerId(), "Application update: " + title,
+        notifications.notifyUser(updated.seekerId(), "Application Update: " + title,
                 addMissingMessage ? "The recruiter added a message to your application for " + title + "."
                         : "Your application for " + title + " is now " + statusLabel + ".",
                 "/jobseeker/applications/" + id);

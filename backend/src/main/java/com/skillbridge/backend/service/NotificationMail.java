@@ -51,12 +51,14 @@ public class NotificationMail {
 
     private void deliver(NotificationService.NotificationEmailRequested event) {
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(sender);
+        message.setFrom("SkillBridge AI <" + sender.trim() + ">");
         message.setTo(event.email());
         message.setSubject("SkillBridge AI: " + event.title());
         String link = event.link() == null || event.link().isBlank() ? "" :
                 "\n\nOpen SkillBridge AI: " + frontendUrl.replaceAll("/$", "") + event.link();
-        message.setText(event.message() + link + "\n\nYou can also view this update in your SkillBridge AI notifications.");
+
+        message.setText(event.message() + link);
+        // message.setText(event.message() + link + "\n\nYou can also view this update in your SkillBridge AI notifications.");
         try {
             mail.getObject().send(message);
         } catch (MailException exception) {

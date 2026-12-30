@@ -55,7 +55,7 @@ public class NotificationController {
     @PostMapping("/demo")
     public ResponseEntity<Void> sendDemo(Authentication user) {
         if (!demoEnabled) return ResponseEntity.notFound().build();
-        notifications.notifyUser(user.getName(), "Test notification",
+        notifications.notifyUser(user.getName(), "Test Notification",
                 "This is a sample SkillBridge AI update. Your in-app notification and email delivery are working.",
                 null);
         return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).build();

@@ -84,7 +84,7 @@ public class JobSeekerRoadmapService {
             }
         }
         if (!requested.isEmpty()) {
-            notifications.notifyRole("A", "Learning resources needed",
+            notifications.notifyRole("A", "Learning Resources Needed",
                     "Saved roadmaps are waiting for active resources covering: " + String.join(", ", requested) + ".",
                     "/admin/learning");
         }

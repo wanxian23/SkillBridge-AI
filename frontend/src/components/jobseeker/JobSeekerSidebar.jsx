@@ -33,6 +33,7 @@ const JobSeekerSidebar = () => {
       path: '/jobseeker/applications',
     },
     { label: 'Mock Interview', icon: personIcon, path: '/jobseeker/mock-interview' },
+    { label: 'Help & Feedback', icon: '/admin-icons/article.svg', path: '/jobseeker/support' },
   ]
 
   return (

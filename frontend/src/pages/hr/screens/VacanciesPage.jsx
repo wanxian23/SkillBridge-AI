@@ -229,7 +229,7 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
               <strong>{vacancy.title}</strong>
               <span>{[vacancy.location, vacancy.employmentType].filter(Boolean).join(' · ')}</span>
               <small>
-                {vacancy.status === 'UNDER_REVIEW' ? 'Hidden while an administrator reviews a report'
+                {vacancy.status === 'UNDER_REVIEW' ? 'An administrator is reviewing a report'
                   : vacancy.status === 'INACTIVE' ? 'Deactivated by an administrator' : vacancy.status === 'DRAFT'
                   ? 'Complete requirements before publishing'
                   : `${vacancy.displayStatus === 'CLOSED' ? 'Closed' : 'Closing'} ${displayDate(vacancy.closingDate)}`}
@@ -475,7 +475,7 @@ function VacancyDetails({ vacancy, go }) {
         <section className="hr-vacancy-review-notice" aria-labelledby="hr-vacancy-status-notice">
           <div>
             <h2 id="hr-vacancy-status-notice">Reported vacancy</h2>
-            <p>A job seeker reported this vacancy. It is hidden from job discovery, and editing and deletion are paused while an administrator reviews it.</p>
+            <p>A job seeker reported this vacancy. It remains visible to job seekers until its closing date or until an administrator deactivates it. Editing and deletion are paused during the review.</p>
           </div>
         </section>
       )}

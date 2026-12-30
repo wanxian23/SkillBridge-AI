@@ -16,7 +16,7 @@ export default function RequireVerifiedRecruiter({ children }) {
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
   const canOpenBeforeApproval =
-    ['/hr/company', '/hr/company/edit', '/hr/notifications'].includes(location.pathname)
+    ['/hr/company', '/hr/company/edit', '/hr/notifications', '/hr/support'].includes(location.pathname)
     || location.pathname.startsWith('/hr/verification')
 
   useEffect(() => {

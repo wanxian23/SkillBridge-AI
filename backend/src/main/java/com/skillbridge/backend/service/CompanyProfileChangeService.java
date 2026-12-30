@@ -104,7 +104,7 @@ public class CompanyProfileChangeService {
         }
         Request request = changes.find(requestId).orElseThrow(() -> new IllegalArgumentException(
                 "The company must have an approved verification before requesting profile changes."));
-        notifications.notifyRole("A", "Company profile request needs review",
+        notifications.notifyRole("A", "Company Profile Request Needs Review",
                 request.companyName() + " submitted a company profile change request (" + request.id() + ").",
                 "/admin/company-profile-changes");
         return request;
@@ -144,14 +144,14 @@ public class CompanyProfileChangeService {
         }
         Request updated = get(id);
         String title = switch (updated.status()) {
-            case "APPROVED" -> "Company profile changes approved";
-            case "REJECTED" -> "Company profile changes rejected";
-            default -> "Company profile changes need updates";
+            case "APPROVED" -> "Company Profile Changes Approved";
+            case "REJECTED" -> "Company Profile Changes Rejected";
+            default -> "Company Profile Changes Need Updates";
         };
         String message = "Your company profile request " + updated.id() + " was "
                 + updated.status().toLowerCase(Locale.ROOT).replace('_', ' ') + ".";
         if (updated.reason() != null && !updated.reason().isBlank()) {
-            message += " Admin note: " + updated.reason();
+            message += "\n\nAdmin note: " + updated.reason();
         }
         notifications.notifyUser(changes.recruiterId(id), title, message, "/hr/company");
         return updated;

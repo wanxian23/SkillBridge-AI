@@ -43,6 +43,8 @@ import SkillCategoriesPage from '../pages/admin/SkillCategoriesPage'
 import ReportsPage from '../pages/admin/ReportsPage'
 import HrWorkspace from '../pages/hr/HrWorkspace'
 import NotificationsPage from '../pages/NotificationsPage'
+import HelpAndFeedbackPage from '../pages/HelpAndFeedbackPage'
+import SupportManagementPage from '../pages/admin/SupportManagementPage'
 import RequireRole from '../components/auth/RequireRole'
 import RequireVerifiedRecruiter from '../components/auth/RequireVerifiedRecruiter'
 
@@ -71,6 +73,7 @@ export default function AppRoutes() {
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="support" element={<HelpAndFeedbackPage />} />
           <Route path="jobs" element={<BrowseJobPage />} />
           <Route path="jobs/:jobId" element={<JobDetailsPage />} />
           <Route path="jobs/:jobId/apply" element={<ReviewApplicationPage />} />
@@ -137,6 +140,7 @@ export default function AppRoutes() {
           <Route path="learning/skills" element={<Navigate to="/admin/skills" replace />} />
           <Route path="skills" element={<SkillCategoriesPage />} />
           <Route path="reports" element={<ReportsPage />} />
+          <Route path="support" element={<SupportManagementPage />} />
           <Route path="learning/:id/edit" element={<ResourceEditorPage />} />
         </Route>
       </Routes>

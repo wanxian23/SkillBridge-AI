@@ -122,7 +122,7 @@ public class LearningResourceService {
                 }
             }
             recipients.forEach((userId, roadmapId) -> notifications.notifyUser(userId,
-                    "A learning resource is ready", "“" + saved.getTitle() + "” is now available for a skill in your roadmap.",
+                    "A Learning Resource Is Ready", "“" + saved.getTitle() + "” is now available for a skill in your roadmap.",
                     "/jobseeker/learning-roadmap/" + roadmapId));
         }
         return toResponse(saved);

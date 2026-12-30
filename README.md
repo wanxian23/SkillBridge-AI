@@ -97,15 +97,25 @@ All three roles can open the notification inbox and mark items read or unread.
 
 The dashboard loads the highest-scoring open vacancy the job seeker has yet to apply for, priority gaps from their latest saved analysis, and progress on a saved roadmap. Profile completeness counts five sections: personal information, career direction, job preferences, education, and skills. The dashboard uses the signed-in job seeker's records through `GET /api/job-seekers/dashboard`.
 
+### Help and feedback
+
+Job seekers and recruiters can open **Help & Feedback** from their sidebar to search published FAQs, report a bug, or suggest an improvement. Recruiters can use it while company verification is pending.
+
+Administrators use **Support Management** to filter, review, and reopen feedback and to create, edit, publish, or unpublish FAQs. Each FAQ can be published for job seekers, recruiters, or both. The inbox and FAQ lists display six entries per page.
+
+For existing databases, apply [migration 029](database/migrations/029_support_center.sql) to create the support tables, then [migration 030](database/migrations/030_faq_audience.sql) to add FAQ visibility. Existing FAQs remain available to both roles.
+
 ### Vacancy reports and moderation
 
 Job seekers can use the flag beside the bookmark on Job Details to submit a reason. A reported vacancy stays available to job seekers until an admin deactivates it. Only job seekers who submitted a report see the under-review notice. After deactivation, existing applicants can still view the vacancy and their applications. In **Vacancy moderation**, admins can deactivate or restore a listing. Restoring retains the original report and returns a deactivated vacancy to job discovery if the closing date has not passed.
 
 Each job seeker can report a vacancy once per review round. Restoring the vacancy starts a new round so the same job seeker can submit a new report while earlier reports remain in history.
 
+The first report adds the vacancy to the moderation queue. Once three distinct job seekers report it in the same review round, active admins and the recruiter receive one in-app alert. If an admin deactivates the vacancy, the recruiter, existing applicants, and job seekers who reported it in the current round receive a deactivation alert. Both alerts also send email when SMTP is configured. Apply [migration 028](database/migrations/028_vacancy_report_alert_round.sql) to an existing database to track which round has already triggered a threshold alert.
+
 Apply [migration 016](database/migrations/016_vacancy_reports.sql), [migration 017](database/migrations/017_pause_reported_vacancies.sql), and [migration 018](database/migrations/018_vacancy_report_rounds.sql) once, in order, to an existing database. Fresh Docker volumes use the updated schema.
 
-Apply [migration 019](database/migrations/019_vacancy_report_review_index.sql) to an existing database to index the admin's paginated vacancy reports. The review page shows five reports at a time, with the newest reports in the current round first.
+Apply [migration 019](database/migrations/019_vacancy_report_review_index.sql) to an existing database to index the admin's paginated vacancy reports. The review page has separate views for current and previous reviews, each showing five reports per page.
 
 Apply [migration 020](database/migrations/020_application_decision_message.sql) before starting the updated backend on an existing database. Recruiters must enter a message when shortlisting, approving, or rejecting an applicant. The applicant can read the message for their current decision in My Applications.
 
@@ -600,6 +610,8 @@ Fetch a fresh CSRF token after registration, sign-in, or confirmation. After con
 The collection's **Google Identity Services** folder accepts a fresh ID token issued for this app's Google Web client ID in the local `googleCredential` variable. Use the configured web app for the complete Google popup flow. The **Link Google account** request also requires a signed-in SkillBridge session.
 
 Use the role-specific folders to test vacancies and learning roadmaps, application submissions and resume copies, notifications, HR document previews, admin report data, and mock interview questions and feedback. Sign in with the right test role, use IDs returned by the list requests, and fetch a fresh CSRF token for write requests. PDF and Excel report generation and browser media controls are exercised in the web app.
+
+In **Help and feedback**, submit feedback as a job seeker or recruiter, then sign in as an admin to review it and create an FAQ. Set `supportFeedbackId` and `supportFaqId` from the create responses before updating either record. Publish a role-specific FAQ and use **List FAQs for the current role** with each role to verify its visibility. In **Vacancy reports and moderation**, use **Page through vacancy reports** to check the current and previous review rounds.
 
 The Git copy includes the core requests with local variables. The original [SkillBridge AI API collection](https://go.postman.co/collection/50388469-38ad1b24-6430-4c80-87c8-a18d8548151b) is available to teammates with workspace access. When exporting changes for Git, clear live cookie and CSRF values, real credentials, and saved responses containing account data. [Postman import guide](https://learning.postman.com/docs/getting-started/importing-and-exporting/importing-data) · [Postman export guide](https://learning.postman.com/docs/getting-started/importing-and-exporting/exporting-data)
 

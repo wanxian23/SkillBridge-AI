@@ -19,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/admin/learning', label: 'Learning Catalogue', icon: 'map' },
   { to: '/admin/skills', label: 'Skills', icon: 'map' },
   { to: '/admin/reports', label: 'Reports', icon: 'article' },
+  { to: '/admin/support', label: 'Support Management', icon: 'checklist' },
 ]
 
 function getInitials(name) {

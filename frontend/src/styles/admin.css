@@ -1057,8 +1057,7 @@ textarea.adm-input {
   min-width: 0;
 }
 .adm-vacancy-detail-fields dt,
-.adm-vacancy-detail-copy h3,
-.adm-vacancy-report-group h3 {
+.adm-vacancy-detail-copy h3 {
   color: var(--adm-ink);
   font-size: 14px;
   line-height: 1.45;
@@ -1112,24 +1111,25 @@ textarea.adm-input {
 .adm-vacancy-review .adm-decision p { margin-bottom: 6px; }
 .adm-vacancy-report-card ul {
   display: grid;
-  gap: 10px;
   padding: 0;
   margin: 0;
   list-style: none;
 }
 .adm-vacancy-report-card li {
-  padding: 13px 15px;
-  border: 1px solid var(--adm-line);
-  border-radius: 8px;
-  background: var(--adm-surface);
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 6px 16px;
+  align-items: baseline;
+  padding: 12px 0;
 }
-.adm-vacancy-report-group + .adm-vacancy-report-group { margin-top: 6px; }
-.adm-vacancy-report-group h3 { margin: 0 0 12px; }
+.adm-vacancy-report-card li + li { border-top: 1px solid var(--adm-line); }
 .adm-vacancy-report-date {
-  display: block;
-  margin-bottom: 4px;
   color: var(--adm-muted);
   font-size: 13px;
+}
+.adm-vacancy-report-card li > p:only-child { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+  .adm-vacancy-report-card li { grid-template-columns: minmax(0, 1fr); }
 }
 .adm-vacancy-report-heading {
   display: flex;
@@ -1139,13 +1139,32 @@ textarea.adm-input {
   gap: 4px 16px;
 }
 .adm-vacancy-report-card .adm-vacancy-report-count { color: var(--adm-muted); font-size: 13px; }
+.adm-vacancy-report-card .adm-vacancy-report-views { margin: 0; }
 .adm-vacancy-report-pagination {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--adm-line);
+}
+.adm-vacancy-report-page-jump,
+.adm-vacancy-report-page-jump label,
+.adm-vacancy-report-page-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm-vacancy-report-page-jump { flex-wrap: wrap; font-size: 13px; color: var(--adm-muted); }
+.adm-vacancy-report-page-jump input {
+  width: 5.5rem;
+  padding: 7px 8px;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  background: var(--adm-paper);
+  color: var(--adm-ink);
+  font: inherit;
 }
 .adm-vacancy-detail-skills {
   display: grid;

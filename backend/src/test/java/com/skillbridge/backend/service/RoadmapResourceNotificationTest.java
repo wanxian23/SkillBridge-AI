@@ -39,7 +39,7 @@ class RoadmapResourceNotificationTest {
         service.refresh("seeker", "plan");
         service.refresh("seeker", "plan");
 
-        verify(notifications).notifyRole("A", "Learning resources needed",
+        verify(notifications).notifyRole("A", "Learning Resources Needed",
                 "Saved roadmaps are waiting for active resources covering: SQL.", "/admin/learning");
         verifyNoMoreInteractions(notifications);
     }
@@ -65,7 +65,7 @@ class RoadmapResourceNotificationTest {
         service.create(new LearningResourceRequest("SQL Reporting", null, "https://example.test/sql", "COURSE",
                 "BEGINNER", 30, "ACTIVE", List.of("sql", "reporting"), List.of()));
 
-        verify(notifications).notifyUser("seeker", "A learning resource is ready",
+        verify(notifications).notifyUser("seeker", "A Learning Resource Is Ready",
                 "“SQL Reporting” is now available for a skill in your roadmap.", "/jobseeker/learning-roadmap/plan");
         verifyNoMoreInteractions(notifications);
     }

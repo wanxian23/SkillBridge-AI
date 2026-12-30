@@ -163,11 +163,12 @@ public class JobSeekerApplicationService {
         String recruiterId = jdbc.queryForObject("""
                 SELECT RECRUITER_UserID FROM JOB_VACANCY WHERE JobID = ?
                 """, String.class, vacancy);
-        notifications.notifyUser(owner, "Application submitted: " + application.title(),
+        notifications.notifyUser(owner, "Application Submitted: " + application.title(),
                 "Your application for " + application.title() + " at " + application.company() + " was submitted.",
                 "/jobseeker/applications/" + id);
-        notifications.notifyUser(recruiterId, "New applicant: " + application.title(),
-                "A job seeker applied for " + application.title() + ". Review the application in your recruiter workspace.",
+        notifications.notifyUser(recruiterId, "New Applicant: " + application.title(),
+                "A job seeker applied for " + application.title() + ".\n\n"
+                        + "Review the application in your recruiter workspace.",
                 "/hr/applicants");
         return application;
     }

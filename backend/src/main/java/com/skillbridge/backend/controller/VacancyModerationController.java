@@ -46,8 +46,9 @@ public class VacancyModerationController {
 
     @GetMapping("/api/admin/vacancies/{id}/reports")
     public ResponseEntity<VacancyModerationService.ReportPage> reports(@PathVariable String id,
-            @RequestParam(defaultValue = "1") int page) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(moderation.reports(id, page));
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "ALL") VacancyModerationService.ReportScope scope) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(moderation.reports(id, page, scope));
     }
 
     @PostMapping("/api/admin/vacancies/{id}/deactivate")

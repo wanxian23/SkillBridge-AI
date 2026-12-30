@@ -4115,7 +4115,7 @@ html[data-color-mode="dark"] .hr-shell .hr-vacancy-status[data-vacancy-status="C
   color: #a32929;
 }
 
-.hr-vacancy-actions .hr-delete-vacancy:disabled {
+.hr-vacancies-list .hr-vacancy-actions button:disabled {
   opacity: .55;
   cursor: not-allowed;
 }
