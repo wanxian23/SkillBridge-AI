@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authError, authPost, getCurrentUser } from '../../services/auth'
 import GoogleOption from './GoogleOption'
+import GoogleMark from './GoogleMark'
 import AuthMessage from './AuthMessage'
 
 export default function SignOutButton({ className, messageClassName, allowGoogleLink = true }) {
@@ -57,8 +58,11 @@ export default function SignOutButton({ className, messageClassName, allowGoogle
     <>
       {allowGoogleLink && import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() && googleLinked === false && (
         <div>
-          <button type="button" className={className} onClick={() => setShowGoogle(value => !value)}
-            aria-expanded={showGoogle} disabled={pending || linking}>Link Google account</button>
+          <button type="button" className={`${className || ''} sidebar-account-actions__google`} onClick={() => setShowGoogle(value => !value)}
+            aria-expanded={showGoogle} disabled={pending || linking}>
+            <span className="sidebar-account-actions__google-mark"><GoogleMark size={14} /></span>
+            <span>Link Google account</span>
+          </button>
           {showGoogle && <GoogleOption showDivider={false} onCredential={linkGoogle} />}
           {googleStatus && <p role="status">{googleStatus}</p>}
         </div>

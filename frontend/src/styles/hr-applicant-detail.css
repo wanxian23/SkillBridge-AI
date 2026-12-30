@@ -149,6 +149,9 @@ html[data-color-mode='dark'] .hr-applicant-photo-preview .document-preview { --p
   .hr-app-breakdown__check .hr-app-evidence-status { max-width: 8rem; }
 }
 .hr-applicant-detail__resume { display: grid; gap: 16px; }
+.hr-applicant-detail__resume .submitted-resume-pdf iframe {
+  height: 92dvh;
+}
 .hr-applicant-detail .hr-resume-review {
   width: min(100%, 840px);
   margin-inline: auto;

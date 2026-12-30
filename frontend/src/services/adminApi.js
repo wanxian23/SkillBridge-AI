@@ -68,6 +68,7 @@ export const companyEvidenceUrl = (id, kind) =>
 
 const profileChanges = '/admin/company-profile-changes'
 export const listCompanyProfileChanges = (_arg, signal) => read(profileChanges, signal)
+export const getCompanyProfileChange = (id, signal) => read(`${profileChanges}/${encodeURIComponent(id)}`, signal)
 export const saveCompanyProfileChangeDecision = (id, body) =>
   write('put', `${profileChanges}/${encodeURIComponent(id)}/decision`, body)
 export const companyProfileChangeEvidenceUrl = (id, kind) =>

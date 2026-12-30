@@ -96,7 +96,7 @@ function VerificationSteps({ current }) {
   )
 }
 
-function VerificationStatusCard({ status, title, children }) {
+function VerificationStatusCard({ status, title, children, note }) {
   return (
     <section className={`hr-verification-alert ${status} hr-verification-result`}>
       <span className="hr-verification-result__icon"><SideIcon type="shield" /></span>
@@ -104,6 +104,12 @@ function VerificationStatusCard({ status, title, children }) {
         <h2>{title}</h2>
         {children}
       </div>
+      {note && (
+        <section className="hr-verification-decision-note">
+          <h3>Administrator’s note</h3>
+          <p>{note}</p>
+        </section>
+      )}
     </section>
   )
 }
@@ -572,15 +578,12 @@ export function VerificationPage({ page, go, onVerificationChange, editingAfterR
           <PageHeading title={step === 5 ? 'Company verification rejected' : 'Changes requested'}
             subtitle="Review the administrator’s decision before resubmitting." />
           <VerificationStatusCard status={step === 5 ? 'rejected' : 'changes-requested'}
-            title={step === 5 ? 'Rejected' : 'Changes requested'}>
+            title={step === 5 ? 'Rejected' : 'Changes requested'}
+            note={verification?.decisionReason?.trim() || 'No reason was provided.'}>
             {submittedProfile.registeredCompanyName && <strong>{submittedProfile.registeredCompanyName}</strong>}
             {verification?.reviewedAt && (
               <time dateTime={verification.reviewedAt}>Reviewed {readableDate(verification.reviewedAt)}</time>
             )}
-            <dl className="hr-verification-decision-note">
-              <dt>Administrator’s note</dt>
-              <dd>{verification?.decisionReason || 'No reason was provided.'}</dd>
-            </dl>
           </VerificationStatusCard>
           <section className="hr-card hr-verification-info">
             <strong>{step === 5 ? 'Prepare a new submission' : 'Update your submission'}</strong>

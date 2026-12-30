@@ -79,32 +79,6 @@ const companyFields = [
   { name: 'companyDescription', label: 'About the company', multiline: true, rows: 4 },
 ]
 
-const dismissedChangeRequestStorageKey = 'skillbridge.hr.dismissed-profile-change-request'
-
-function readDismissedChangeRequestId() {
-  try {
-    return window.localStorage.getItem(dismissedChangeRequestStorageKey)
-  } catch {
-    return null
-  }
-}
-
-function saveDismissedChangeRequestId(requestId) {
-  try {
-    window.localStorage.setItem(dismissedChangeRequestStorageKey, requestId)
-  } catch {
-    // Keep the status usable when browser storage is unavailable.
-  }
-}
-
-function clearDismissedChangeRequestId() {
-  try {
-    window.localStorage.removeItem(dismissedChangeRequestStorageKey)
-  } catch {
-    // Reopening the status still works for the current page session.
-  }
-}
-
 function ProfileField({
   label,
   name,
@@ -150,7 +124,7 @@ function ProfileField({
   )
 }
 
-function ProfileFields({ fields, profile, onChange }) {
+function ProfileFields({ fields, profile, onChange, publicCompany = false }) {
   if (onChange) {
     return fields.map(field => (
       <ProfileField
@@ -163,16 +137,20 @@ function ProfileFields({ fields, profile, onChange }) {
   }
 
   return (
-    <dl className="hr-company-profile-details">
+    <dl className={`hr-company-profile-details${publicCompany ? ' hr-company-public-details' : ''}`}>
       {fields.map(({ name, label, type }) => {
         const value = profile[name]
         return (
-          <div key={name} className={name === 'companyAddress' || name === 'companyDescription' ? 'hr-company-profile-details__wide' : undefined}>
+          <div key={name} data-field={name}>
             <dt>{label}</dt>
             <dd>
               {type === 'url' && /^https?:\/\//i.test(value || '') ? (
                 <a href={value} target="_blank" rel="noopener noreferrer">
                   {value}
+                  {publicCompany && <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+                    strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 3h4v4m0-4L7 9m0-5H4a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V9" />
+                  </svg>}
                 </a>
               ) : (
                 value || <span className="hr-company-profile-details__missing">Not provided</span>
@@ -185,72 +163,73 @@ function ProfileFields({ fields, profile, onChange }) {
   )
 }
 
-function ProfileChangeRequestStatus({ request, onDismiss }) {
-  const isApproved = request.status === 'APPROVED'
+const profileChangeStatusLabels = {
+  PENDING: 'Pending review',
+  APPROVED: 'Approved',
+  CHANGES_REQUESTED: 'Changes requested',
+  REJECTED: 'Rejected',
+}
+
+function ProfileChangeRequestStatus({ request }) {
+  const dismissible = request.status === 'APPROVED' || request.status === 'REJECTED'
+  const dismissalKey = `skillbridge.hr.dismissed-${request.status.toLowerCase()}-profile-change`
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return dismissible && window.localStorage.getItem(dismissalKey) === String(request.id)
+    } catch {
+      return false
+    }
+  })
+  const pending = request.status === 'PENDING'
   const registeredNameChanged = request.currentRegisteredCompanyName
     && request.requestedRegisteredCompanyName
     && request.currentRegisteredCompanyName !== request.requestedRegisteredCompanyName
   const requestLabel = registeredNameChanged
     ? 'SSM company name update'
-    : request.requestType === 'SSM_DOCUMENT_UPDATE'
-      ? 'SSM document update'
-      : 'Profile change request'
-  const statusLabel = request.status.replaceAll('_', ' ')
-  const reviewedDate = request.reviewedAt
-    ? new Date(request.reviewedAt).toLocaleString()
-    : null
+    : request.requestType === 'SSM_DOCUMENT_UPDATE' ? 'SSM document update' : 'Profile change request'
+  const currentDetails = registeredNameChanged
+    ? 'Your current registered company name and SSM document'
+    : request.requestType === 'SSM_DOCUMENT_UPDATE' ? 'Your approved SSM document' : 'Your approved representative and address'
+  const date = request.reviewedAt || request.submittedAt
+  const note = request.reason?.trim()
 
-  if (isApproved) {
-    return (
-      <section className="hr-profile-change-approved" data-status={request.status}>
-        <div>
-          <strong>Latest {requestLabel.toLowerCase()} · Approved</strong>
-          <span>
-            Reference {request.id}
-            {reviewedDate && ` · Reviewed ${reviewedDate}`}
-          </span>
-        </div>
-        {request.reason && (
-          <details>
-            <summary>Admin note</summary>
-            <p>{request.reason}</p>
-          </details>
-        )}
-        <button
-          type="button"
-          className="hr-profile-change-close"
-          aria-label="Hide request status"
-          title="Hide request status"
-          onClick={onDismiss}
-        >
-          ×
-        </button>
-      </section>
-    )
+  function dismissStatus() {
+    setDismissed(true)
+    try {
+      window.localStorage.setItem(dismissalKey, String(request.id))
+    } catch {
+      // The status can still be dismissed for the current page.
+    }
   }
 
-  const statusMessage = request.status === 'PENDING'
-    ? request.requestType === 'SSM_DOCUMENT_UPDATE'
-      ? registeredNameChanged
-        ? 'Your current registered company name and SSM document remain active until an administrator reviews this request.'
-        : 'The currently approved SSM document remains active until an administrator reviews this request.'
-      : 'The approved representative or address remains active until an administrator reviews this request.'
-    : request.reason || 'The administrator has reviewed this request.'
+  if (dismissible && dismissed) return null
 
   return (
-    <section className="hr-profile-change-status" data-status={request.status}>
-      <strong>{requestLabel} · {statusLabel}</strong>
-      <p>{statusMessage}</p>
-      <small>Reference {request.id}</small>
-      <button
-        type="button"
-        className="hr-profile-change-close"
-        aria-label="Hide request status"
-        title="Hide request status"
-        onClick={onDismiss}
-      >
-        ×
-      </button>
+    <section className="hr-profile-change-status" data-status={request.status} aria-label={requestLabel}>
+      <span className="hr-profile-change-icon"><SideIcon type="document" /></span>
+      <div className="hr-profile-change-content">
+        <header>
+          <h2>{requestLabel}</h2>
+          <span className="hr-profile-change-badge">{profileChangeStatusLabels[request.status] ?? request.status}</span>
+        </header>
+        <div className="hr-profile-change-meta">
+          <span>Reference {request.id}</span>
+          {date && <time dateTime={date}>
+            {request.reviewedAt ? 'Reviewed' : 'Submitted'} {new Date(date).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })}
+          </time>}
+        </div>
+        {pending && <p className="hr-profile-change-pending">{currentDetails} will stay in use until the review is complete.</p>}
+        {note && !pending && (
+          <section className="hr-profile-change-note">
+            <h3>Administrator’s note</h3>
+            <p>{note}</p>
+          </section>
+        )}
+      </div>
+      {dismissible && (
+        <button type="button" className="hr-profile-change-dismiss" onClick={dismissStatus}
+          aria-label="Dismiss request status">×</button>
+      )}
     </section>
   )
 }
@@ -259,9 +238,6 @@ export function CompanyProfilePage({ go, editing, onSaved }) {
   const [profile, setProfile] = useState(null)
   const [initialProfile, setInitialProfile] = useState(null)
   const [changeRequest, setChangeRequest] = useState(null)
-  const [dismissedChangeRequestId, setDismissedChangeRequestId] = useState(
-    readDismissedChangeRequestId,
-  )
   const [status, setStatus] = useState('NOT_SUBMITTED')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -390,18 +366,6 @@ export function CompanyProfilePage({ go, editing, onSaved }) {
 
   const copy = verificationCopy[status] || verificationCopy.NOT_SUBMITTED
 
-  function dismissChangeRequest() {
-    if (!changeRequest) return
-    const requestId = String(changeRequest.id)
-    saveDismissedChangeRequestId(requestId)
-    setDismissedChangeRequestId(requestId)
-  }
-
-  function showChangeRequest() {
-    clearDismissedChangeRequestId()
-    setDismissedChangeRequestId(null)
-  }
-
   if (loading) {
     return <p role="status">Loading company profile…</p>
   }
@@ -444,7 +408,8 @@ export function CompanyProfilePage({ go, editing, onSaved }) {
           Public company information
         </h2>
         <div className={editing ? 'hr-form-grid' : undefined}>
-          <ProfileFields fields={companyFields} profile={profile} onChange={editing ? updateField : undefined} />
+          <ProfileFields fields={companyFields} profile={profile} onChange={editing ? updateField : undefined}
+            publicCompany={!editing} />
         </div>
       </section>
     </>
@@ -471,22 +436,7 @@ export function CompanyProfilePage({ go, editing, onSaved }) {
       )}
 
       {error && <p className="hr-form-error" role="alert">{error}</p>}
-      {changeRequest && (
-        String(changeRequest.id) === dismissedChangeRequestId ? (
-          <button
-            type="button"
-            className="hr-profile-change-reopen"
-            onClick={showChangeRequest}
-          >
-            Show latest request status
-          </button>
-        ) : (
-          <ProfileChangeRequestStatus
-            request={changeRequest}
-            onDismiss={dismissChangeRequest}
-          />
-        )
-      )}
+      {changeRequest && <ProfileChangeRequestStatus key={`${changeRequest.id}:${changeRequest.status}`} request={changeRequest} />}
 
       {editing ? (
         <form

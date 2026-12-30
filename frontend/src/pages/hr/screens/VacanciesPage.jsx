@@ -261,13 +261,6 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
         ))}
       </section>
 
-      <aside className="hr-vacancy-guidance">
-        <h2>Clear requirements lead to better matches</h2>
-        <p>
-          Keep responsibilities separate from skills, education and experience
-          requirements. Your company must be verified before publishing.
-        </p>
-      </aside>
       {vacancyToDelete && (
         <AuthMessage
           label="Confirmation"
@@ -603,7 +596,20 @@ export function VacancyEditorPage({ page, flash, go }) {
     }))
   }
 
+  function experienceValidationError() {
+    const months = Number(vacancy.minimumExperienceMonths)
+    if (['PREFERRED', 'REQUIRED'].includes(vacancy.experienceType) && (!Number.isInteger(months) || months < 1)) {
+      return 'Enter at least 1 whole month for Preferred or Required experience.'
+    }
+    return ''
+  }
+
   function confirmPublish() {
+    const experienceError = experienceValidationError()
+    if (experienceError) {
+      setError(experienceError)
+      return
+    }
     if (vacancy.salaryMin === '' || vacancy.salaryMax === '') {
       setError('Enter both the minimum and maximum monthly salary before saving a published vacancy.')
       return
@@ -618,6 +624,12 @@ export function VacancyEditorPage({ page, flash, go }) {
 
   async function save(status) {
     if (saving) return
+    const experienceError = experienceValidationError()
+    if (experienceError) {
+      setPublishDialog(null)
+      setError(experienceError)
+      return
+    }
     setSaving(true)
     setError('')
     const request = {
@@ -630,7 +642,12 @@ export function VacancyEditorPage({ page, flash, go }) {
     }
 
     try {
-      await saveRecruiterVacancy(request, vacancyId)
+      const savedVacancy = await saveRecruiterVacancy(request, vacancyId)
+      if (!savedVacancy?.id || savedVacancy.status !== status) {
+        setPublishDialog(null)
+        setError('The server did not confirm the vacancy was saved. Check your vacancy list before trying again.')
+        return
+      }
       if (status === 'PUBLISHED') {
         setPublishDialog('success')
       } else {
@@ -801,7 +818,7 @@ export function VacancyEditorPage({ page, flash, go }) {
                     aria-pressed={vacancy.experienceType === code}
                     onClick={() => updateField('experienceType', code)}
                   >
-                    <i>{vacancy.experienceType === code ? '●' : '○'}</i>
+                    <i aria-hidden="true">{vacancy.experienceType === code ? '●' : '○'}</i>
                     <strong>{option}</strong>
                   </button>
                 ))}

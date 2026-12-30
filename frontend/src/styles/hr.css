@@ -4933,7 +4933,6 @@ html[data-color-mode="dark"] .hr-shell .hr-vacancy-status[data-vacancy-status="C
   overflow-wrap: anywhere;
 }
 
-.hr-profile-change-status,
 .hr-profile-change-form {
   padding: 18px 20px;
   border-radius: 10px;
@@ -4941,119 +4940,10 @@ html[data-color-mode="dark"] .hr-shell .hr-vacancy-status[data-vacancy-status="C
   color: #284b94;
 }
 
-.hr-profile-change-status {
-  position: relative;
-  padding-right: 58px;
-}
-
-.hr-profile-change-status strong {
-  display: block;
-  margin: 0 0 5px;
-  color: #234db0;
-  font-size: 16px;
-}
-
-.hr-profile-change-status p,
 .hr-profile-change-form > p {
   margin: 0;
   color: #405773;
   font-size: 14px;
-}
-
-.hr-profile-change-status small {
-  display: block;
-  margin-top: 6px;
-  color: #647892;
-}
-
-.hr-profile-change-approved {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 58px 12px 16px;
-  border: 1px solid #c8eadd;
-  border-radius: 10px;
-  background: #e9f7f1;
-  color: #17624f;
-}
-
-.hr-profile-change-approved > div {
-  display: grid;
-  gap: 3px;
-}
-
-.hr-profile-change-approved strong {
-  font-size: 14px;
-}
-
-.hr-profile-change-approved span {
-  color: #4c6076;
-  font-size: 12px;
-}
-
-.hr-profile-change-approved details {
-  color: #315c4f;
-  font-size: 12px;
-}
-
-.hr-profile-change-approved summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.hr-profile-change-approved details p {
-  margin: 6px 0 0;
-}
-
-.hr-profile-change-close {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: currentColor;
-  cursor: pointer;
-  font-size: 22px;
-  line-height: 1;
-}
-
-.hr-profile-change-close:hover {
-  background: rgb(0 0 0 / 7%);
-}
-
-.hr-profile-change-close:focus-visible,
-.hr-profile-change-reopen:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
-.hr-profile-change-reopen {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #234db0;
-  cursor: pointer;
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-}
-
-.hr-profile-change-reopen:hover {
-  text-decoration: underline;
-}
-
-@media (max-width: 620px) {
-  .hr-profile-change-approved {
-    align-items: flex-start;
-    flex-direction: column;
-  }
 }
 
 .hr-profile-change-form {
@@ -5458,23 +5348,6 @@ html[data-color-mode="dark"] .hr-shell .hr-vacancy-status[data-vacancy-status="C
   color: #865400;
 }
 
-.hr-verification-alert .hr-verification-decision-note {
-  margin: 20px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.hr-verification-decision-note dt {
-  font-weight: 600;
-  color: var(--hr-ink);
-}
-
-.hr-verification-decision-note dd {
-  margin: 8px 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .hr-verification-info {
   min-height: 100px;
   padding: 20px;
@@ -5592,36 +5465,6 @@ html[data-color-mode="dark"] .hr-shell .hr-vacancy-status[data-vacancy-status="C
   height: 48px;
   min-width: 260px;
   font-size: 14px;
-}
-
-/*Vacancies - Publishing guidance frame 254:391*/
-
-.hr-vacancy-guidance {
-  width: 100%;
-  min-height: 115px;
-  margin-top: 24px;
-  padding: 24px;
-  background: #e8efff;
-  border: 1px solid #dfe7ec;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  color: #14263b;
-}
-
-.hr-vacancy-guidance h2 {
-  margin: 0;
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 600;
-}
-
-.hr-vacancy-guidance p {
-  margin: 0;
-  font-size: 16px;
-  line-height: 23px;
-  color: #4c6076;
 }
 
 .hr-content:has(.hr-all-applicants-title)>.hr-dashboard-context {

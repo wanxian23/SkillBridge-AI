@@ -153,6 +153,19 @@ html[data-color-mode='dark'] .document-preview.js-submitted-resume-preview {
   background: var(--js-tint);
   font-weight: 600;
 }
+.js-application-detail .js-application-timeline li[data-state='current'][data-status='SHORTLISTED'] {
+  --shortlisted-ink: #59318b;
+  --shortlisted-tint: #eee4fa;
+  color: var(--shortlisted-ink);
+}
+.js-application-detail .js-application-timeline li[data-state='current'][data-status='SHORTLISTED'] .js-application-timeline__current {
+  background: var(--shortlisted-tint);
+  color: var(--shortlisted-ink);
+}
+html[data-color-mode='dark'] .js-application-detail .js-application-timeline li[data-state='current'][data-status='SHORTLISTED'] {
+  --shortlisted-ink: #dec8fc;
+  --shortlisted-tint: #432f60;
+}
 .js-application-detail__submission { gap: 24px; }
 .js-application-detail .js-application-detail__details { align-content: start; gap: 16px; }
 .js-application-detail__resume,

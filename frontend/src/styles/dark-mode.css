@@ -401,6 +401,16 @@ html[data-color-mode='dark'] .admin-shell {
 }
 
 /* adm-paper is a card surface token; sidebar labels need their own light text. */
+html[data-color-mode='dark'] .adm-company-review-actions .adm-btn--primary:hover:not(:disabled) {
+  background: #c8aff3;
+}
+html[data-color-mode='dark'] .adm-company-review-actions .adm-btn--tint:hover:not(:disabled) {
+  background: #413153;
+}
+html[data-color-mode='dark'] .adm-company-review-actions .adm-btn--danger:hover:not(:disabled) {
+  background: #5c3444;
+}
+
 html[data-color-mode='dark'] .admin-shell .adm-logo,
 html[data-color-mode='dark'] .admin-shell .adm-nav-link:not(.is-active),
 html[data-color-mode='dark'] .admin-shell .adm-demo-user {
@@ -520,7 +530,7 @@ html[data-color-mode='dark'] .adm-account-status[data-status='BANNED'] {
   border-color: #604163;
 }
 
-html[data-color-mode='dark'] .adm-account-directory .adm-btn--account-review {
+html[data-color-mode='dark'] .admin-shell .adm-btn--account-review {
   background: #3e3120;
   color: #ffdd91;
   border-color: #675331;
@@ -530,31 +540,6 @@ html[data-color-mode='dark'] .adm-account-directory .adm-btn--account-restore {
   background: #1c3933;
   color: #a9e2ce;
   border-color: #345b50;
-}
-
-html[data-color-mode='dark'] .admin-shell .adm-profile-change-tools {
-  border-color: var(--adm-line);
-  background: var(--adm-paper);
-}
-
-html[data-color-mode='dark'] .admin-shell .adm-profile-change-search {
-  color: var(--adm-ink);
-}
-
-html[data-color-mode='dark'] .admin-shell .adm-profile-change-filters button:not(.is-active) {
-  border-color: #465064;
-  background: #252d3b;
-  color: #d0baf4;
-}
-
-html[data-color-mode='dark'] .admin-shell .adm-profile-change-filters button:not(.is-active) span {
-  background: #39445a;
-}
-
-html[data-color-mode='dark'] .admin-shell .adm-profile-change-filters button.is-active {
-  border-color: #8060b4;
-  background: #68499a;
-  color: #fff;
 }
 
 html[data-color-mode='dark'] .adm-input,
@@ -743,7 +728,6 @@ html[data-color-mode='dark'] .hr-shell .hr-content [class*='-card'],
 html[data-color-mode='dark'] .hr-shell .hr-content .hr-applicant-row,
 html[data-color-mode='dark'] .hr-shell .hr-content .hr-applicant-note,
 html[data-color-mode='dark'] .hr-shell .hr-content .hr-vacancies-list,
-html[data-color-mode='dark'] .hr-shell .hr-content .hr-vacancy-guidance,
 html[data-color-mode='dark'] .hr-shell .hr-content .hr-draft-banner,
 html[data-color-mode='dark'] .hr-shell .hr-content .hr-tips {
   border-color: var(--hr-line);
@@ -893,8 +877,6 @@ html[data-color-mode='dark'] .hr-shell .hr-vacancy-actions .hr-delete-vacancy:en
   background: #50323b;
 }
 
-html[data-color-mode='dark'] .hr-shell .hr-vacancy-guidance h2,
-html[data-color-mode='dark'] .hr-shell .hr-vacancy-guidance p,
 html[data-color-mode='dark'] .hr-shell .hr-tips strong,
 html[data-color-mode='dark'] .hr-shell .hr-tips p,
 html[data-color-mode='dark'] .hr-shell .hr-draft-banner strong,
@@ -908,8 +890,7 @@ html[data-color-mode='dark'] .hr-shell .hr-button:not(.secondary):not(.danger):n
 
 html[data-color-mode='dark'] .hr-shell .hr-company-verification-status[data-status='APPROVED'],
 html[data-color-mode='dark'] .hr-shell .hr-verification-alert.approved,
-html[data-color-mode='dark'] .hr-shell .hr-approved-panel,
-html[data-color-mode='dark'] .hr-shell .hr-profile-change-approved {
+html[data-color-mode='dark'] .hr-shell .hr-approved-panel {
   border-color: #326452;
   background: #1c3e36;
   color: #b6ebd1;
@@ -917,8 +898,7 @@ html[data-color-mode='dark'] .hr-shell .hr-profile-change-approved {
 
 html[data-color-mode='dark'] .hr-shell .hr-company-verification-status[data-status='APPROVED'] p,
 html[data-color-mode='dark'] .hr-shell .hr-verification-alert.approved p,
-html[data-color-mode='dark'] .hr-shell .hr-approved-panel small,
-html[data-color-mode='dark'] .hr-shell .hr-profile-change-approved span {
+html[data-color-mode='dark'] .hr-shell .hr-approved-panel small {
   color: #c3dacf;
 }
 
@@ -1028,21 +1008,31 @@ html[data-color-mode='dark'] .hr-shell .hr-applications-ui .hr-app-decision .hr-
 }
 
 html[data-color-mode='dark'] .hr-shell .hr-app-decision .hr-app-success { color: #9de4c0; }
-html[data-color-mode='dark'] .hr-shell .hr-app-error { color: #ffadb4 !important; }
+html[data-color-mode='dark'] :is(.hr-shell, .auth-message) .hr-app-error { color: #ffadb4 !important; }
 
-html[data-color-mode='dark'] .hr-shell .hr-app-decision-message {
-  color: var(--app-ink);
+html[data-color-mode='dark'] .auth-message .hr-app-decision-message {
+  color: inherit;
 }
 
-html[data-color-mode='dark'] .hr-shell .hr-app-decision-message [aria-hidden] { color: #ffadb4; }
+html[data-color-mode='dark'] .auth-message .hr-app-decision-message [aria-hidden] { color: #ffadb4; }
 
-html[data-color-mode='dark'] .hr-shell :is(.hr-app-decision-message textarea, .hr-app-assistant-compose input) {
+html[data-color-mode='dark'] .auth-message .hr-app-decision-message textarea {
+  border-color: #52677d;
+  background: #111d2a;
+  color: inherit;
+}
+
+html[data-color-mode='dark'] .auth-message .hr-app-decision-message textarea::placeholder {
+  color: #aabbd0;
+}
+
+html[data-color-mode='dark'] .hr-shell .hr-app-assistant-compose input {
   border-color: var(--app-line);
   background: var(--hr-canvas);
   color: var(--app-ink);
 }
 
-html[data-color-mode='dark'] .hr-shell :is(.hr-app-decision-message textarea, .hr-app-assistant-compose input)::placeholder {
+html[data-color-mode='dark'] .hr-shell .hr-app-assistant-compose input::placeholder {
   color: var(--app-muted);
 }
 

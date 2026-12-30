@@ -48,9 +48,9 @@ function CompanyReview({ company }) {
             <>
               <p>Check the company registration and the representative’s authority before approving.</p>
               {!hasEvidence && <p>Approval requires both documents and the recruiter’s declaration.</p>}
-              <Button onClick={() => setConfirming(true)} disabled={!hasEvidence || saving}>Approve company</Button>
-              <Button variant="tint" to={`${base}/request-changes`}>Request changes</Button>
-              <Button variant="danger" to={`${base}/reject`}>Reject submission</Button>
+              <Button icon="checklist" iconPosition="start" onClick={() => setConfirming(true)} disabled={!hasEvidence || saving}>Approve company</Button>
+              <Button icon="article" iconPosition="start" variant="tint" to={`${base}/request-changes`}>Request changes</Button>
+              <Button icon="suspend" iconPosition="start" variant="danger" to={`${base}/reject`}>Reject submission</Button>
             </>
           ) : <Button to={`${base}/decision`}>View decision</Button>}
         </Card>

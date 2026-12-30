@@ -99,7 +99,29 @@
 .hr-verification-screen .hr-verification-alert.changes-requested { --verification-status-bg: #fff3d6; --verification-status-ink: #795115; }
 .hr-verification-screen .hr-verification-alert.rejected { --verification-status-bg: #fff0f0; --verification-status-ink: #952e3a; }
 .hr-shell .hr-verification-screen .hr-verification-alert > :is(strong, p, dl) { color: inherit; }
-.hr-verification-screen .hr-verification-decision-note { border-color: currentColor; }
+.hr-verification-screen .hr-verification-decision-note {
+  grid-column: 2;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin-block-start: 4px;
+  padding-block-start: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--verification-status-ink) 25%, transparent);
+}
+.hr-verification-decision-note h3 {
+  margin: 0;
+  color: var(--verification-status-ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.hr-verification-decision-note p {
+  margin: 0;
+  color: var(--hr-ink);
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .hr-verification-screen .hr-verification-alert > p { font-size: 15px; }
 .hr-verification-screen .hr-submission-status .hr-submission-fields { margin-top: 12px; }
 .hr-verification-screen .hr-submission-status :is(dt, dd) { color: inherit; }
@@ -108,10 +130,14 @@
   font-size: 20px;
   line-height: 1.35;
 }
-.hr-verification-screen .hr-verification-result { display: flex; align-items: flex-start; gap: 14px; }
+.hr-verification-screen .hr-verification-result {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
 .hr-verification-result__icon {
   display: grid;
-  flex: 0 0 40px;
   place-items: center;
   height: 40px;
   border: 1px solid currentColor;
@@ -156,8 +182,6 @@ html[data-color-mode='dark'] .hr-shell .hr-verification-screen {
 html[data-color-mode='dark'] .hr-shell .hr-verification-alert.status { --verification-status-bg: #243654; }
 html[data-color-mode='dark'] .hr-shell .hr-verification-alert.rejected { --verification-status-bg: #42282f; --verification-status-ink: #ffc6ce; }
 html[data-color-mode='dark'] .hr-shell .hr-verification-alert.changes-requested { --verification-status-bg: #3d3020; --verification-status-ink: #f8ddab; }
-html[data-color-mode='dark'] .hr-shell .hr-verification-alert .hr-verification-decision-note { background: rgb(0 0 0 / 15%); }
-html[data-color-mode='dark'] .hr-shell .hr-verification-alert .hr-verification-decision-note :is(dt, dd) { color: inherit; }
 
 @media (max-width: 960px) {
   .hr-shell .hr-verification-screen .hr-verification-docs,

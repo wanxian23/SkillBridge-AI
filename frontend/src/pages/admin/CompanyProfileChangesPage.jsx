@@ -1,514 +1,272 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import Button from '../../components/admin/Button'
 import Card from '../../components/admin/Card'
+import { CompanyEvidenceCard } from '../../components/admin/CompanySubmissionEvidence'
+import { CompanySubmissionSummary } from '../../components/admin/CompanyRepresentativeDetails'
 import DetailCard from '../../components/admin/DetailCard'
 import FeedbackDialog from '../../components/admin/FeedbackDialog'
+import Field from '../../components/admin/Field'
+import Icon from '../../components/admin/Icon'
 import LoadNotice from '../../components/admin/LoadNotice'
+import ManagementTable from '../../components/admin/ManagementTable'
 import PageHeading from '../../components/admin/PageHeading'
+import SearchFilterBar from '../../components/admin/SearchFilterBar'
+import TableAction from '../../components/admin/TableAction'
+import { companyVerificationDate, companyVerificationLabel } from '../../data/companyVerification'
 import useApiLoad from '../../hooks/useApiLoad'
 import {
   companyProfileChangeEvidenceUrl,
   errorMessage,
+  getCompanyProfileChange,
   listCompanyProfileChanges,
   saveCompanyProfileChangeDecision,
 } from '../../services/adminApi'
 
-const REQUESTS_PER_PAGE = 5
-const REQUEST_VIEWS = {
-  PENDING: 'PENDING',
-  HISTORY: 'HISTORY',
-  ALL: 'ALL',
-}
+const listPath = '/admin/company-profile-changes'
+const pageSize = 5
+const views = [
+  { value: 'pending', label: 'Pending', includes: request => request.status === 'PENDING' },
+  { value: 'history', label: 'Reviewed', includes: request => request.status !== 'PENDING' },
+  { value: 'all', label: 'All Requests', includes: () => true },
+]
+const columns = [
+  { label: 'Company', width: 'minmax(0, 1.35fr)' },
+  { label: 'Request', width: 'minmax(0, 1.15fr)' },
+  { label: 'Last Activity', width: 'minmax(95px, 1fr)' },
+  { label: 'Status', width: 'var(--adm-verification-status-width)' },
+  { label: 'Actions', width: '64px' },
+]
 
-function matchesSearch(request, query) {
-  if (!query) return true
-
-  const searchableValues = [
-    request.companyName,
-    request.id,
-    request.registrationNumber,
-    request.currentRepresentative,
-    request.requestedRepresentative,
-  ]
-
-  return searchableValues.some(value =>
-    value?.toLocaleLowerCase().includes(query),
-  )
-}
-
-function getVisibleRequests(requests, view, search) {
-  const query = search.trim().toLocaleLowerCase()
-  const matchesView = request => {
-    if (view === REQUEST_VIEWS.ALL) return true
-    if (view === REQUEST_VIEWS.PENDING) return request.status === 'PENDING'
-    return request.status !== 'PENDING'
+function requestType(request) {
+  if (request.requestType !== 'SSM_DOCUMENT_UPDATE') return 'Profile detail update'
+  if (request.currentRegisteredCompanyName && request.requestedRegisteredCompanyName
+      && request.currentRegisteredCompanyName !== request.requestedRegisteredCompanyName) {
+    return 'SSM company name update'
   }
-
-  return requests
-    .filter(matchesView)
-    .filter(request => matchesSearch(request, query))
-    .sort((left, right) => {
-      const leftIsPending = left.status === 'PENDING'
-      const rightIsPending = right.status === 'PENDING'
-
-      if (leftIsPending !== rightIsPending) {
-        return Number(rightIsPending) - Number(leftIsPending)
-      }
-
-      return new Date(right.submittedAt) - new Date(left.submittedAt)
-    })
+  return 'SSM document update'
 }
 
-function getDecisionTitle(decision) {
-  if (decision === 'APPROVED') return 'Approve profile update?'
-  if (decision === 'REJECTED') return 'Reject profile update?'
-  return 'Request changes to profile update?'
+function RequestStatus({ status }) {
+  return <span className="adm-verification-status" data-status={status}>{companyVerificationLabel(status)}</span>
 }
 
-function getDecisionMessage(decision, documentOnly) {
-  if (decision !== 'APPROVED') {
-    return 'The approved company profile will remain unchanged.'
+export default function CompanyProfileChangesPage() {
+  const [params, setParams] = useSearchParams()
+  const [attempt, setAttempt] = useState(0)
+  const result = useApiLoad(listCompanyProfileChanges, undefined, attempt)
+  const requests = result.data ?? []
+  const view = views.find(option => option.value === params.get('view')) ?? views[0]
+  const search = params.get('q') ?? ''
+  const query = search.trim().toLowerCase()
+  const visible = requests.filter(view.includes).filter(request =>
+    !query || [request.companyName, request.id, request.registrationNumber, request.currentRepresentative, request.requestedRepresentative]
+      .some(value => value?.toLowerCase().includes(query)))
+    .sort((a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING') || Date.parse(b.submittedAt) - Date.parse(a.submittedAt))
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize))
+  const page = Math.min(pageCount, Math.max(1, Number.parseInt(params.get('page'), 10) || 1))
+  const start = (page - 1) * pageSize
+  const rows = visible.slice(start, start + pageSize).map(request => {
+    const pending = request.status === 'PENDING'
+    return {
+      key: request.id,
+      cells: [
+        <div className="adm-verification-company"><strong>{request.companyName}</strong><span>{request.id}</span></div>,
+        <div className="adm-verification-company"><strong>{requestType(request)}</strong>
+          {request.registrationNumber && <span>SSM {request.registrationNumber}</span>}
+        </div>,
+        <div className="adm-verification-activity">
+          <strong>{companyVerificationDate(request.reviewedAt || request.submittedAt)}</strong>
+          <span>{request.reviewedAt ? 'Reviewed' : 'Submitted'}</span>
+        </div>,
+        <RequestStatus status={request.status} />,
+        <div className="adm-table-actions"><TableAction
+          to={{ pathname: `${listPath}/${encodeURIComponent(request.id)}`, search: params.toString() }}
+          label={pending ? 'Review request' : 'View decision'} icon={pending ? 'search' : 'view'}
+          variant={pending ? 'account-review' : 'tint'} />
+        </div>,
+      ],
+    }
+  })
+
+  function updateFilter(key, value) {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    if (key !== 'page') next.delete('page')
+    setParams(next, { replace: true })
   }
-
-  if (documentOnly) {
-    return 'This document will replace the current approved SSM evidence. Verified company details will stay the same.'
-  }
-
-  return 'The approved company profile will be updated with the requested address or representative.'
-}
-
-function RequestStatusFilters({ view, counts, onChange }) {
-  const filters = [
-    { value: REQUEST_VIEWS.PENDING, label: 'Pending', count: counts.pending },
-    { value: REQUEST_VIEWS.HISTORY, label: 'History', count: counts.history },
-    { value: REQUEST_VIEWS.ALL, label: 'All', count: counts.all },
-  ]
 
   return (
-    <div className="adm-profile-change-filters" role="group" aria-label="Filter by request status">
-      {filters.map(filter => (
-        <button
-          key={filter.value}
-          type="button"
-          aria-pressed={view === filter.value}
-          className={view === filter.value ? 'is-active' : ''}
-          onClick={() => onChange(filter.value)}
-        >
-          {filter.label} <span>{filter.count}</span>
-        </button>
-      ))}
-    </div>
+    <>
+      <PageHeading title="Company profile changes" subtitle="Review changes to verified company profiles and SSM documents." />
+      {result.status !== 'ready' ? (
+        <LoadNotice status={result.status} what="profile change requests" onRetry={() => setAttempt(value => value + 1)} />
+      ) : (
+        <section className="adm-verification-queue">
+          <div className="adm-catalogue-views" role="group" aria-label="Profile change request views">
+            {views.map(option => (
+              <button key={option.value} type="button" aria-pressed={view === option}
+                onClick={() => updateFilter('view', option.value === 'pending' ? '' : option.value)}>
+                {option.label} <span>{requests.filter(option.includes).length}</span>
+              </button>
+            ))}
+          </div>
+          <SearchFilterBar query={search} onQueryChange={value => updateFilter('q', value)}
+            searchPlaceholder="Search by company, reference, SSM number, or representative" />
+          <ManagementTable className="adm-verification-table" title="Profile change requests"
+            subtitle={rows.length ? `Showing ${start + 1}–${start + rows.length} of ${visible.length} requests` : '0 requests shown'}
+            columns={columns} rows={rows} divided
+            emptyMessage={!requests.length ? 'No company profile change requests yet.'
+              : query ? 'No requests match your search.' : 'No requests in this view.'} />
+          {pageCount > 1 && <nav className="adm-profile-change-pagination" aria-label="Request pages">
+            <Button variant="outline" disabled={page === 1} onClick={() => updateFilter('page', page - 1)}>Previous</Button>
+            <span>Page {page} of {pageCount}</span>
+            <Button variant="outline" disabled={page === pageCount} onClick={() => updateFilter('page', page + 1)}>Next</Button>
+          </nav>}
+        </section>
+      )}
+    </>
   )
 }
 
-function RequestPagination({ page, pageCount, onChange }) {
-  if (pageCount <= 1) return null
-
+function RequestedDetails({ request }) {
+  const ssmUpdate = request.requestType === 'SSM_DOCUMENT_UPDATE'
   return (
-    <nav className="adm-profile-change-pagination" aria-label="Request pages">
-      <Button
-        variant="outline"
-        onClick={() => onChange(page - 1)}
-        disabled={page === 1}
-      >
-        Previous
-      </Button>
-      <span>Page {page} of {pageCount}</span>
-      <Button
-        variant="outline"
-        onClick={() => onChange(page + 1)}
-        disabled={page === pageCount}
-      >
-        Next
-      </Button>
-    </nav>
+    <>
+      <DetailCard className="adm-company-review-facts"
+        title={<span className="adm-review-card-title"><Icon name="job" /> Company details</span>}
+        items={[
+          ...(ssmUpdate ? [
+            { label: 'Current registered company name', value: request.currentRegisteredCompanyName || 'Not available' },
+            { label: 'Requested registered company name', value: request.requestedRegisteredCompanyName || 'Not recorded' },
+          ] : []),
+          { label: 'Current address', value: request.currentAddress || 'Not available' },
+          { label: ssmUpdate ? 'Address after update' : 'Requested address',
+            value: (ssmUpdate ? request.currentAddress : request.requestedAddress) || 'Not recorded' },
+          ...(request.registrationNumber ? [{ label: 'SSM registration number', value: request.registrationNumber }] : []),
+        ]} />
+      {ssmUpdate && !request.requestedRegisteredCompanyName && (
+        <p className="adm-field-error" role="status">The requested registered name was not recorded. Ask the recruiter to resubmit before deciding on a name change.</p>
+      )}
+      <DetailCard className="adm-company-review-facts"
+        title={<span className="adm-review-card-title"><Icon name="user" /> Company representative</span>}
+        items={[
+          { label: 'Current representative (PIC)', value: request.currentRepresentative || 'Not available' },
+          { label: ssmUpdate ? 'Representative after update' : 'Requested representative (PIC)',
+            value: (ssmUpdate ? request.currentRepresentative : request.requestedRepresentative) || 'Not recorded' },
+        ]} />
+    </>
   )
 }
 
-function ChangeRequestCard({ request, onDecided, expanded, onToggle }) {
+function ChangeEvidence({ request }) {
+  const documents = [
+    { kind: 'registration', title: request.requestType === 'SSM_DOCUMENT_UPDATE' ? 'Updated SSM document' : 'SSM or registered address evidence',
+      filename: request.registrationEvidenceName },
+    { kind: 'authority', title: 'Representative authorisation letter', filename: request.authorityEvidenceName },
+  ].filter(document => document.filename)
+    .map(document => ({ ...document, url: companyProfileChangeEvidenceUrl(request.id, document.kind) }))
+  const statement = request.declarationConfirmed
+    ? 'The recruiter confirmed that they are authorised to request these changes and that the information provided is accurate.'
+    : 'The recruiter did not confirm the declaration.'
+
+  return <CompanyEvidenceCard documents={documents} statement={statement} />
+}
+
+function ChangeDecision({ request, onDecided }) {
   const [reason, setReason] = useState('')
-  const [decision, setDecision] = useState(null)
+  const [decision, setDecision] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-
   const pending = request.status === 'PENDING'
-  const documentOnly = request.requestType === 'SSM_DOCUMENT_UPDATE'
-  const detailsId = `profile-change-${request.id}`
-  const registeredNameChanged = request.currentRegisteredCompanyName
-    && request.requestedRegisteredCompanyName
-    && request.currentRegisteredCompanyName !== request.requestedRegisteredCompanyName
-  const requestTypeLabel = registeredNameChanged
-    ? 'SSM company name update'
-    : documentOnly
-      ? 'SSM document update'
-      : 'Profile detail update'
-  const statusLabel = request.status.replaceAll('_', ' ')
+  const actions = [
+    { status: 'APPROVED', title: 'Approve changes', icon: 'checklist', variant: 'primary' },
+    { status: 'CHANGES_REQUESTED', title: 'Request changes', icon: 'article', variant: 'tint' },
+    { status: 'REJECTED', title: 'Reject request', icon: 'suspend', variant: 'danger' },
+  ]
+  const chosen = actions.find(action => action.status === decision)
 
   async function saveDecision() {
     setSaving(true)
     setError('')
-
     try {
       await saveCompanyProfileChangeDecision(request.id, { status: decision, reason })
-      setDecision(null)
+      setReason('')
       onDecided()
     } catch (failure) {
       setError(errorMessage(failure))
-      setDecision(null)
     } finally {
+      setDecision('')
       setSaving(false)
     }
   }
 
-  function renderCompanyDetails() {
-    const details = [
-      { label: 'Representative (PIC)', value: request.currentRepresentative },
-      { label: 'Company address', value: request.currentAddress },
-    ]
-
-    if (documentOnly) {
-      return (
-        <>
-          <DetailCard
-            title="Registered SSM details"
-            items={[
-              {
-                label: 'Registered company name · Current',
-                value: request.currentRegisteredCompanyName || 'Not available',
-              },
-              {
-                label: 'Registered company name · Requested',
-                value: request.requestedRegisteredCompanyName
-                  || 'Not recorded in this request',
-              },
-              { label: 'Company representative (PIC) · Unchanged', value: request.currentRepresentative },
-              { label: 'Company address · Unchanged', value: request.currentAddress },
-            ]}
-          />
-          {!request.requestedRegisteredCompanyName && (
-            <p className="adm-field-error" role="status">
-              The requested registered name was not saved with this request. Ask HR to resubmit before deciding on a name change.
-            </p>
-          )}
-        </>
-      )
-    }
-
+  if (!pending) {
     return (
-      <div className="adm-columns">
-        <DetailCard
-          title="Representative (PIC)"
-          items={[
-            { label: 'Current', value: request.currentRepresentative },
-            { label: 'Requested', value: request.requestedRepresentative },
-          ]}
-        />
-        <DetailCard
-          title="Company address"
-          items={[
-            { label: 'Current', value: request.currentAddress },
-            { label: 'Requested', value: request.requestedAddress },
-          ]}
-        />
-      </div>
-    )
-  }
-
-  function renderSupportingDocuments() {
-    return (
-      <div className="adm-profile-change-evidence">
-        <strong>Supporting documents</strong>
-        <div>
-          {request.registrationEvidenceName ? (
-            <a href={companyProfileChangeEvidenceUrl(request.id, 'registration')}>
-              {documentOnly ? 'New SSM document' : 'SSM/address proof'}
-              {' · '}{request.registrationEvidenceName}
-            </a>
-          ) : (
-            <span>No SSM/address proof required</span>
-          )}
+      <Card title="Decision summary" className="adm-company-outcome">
+        <div className="adm-company-outcome-status" data-status={request.status}>
+          <strong>{companyVerificationLabel(request.status)}</strong>
+          {request.reviewedAt && <p>Reviewed <time dateTime={request.reviewedAt}>{companyVerificationDate(request.reviewedAt)}</time></p>}
         </div>
-        <div>
-          {request.authorityEvidenceName ? (
-            <a href={companyProfileChangeEvidenceUrl(request.id, 'authority')}>
-              PIC authority letter · {request.authorityEvidenceName}
-            </a>
-          ) : (
-            <span>No PIC change requested</span>
-          )}
-        </div>
-        <span>
-          Declaration: {request.declarationConfirmed ? 'Confirmed' : 'Not confirmed'}
-        </span>
-      </div>
-    )
-  }
-
-  function renderDecisionActions() {
-    if (!pending) {
-      const reviewedTime = request.reviewedAt
-        ? new Date(request.reviewedAt).toLocaleString()
-        : ''
-
-      return <p>Reviewed {reviewedTime}</p>
-    }
-
-    return (
-      <>
-        <label className="adm-profile-change-reason">
-          Decision note <span>(required when requesting changes or rejecting)</span>
-          <textarea
-            value={reason}
-            onChange={event => setReason(event.target.value)}
-            maxLength={5000}
-            rows={3}
-          />
-        </label>
-        <div className="adm-actions">
-          <Button onClick={() => setDecision('APPROVED')} disabled={saving}>
-            Approve changes
-          </Button>
-          <Button
-            variant="tint"
-            onClick={() => setDecision('CHANGES_REQUESTED')}
-            disabled={saving || !reason.trim()}
-          >
-            Request changes
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => setDecision('REJECTED')}
-            disabled={saving || !reason.trim()}
-          >
-            Reject request
-          </Button>
-        </div>
-      </>
-    )
-  }
-
-  return (
-    <Card
-      compact
-      className="adm-profile-change-card"
-    >
-      <button
-        type="button"
-        className="adm-profile-change-summary"
-        aria-expanded={expanded}
-        aria-controls={expanded ? detailsId : undefined}
-        onClick={onToggle}
-      >
-        <span className="adm-profile-change-summary-copy">
-          <strong>{request.companyName}</strong>
-          <span>
-            {request.id} · {requestTypeLabel} · SSM {request.registrationNumber}
-          </span>
-          <small>
-            Submitted {new Date(request.submittedAt).toLocaleString()}
-          </small>
-        </span>
-        <span className="adm-profile-change-summary-status" data-status={request.status}>
-          {statusLabel}
-        </span>
-        <span className="adm-profile-change-summary-toggle">
-          {expanded ? 'Hide details' : 'View details'}
-          <span aria-hidden="true">{expanded ? '⌃' : '⌄'}</span>
-        </span>
-      </button>
-
-      {expanded && (
-        <div className="adm-profile-change-details" id={detailsId}>
-          {renderCompanyDetails()}
-          {renderSupportingDocuments()}
-
-          {request.reason && (
-            <p className="adm-field-error">Admin note: {request.reason}</p>
-          )}
-          {error && (
-            <p role="alert" className="adm-field-error">{error}</p>
-          )}
-
-          {renderDecisionActions()}
-
-          {decision && (
-            <FeedbackDialog
-              status="Confirmation"
-              title={getDecisionTitle(decision)}
-              message={getDecisionMessage(decision, documentOnly)}
-              primary={{
-                label: saving ? 'Saving…' : 'Confirm decision',
-                onClick: saveDecision,
-                disabled: saving,
-                keepOpen: true,
-              }}
-              secondary={saving ? undefined : {
-                label: 'Cancel',
-                onClick: () => setDecision(null),
-              }}
-              onClose={saving ? undefined : () => setDecision(null)}
-            />
-          )}
-        </div>
-      )}
-    </Card>
-  )
-}
-
-export default function CompanyProfileChangesPage() {
-  const [reload, setReload] = useState(0)
-  const [view, setView] = useState(REQUEST_VIEWS.PENDING)
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const [expandedRequestId, setExpandedRequestId] = useState(null)
-
-  const result = useApiLoad(listCompanyProfileChanges, undefined, reload)
-  const requests = result.data ?? []
-
-  const pendingCount = requests.filter(
-    request => request.status === 'PENDING',
-  ).length
-  const counts = {
-    pending: pendingCount,
-    history: requests.length - pendingCount,
-    all: requests.length,
-  }
-
-  const visibleRequests = useMemo(
-    () => getVisibleRequests(requests, view, search),
-    [requests, view, search],
-  )
-
-  const pageCount = Math.max(
-    1,
-    Math.ceil(visibleRequests.length / REQUESTS_PER_PAGE),
-  )
-  const currentPage = Math.min(page, pageCount)
-  const firstRequestIndex = (currentPage - 1) * REQUESTS_PER_PAGE
-  const pageRequests = visibleRequests.slice(
-    firstRequestIndex,
-    firstRequestIndex + REQUESTS_PER_PAGE,
-  )
-
-  function handleViewChange(nextView) {
-    setView(nextView)
-    setPage(1)
-    setExpandedRequestId(null)
-  }
-
-  function handleSearchChange(event) {
-    setSearch(event.target.value)
-    setPage(1)
-    setExpandedRequestId(null)
-  }
-
-  function reloadRequests() {
-    setReload(value => value + 1)
-    setExpandedRequestId(null)
-  }
-
-  function toggleRequest(requestId) {
-    setExpandedRequestId(currentId => currentId === requestId ? null : requestId)
-  }
-
-  function handlePageChange(nextPage) {
-    setPage(nextPage)
-    setExpandedRequestId(null)
-  }
-
-  function renderRequestList() {
-    if (result.status !== 'ready') {
-      return (
-        <LoadNotice
-          status={result.status}
-          what="company profile change requests"
-          onRetry={reloadRequests}
-        />
-      )
-    }
-
-    if (requests.length === 0) {
-      return (
-        <Card title="No profile change requests" className="adm-profile-change-empty">
-          <p>
-            Requests to change verified company details or replace SSM evidence
-            will appear here.
-          </p>
-        </Card>
-      )
-    }
-
-    if (visibleRequests.length === 0) {
-      return (
-        <Card title="No matching requests" className="adm-profile-change-empty">
-          <p>Try another search term or choose a different status filter.</p>
-        </Card>
-      )
-    }
-
-    const lastRequestIndex = Math.min(
-      currentPage * REQUESTS_PER_PAGE,
-      visibleRequests.length,
-    )
-
-    return (
-      <Card title="Profile change requests">
-        <p className="adm-profile-change-result-count" aria-live="polite">
-          Showing {firstRequestIndex + 1}–{lastRequestIndex} of{' '}
-          {visibleRequests.length} requests
-        </p>
-        <div className="adm-profile-change-list">
-          {pageRequests.map(request => (
-            <ChangeRequestCard
-              key={request.id}
-              request={request}
-              onDecided={reloadRequests}
-              expanded={expandedRequestId === request.id}
-              onToggle={() => toggleRequest(request.id)}
-            />
-          ))}
-        </div>
-        <RequestPagination
-          page={currentPage}
-          pageCount={pageCount}
-          onChange={handlePageChange}
-        />
+        {request.reason && (
+          <dl className="adm-detail adm-company-outcome-reason">
+            <div><dt>Reason shared with the recruiter</dt><dd>{request.reason}</dd></div>
+          </dl>
+        )}
       </Card>
     )
   }
 
   return (
+    <Card title={<span className="adm-review-card-title"><Icon name="search" /> Request decision</span>}
+      className="adm-company-review-actions adm-profile-change-decision">
+      <Field as="textarea" label="Decision note" placeholder="Required when requesting changes or rejecting"
+        value={reason} maxLength={5000} rows={4} onChange={event => setReason(event.target.value)} />
+      {actions.map(action => (
+        <Button key={action.status} icon={action.icon} iconPosition="start" variant={action.variant}
+          onClick={() => setDecision(action.status)} disabled={saving || (action.status !== 'APPROVED' && !reason.trim())}>
+          {action.title}
+        </Button>
+      ))}
+      {error && <p className="adm-field-error" role="alert">{error}</p>}
+      {chosen && <FeedbackDialog status="Confirmation" title={`${chosen.title}?`}
+        message={decision === 'APPROVED' ? 'The approved company profile will reflect the changes in this request.'
+          : 'The current approved company profile will remain in use.'}
+        primary={{ label: saving ? 'Saving…' : 'Confirm decision', onClick: saveDecision, disabled: saving, keepOpen: true }}
+        secondary={saving ? undefined : { label: 'Cancel', onClick: () => setDecision('') }}
+        onClose={saving ? undefined : () => setDecision('')} />}
+    </Card>
+  )
+}
+
+export function CompanyProfileChangeDetailPage() {
+  const { requestId } = useParams()
+  const { search } = useLocation()
+  const [attempt, setAttempt] = useState(0)
+  const result = useApiLoad(getCompanyProfileChange, requestId, attempt)
+  const request = result.data
+  const reload = () => setAttempt(value => value + 1)
+
+  return (
     <>
-      <PageHeading
-        title="Company profile changes"
-        subtitle="Review verified company detail changes and updated SSM documents."
-        action={(
-          <Button to="/admin/companies/submissions">
-            Initial verification queue
-          </Button>
-        )}
-      />
-
-      {result.status === 'ready' && requests.length > 0 && (
-        <section className="adm-profile-change-tools adm-list-filter-panel" aria-label="Request filters">
-          <RequestStatusFilters
-            view={view}
-            counts={counts}
-            onChange={handleViewChange}
-          />
-          <label className="adm-profile-change-search">
-            <span>Search requests</span>
-            <input
-              type="search"
-              value={search}
-              onChange={handleSearchChange}
-              placeholder="Company, reference, SSM number or PIC"
-            />
-          </label>
-        </section>
+      <PageHeading title={request?.status === 'PENDING' ? 'Review profile change request' : 'Profile change request'}
+        subtitle={request && requestType(request)}
+        action={<Button variant="outline" to={{ pathname: listPath, search }}>Back to requests</Button>} />
+      {result.status !== 'ready' ? (
+        <LoadNotice status={result.status} what="the profile change request" onRetry={reload} />
+      ) : (
+        <>
+          <CompanySubmissionSummary company={request} />
+          <div className="adm-company-review-layout adm-profile-change-review">
+            <div className="adm-stack">
+              <RequestedDetails request={request} />
+              <ChangeEvidence key={request.id} request={request} />
+            </div>
+            <ChangeDecision key={request.id} request={request} onDecided={reload} />
+          </div>
+        </>
       )}
-
-      {renderRequestList()}
     </>
   )
 }

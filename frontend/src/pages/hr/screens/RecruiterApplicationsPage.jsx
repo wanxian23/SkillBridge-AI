@@ -26,6 +26,11 @@ import '../../../styles/hr-applicant-detail.css'
 
 const closed = new Set(['ACCEPTED', 'REJECTED', 'WITHDRAWN'])
 const reviewStatuses = ['IN_REVIEW', 'SHORTLISTED', 'ACCEPTED', 'REJECTED']
+const decisionMessageDrafts = {
+  SHORTLISTED: 'Thank you for applying. You’ve been shortlisted for the next stage. We’ll contact you with more information about the next steps.',
+  ACCEPTED: 'Congratulations! We’d like to offer you the role. We’ll be in touch to discuss the offer and confirm the next steps.',
+  REJECTED: 'Thank you for applying and for your interest in the role. After reviewing your application, we’ve decided not to move forward. We appreciate your time and wish you well in your job search.',
+}
 const applicantViews = [
   { value: 'ALL', label: 'All Applicants' },
   { value: 'SUBMITTED', label: 'Submitted' },
@@ -382,11 +387,7 @@ export function RecruiterApplicationDetails({ id }) {
   const addingMessage = Boolean(application?.needsDecisionMessage && decision === application.status)
   const resume = application?.resume
   const resumeDocument = useMemo(() => resume ? buildResumeDocument(resume) : null, [resume])
-  const messagePlaceholder = {
-    SHORTLISTED: 'Example: You’ve been shortlisted. Please check your email this week for interview scheduling details.',
-    ACCEPTED: 'Example: We’d like to offer you the role. Please reply to our email to confirm your proposed start date.',
-    REJECTED: 'Example: This role requires hands-on SQL reporting experience. We encourage you to apply again after building a reporting project.',
-  }[decision]
+  const requiresDecisionMessage = Boolean(decisionMessageDrafts[decision])
 
   function dismissDecision() {
     setConfirming(false)
@@ -394,7 +395,7 @@ export function RecruiterApplicationDetails({ id }) {
   }
 
   async function confirmDecision() {
-    if (saving || !decision || (messagePlaceholder && !decisionMessage.trim())) return
+    if (saving || !decision || (requiresDecisionMessage && !decisionMessage.trim())) return
     setSaving(true)
     setError('')
     try {
@@ -463,7 +464,7 @@ export function RecruiterApplicationDetails({ id }) {
                   New status
                   <select value={decision} disabled={saving} onChange={event => {
                     setDecision(event.target.value)
-                    setDecisionMessage('')
+                    setDecisionMessage(decisionMessageDrafts[event.target.value] ?? '')
                     setError('')
                   }}>
                     <option value="">Select a status</option>
@@ -478,7 +479,7 @@ export function RecruiterApplicationDetails({ id }) {
             )}
             {application.needsDecisionMessage && <button type="button" className="hr-app-button"
               disabled={saving} onClick={() => {
-                if (!addingMessage) setDecisionMessage('')
+                if (!addingMessage) setDecisionMessage(decisionMessageDrafts[application.status] ?? '')
                 setDecision(application.status)
                 setError('')
                 setConfirming(true)
@@ -496,16 +497,16 @@ export function RecruiterApplicationDetails({ id }) {
             : `Change ${application.name}’s status from ${statuses[application.status]} to ${statuses[decision]}?`}
           detail={addingMessage ? 'The applicant will see your message in My Applications.' : closed.has(decision)
             ? 'This decision closes the application. The applicant will see your message in My Applications.'
-            : messagePlaceholder ? 'The applicant will see your message in My Applications.'
+            : requiresDecisionMessage ? 'The applicant will see your message in My Applications.'
               : 'The applicant will see the new status in My Applications.'}
           action={{ label: saving ? 'Saving…' : addingMessage ? 'Save message' : 'Confirm update', run: confirmDecision,
-            disabled: saving || Boolean(messagePlaceholder && !decisionMessage.trim()), danger: !addingMessage && decision === 'REJECTED', keepOpen: true }}
+            disabled: saving || (requiresDecisionMessage && !decisionMessage.trim()), danger: !addingMessage && decision === 'REJECTED', keepOpen: true }}
           secondary={saving ? undefined : { label: 'Cancel', run: dismissDecision }}
           onDismiss={saving ? undefined : dismissDecision}>
-          {messagePlaceholder && <label className="hr-app-decision-message">
+          {requiresDecisionMessage && <label className="hr-app-decision-message">
             <span>{decision === 'REJECTED' ? 'Reason for rejection' : 'Message to applicant'} <span aria-hidden="true">*</span></span>
             <textarea value={decisionMessage} onChange={event => setDecisionMessage(event.target.value)}
-              placeholder={messagePlaceholder} rows={4} maxLength={2000} required disabled={saving} />
+              rows={4} maxLength={2000} required disabled={saving} />
           </label>}
           {error && <p className="hr-app-error" role="alert">{error}</p>}
         </AuthMessage>
