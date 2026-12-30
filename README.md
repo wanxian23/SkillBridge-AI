@@ -11,20 +11,21 @@ The project aims to bring job discovery and career development support together 
 - [Project Overview](#project-overview)
 - [Project Objectives](#project-objectives)
 - [Target Users](#target-users)
-- [Planned Features](#planned-features)
+- [Workspace Features](#workspace-features)
 - [Current Development Status](#current-development-status)
 - [Technologies Used](#technologies-used)
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
 - [Environment Configuration](#environment-configuration)
 - [Running the Project](#running-the-project)
+- [Run Playwright end-to-end tests](#run-playwright-end-to-end-tests)
 - [Accessing the Services](#accessing-the-services)
 - [Connect MySQL Workbench](#connect-mysql-workbench)
 - [Backend API reference](#backend-api-reference)
 - [Set up Google sign-in](#set-up-google-sign-in)
-- [Set up Gmail for verification and password reset](#set-up-gmail-for-verification-and-password-reset)
+- [Set up Gmail for verification, password reset, and notifications](#set-up-gmail-for-verification-password-reset-and-notifications)
 - [Registration email verification](#registration-email-verification)
-- [Test authentication in Postman](#test-authentication-in-postman)
+- [Test the API in Postman](#test-the-api-in-postman)
 - [Useful Commands](#useful-commands)
 - [Project Directory Structure](#project-directory-structure)
 - [Database Information](#database-information)
@@ -54,7 +55,7 @@ These objectives may be refined during the project development process.
 
 ## Target Users
 
-The system is planned to support three main user roles.
+The system supports three main user roles.
 
 | User Role | Description |
 |---|---|
@@ -62,38 +63,35 @@ The system is planned to support three main user roles.
 | HR / Recruiter | Manages job vacancies and reviews applicants or potential candidates. |
 | Administrator | Manages users and oversees the overall operation of the system. |
 
-## Planned Features
-
-The following features are planned for development. They are not yet implemented unless stated in the current development status.
+## Workspace Features
 
 ### Job Seeker
 
-- User registration and login.
-- Profile and skill management.
-- Resume upload and resume generation support.
-- Job listings and job details.
-- Job recommendations based on skills and preferences.
-- Job matching scores.
-- Skill-gap analysis.
-- Personalised learning resource recommendations.
-- Learning progress tracking.
+- Profile and skill management, including adding a skill while editing a profile.
+- Resume Studio with profile autofill, preview, and PDF and Word export.
+- Browse, save, and apply for jobs. Review the selected resume and enter optional expected salary per week, month, or year.
+- View application status and recruiter feedback. The application retains the PDF submitted at the time of application.
+- Save skill gap analyses and use them to generate learning roadmaps with catalogue resources and progress tracking.
+- Practise with a vacancy-specific AI mock interview, then download the feedback summary, transcript, or both.
 
 ### HR / Recruiter
 
-- Recruiter profile management.
-- Job vacancy creation and management.
-- Candidate browsing and filtering.
-- Applicant information review.
+- Company profile, verification, and evidence preview.
+- Vacancy creation and management, applicant matching and filtering, submitted resume previews, and decisions with a message to the applicant.
+- **Vacancies → Overview** compares application counts per role. **Applicants → Overview** shows current status counts and a 12-week trend of applications received. Both overviews are separate from their lists and offer PDF preview and Excel export.
+- Query, the applicant AI assistant, answers questions about the selected application.
 
 ### Administrator
 
-- User management.
-- Platform management.
-- Administrative monitoring and maintenance.
+- Account review, company verification, and vacancy moderation.
+- Learning resource demand and a skill catalogue with a **User-Added Skills** view for recruiter- and job seeker-added skills.
+- A **Reports** page with PDF previews and Excel exports for user accounts, company verification, vacancy moderation, and learning resource demand.
 
 ### AI-Assisted Capabilities
 
-Job matching uses versioned Java scoring rules. AI-assisted explanations and personalised career development are planned separately.
+Job matching uses versioned Java scoring rules. Server-side Gemini features include skill gap advice, resume writing assistance, applicant Q&A, and mock interview questions and feedback.
+
+All three roles can open the notification inbox and mark items read or unread.
 
 ### Job Seeker dashboard
 
@@ -123,6 +121,12 @@ The endpoint is `POST /api/recruiters/applications/{id}/assistant`. It requires 
 
 The HR **Applicants** list applies the same Java scoring rules to each applicant’s current saved profile and the vacancy’s requirements. It sorts by documented score from highest to lowest, with unavailable scores last and newest applications first when scores tie. Applicant details show the category breakdown, recorded evidence, and provisional status. The submitted resume remains the original application snapshot. The score supports review and does not set the application status.
 
+New job applications store their own two-page maximum A4 PDF of the resume reviewed at submission. HR and the applicant preview and download that same copy. Word export uses the saved resume snapshot. Earlier applications keep the snapshot preview. Editing or deleting a resume in Resume Studio leaves submitted copies available. Apply [migration 025](database/migrations/025_submitted_resume_pdf.sql) to an existing database before restarting the backend.
+
+Apply [migration 026](database/migrations/026_company_verification_submission_history.sql) to an existing database before starting the backend with the company verification activity chart. The migration backfills the latest saved submission date for each verification. Future submissions and resubmissions are recorded individually. The chart counts decisions by their dates in the verification decision history.
+
+Expected salary on job applications can be entered per week, month, or year. Apply [migration 027](database/migrations/027_weekly_application_salary.sql) to an existing database before rebuilding the backend to accept weekly amounts.
+
 #### Connect a Gemini API key
 
 1. Open [Google AI Studio API Keys](https://aistudio.google.com/apikey), sign in, and choose **Create API key**. Give the key a name such as **SkillBridge AI - Local Development**.
@@ -148,17 +152,21 @@ Opening Skill Gap Analysis saves the comparison through `POST /api/job-seekers/v
 
 The **Skill Gaps** sidebar shows the latest analysis for each vacancy. Running an analysis again reuses the latest result if its inputs, scoring version, and date match. A new result replaces the visible entry. Earlier analyses stay linked to any roadmaps that use them. Existing databases need [migration 013](database/migrations/013_latest_skill_gap_analysis.sql) for precise ordering.
 
+When a saved learning roadmap has a skill gap with no active catalogue resource, generating or reopening the roadmap alerts admins once for that skill. When an admin adds the first active resource for it, affected job seekers receive a notification linking to their roadmap. Existing databases need [migration 022](database/migrations/022_learning_resource_demand.sql) for this feature.
+
+Recruiters can delete eligible vacancies even when a job seeker has saved a skill gap analysis or learning roadmap. Deletion removes the vacancy and its visible skill gap analyses. Existing roadmaps keep their learning activities and progress, and can still pick up new resources. Apply [migration 023](database/migrations/023_keep_roadmaps_after_vacancy_deletion.sql) once to an existing database before starting the updated backend.
+
 Gemini receives category scores and up to three prioritised gaps with catalogue skill names, mandatory status, and required and recorded proficiency levels. It suggests a practice task and evidence to save for each gap. Java calculates the match score and ranking, and the rule-based recommendation remains available if Gemini is unavailable or the quota is reached. The advice endpoint is `POST /api/job-seekers/vacancies/{id}/ai-advice` and requires a signed-in job seeker and CSRF token.
 
 Both endpoints require a signed-in job seeker. `GET /api/job-seekers/vacancies` lists published vacancies up to and including their closing date in Malaysia, ranked by the seeker's documented match score from highest to lowest. Equal scores keep the newest posting first, and vacancies with no score appear last. `GET /api/job-seekers/vacancies/{id}` returns the selected vacancy and its full breakdown, or 404 for vacancies outside the browse list. Both endpoints recalculate using the same rules and the saved profile. Analysis snapshots are not stored.
 
 To test in the UI, publish a vacancy from an approved recruiter account, then sign in as a job seeker and select **Browse Jobs → View job**. For an empty development database, run [sample_skills.sql](database/seed/sample_skills.sql), set the approved recruiter's email in [sample_job_matching.sql](database/seed/sample_job_matching.sql), and run the vacancy seed in the same MySQL session as that email setting. The sample uses Java and Git from the skill catalogue. Add Java to your seeker profile and open the sample vacancy to compare documented versus missing skill evidence. Existing vacancy and profile tables are sufficient for this flow.
 
-| Category | Version 1 weight | How points are awarded |
+| Category | Version 2 weight | How points are awarded |
 | --- | ---: | --- |
-| Skills | 60 | Compare shared catalogue IDs and recorded proficiency (Beginner, Intermediate, Advanced). A mandatory skill is worth two units and an optional skill is worth one. Multiply 60 by the fraction of units met. A skill below the required level earns zero units. An unlisted skill is marked unknown and earns zero documented units. |
+| Skills | 50 | Compare shared catalogue IDs and recorded proficiency (Beginner, Intermediate, Advanced). A mandatory skill is worth two units and an optional skill is worth one. Multiply 50 by the fraction of units met. A skill below the required level earns zero units. An unlisted skill is marked unknown and earns zero documented units. |
 | Education | 25 | Award all 25 points when one completed education entry meets the minimum level and an accepted field, if specified. Field names are compared case-insensitively against alternatives separated by commas, slashes, semicolons, newlines, or “or.” Incomplete or unrecognised evidence and potential equivalencies can make the result provisional. |
-| Experience | 15 | Award all 15 points when recorded work reaches the minimum number of months under either a required or preferred policy. Merge overlapping periods, count complete months in each merged period, and exclude internships unless accepted. Partial dates use the latest possible start and earliest possible end. Duration measures documented work history. The relevance of a role and any project evidence require review. |
+| Experience | 25 | Award all 25 points when recorded work reaches the minimum number of months under either a required or preferred policy. Merge overlapping periods, count complete months in each merged period, and exclude internships unless accepted. Partial dates use the latest possible start and earliest possible end. Duration measures documented work history. The relevance of a role and any project evidence require review. |
 
 **Formula** — Add the earned points, divide by the sum of the applicable weights, and multiply by 100. A category with no applicable requirement contributes zero to the denominator. Round the final percentage to two decimals.
 
@@ -166,32 +174,21 @@ To test in the UI, publish a vacancy from an approved recruiter account, then si
 - **Provisional** means some evidence is unknown. The documented score gives zero credit for unresolved criteria. The possible upper bound shows what the score could reach if those criteria were confirmed.
 - **Unavailable** means no scoring rules apply. The API returns a null score.
 
-**Example for the showcase** — A vacancy requires Software Testing at Intermediate level and lists Git as optional at Beginner level. The seeker has Software Testing at Intermediate level, no Git entry, and a completed qualification that matches. The vacancy has no experience requirement. Skills earn `60 × 2/3 = 40` points and education earns 25. The documented score is `65 / 85 × 100 = 76.47%`, with a possible upper bound of 100% if the Git requirement can be confirmed. The percentage measures documented alignment with the vacancy.
+**Example for the showcase** — A vacancy requires Software Testing at Intermediate level and lists Git as optional at Beginner level. The seeker has Software Testing at Intermediate level, no Git entry, and a completed qualification that matches. The vacancy has no experience requirement. Skills earn about 33.33 points (50 × 2/3) and education earns 25. The documented score is 77.78% (the unrounded earned points divided by 75), with a possible upper bound of 100% if the Git requirement can be confirmed.
+
+Apply [migration 024](database/migrations/024_reweight_job_match_scores.sql) once to an existing database with the backend stopped. It updates saved Version 1 category points, possible points, and total percentages using the recorded evidence. Start the updated backend after the migration.
 
 Learning resources may initially use curated external links.
 
 ## Current Development Status
 
-The team has implemented the shared authentication flow. The role workspaces continue to use demo data while their backend features are developed.
-
 | Component | Current Status |
 |---|---|
-| Git and GitHub repository | Set up; `main` has a branch ruleset |
-| React + Vite frontend | Created and running locally |
-| React Router | Installed; initial routes and placeholder Login, Register, and Job Seeker Dashboard pages created |
-| Axios | Connects the React auth forms to the backend |
-| ESLint | Configured and lint check passing at time of setup |
-| Frontend environment variables | `frontend/.env.example` provided; each developer creates their own `frontend/.env` |
-| UI prototype | Completed; implementation of actual page designs is beginning |
-| Spring Boot backend | Created and successfully started in Docker |
-| MySQL database | Running in Docker and connected to Spring Boot |
-| Docker Compose | Configured for backend and database services |
-| Backend APIs and authentication | Registration, sign-in, current user and sign-out endpoints implemented |
-| Application database tables | Initialized from `database/schema.sql` on a new MySQL volume |
-| Job matching | Live Browse Jobs and Job Details with a Java scoring breakdown. |
-| AI-assisted features | Optional Gemini advice in Skill Gap Analysis and vacancy-specific Q&A in the Applicant AI Assistant. |
-
-The workspace screens still show demo content. Access to each workspace is checked against the signed-in user's backend role.
+| Workspace frontend | React and Vite with signed-in Job Seeker, Recruiter, and Administrator workspaces, responsive navigation, and light and dark themes. |
+| Backend and database | Spring Boot APIs with MySQL 8.4. Docker Compose runs the backend and database locally. |
+| Authentication | Role-based sessions, email verification, password reset, and optional Google sign-in. |
+| Reporting | Admin and recruiter overviews use API data. The browser generates PDF previews and Excel reports. |
+| Testing | Backend tests, a Postman collection for API flows, and Playwright specs for browser flows. |
 
 ## Technologies Used
 
@@ -242,9 +239,9 @@ cd skillbridge-ai
 
 Existing contributors should switch to `main` and pull the latest changes using GitHub Desktop or Git. Create a feature branch before making changes.
 
-### 2. Frontend-only setup (recommended for current UI development)
+### 2. Set up the frontend
 
-You **do not need Docker, Spring Boot, or MySQL** to work on the frontend UI and placeholder pages.
+You can start Vite on its own for static UI work. Sign-in and role workspace flows need the backend and database.
 
 From the project root:
 
@@ -263,7 +260,7 @@ The frontend `.env` file should contain:
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-The API URL is prepared for future integration; no working `/api` endpoints are required to view the current placeholder pages. Restart Vite after changing `.env`.
+Restart Vite after changing `.env` so it picks up the backend address.
 
 To check code quality, open another terminal in `frontend/` and run:
 
@@ -273,7 +270,7 @@ npm.cmd run lint
 
 Use `npm.cmd ci` when setting up a fresh checkout with the committed lockfile. Use `npm.cmd install <package>` only when intentionally adding or updating a dependency; commit both `package.json` and `package-lock.json` when they change.
 
-### 3. Optional: set up the backend and database
+### 3. Set up the backend and database for full-stack testing
 
 Backend work and integration require Docker Desktop. From the **project root**, copy the root environment template:
 
@@ -325,7 +322,7 @@ Docker Compose connects the backend to MySQL through the internal hostname `mysq
 
 ## Running the Project
 
-### Frontend-only development (current workflow)
+### Frontend development
 
 From the project root:
 
@@ -360,11 +357,45 @@ docker compose stop
 
 Avoid `docker compose down -v` unless intentionally deleting the database volume and its contents.
 
+## Run Playwright end-to-end tests
+
+Start the backend and MySQL with `docker compose up -d` from the project root. Keep Vite running at `http://localhost:5173` in a separate terminal. Use local test accounts and data because the tests create accounts, change passwords, and update application statuses.
+
+From `frontend/`, install the dependencies and Chromium on first setup:
+
+```powershell
+npm.cmd ci
+npx.cmd playwright install chromium
+```
+
+Set the variables for the flow you want to run in the same PowerShell session. Tests skip when their required variables are missing.
+
+| Spec | Required variables | Test setup and browser steps |
+|---|---|---|
+| `signup.spec.js` | `E2E_SIGNUP_EMAIL` | Use an unregistered address in an inbox you control. Enter the emailed verification code in Chromium. |
+| `forgot-password.spec.js` | `E2E_RESET_EMAIL`, `E2E_RESET_NEW_PASSWORD` | Use a verified test account with a reachable inbox. Enter the emailed reset PIN in Chromium. |
+| `company-verification.spec.js` | `E2E_HR_EMAIL`, `E2E_HR_PASSWORD` | Use a recruiter with no prior company verification submission. Upload both PDFs, check the declaration, and submit and confirm in Chromium. |
+| `create-vacancy.spec.js` | `E2E_HR_EMAIL`, `E2E_HR_PASSWORD` | Use an approved recruiter. Review the filled form, publish or save a draft if desired, then resume in Playwright Inspector. |
+| `create-learning-resource.spec.js` | `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | Use an administrator account. The script fills the form. Review it and save manually in the browser. |
+| `edit-job-seeker-profile.spec.js` | `E2E_SEEKER_EMAIL`, `E2E_SEEKER_PASSWORD` | Use a test job seeker. The script fills the profile and adds education, work experience, and skills. Review and save the profile manually. |
+| `shortlist.spec.js` | `E2E_HR_EMAIL`, `E2E_HR_PASSWORD`, `E2E_SEEKER_EMAIL`, `E2E_SEEKER_PASSWORD`, `E2E_APPLICATION_ID` | Use an approved recruiter and a job seeker with an application that the recruiter can shortlist. |
+
+For example, run the sign-up flow from `frontend/`:
+
+```powershell
+$env:E2E_SIGNUP_EMAIL = 'replace-with-your-unused-test-email'
+npx.cmd playwright test e2e/signup.spec.js --project=chromium --headed
+```
+
+Run other flows by substituting the spec file and setting its variables. Add `--debug` for the vacancy, resource, and profile form-fill specs to open Playwright Inspector. Set test credentials in your local PowerShell session. For sign-up and password reset, configure the [backend email settings](#set-up-gmail-for-verification-password-reset-and-notifications).
+
+To reuse a signup address, open [the cleanup script](frontend/e2e/cleanup-signup.sql) in MySQL Workbench on the local test database. Set the test email, run the preview, then run the delete statements and explicitly commit only if the intended account was deleted.
+
 ## Accessing the Services
 
 | Service | Address | Purpose |
 |---|---|---|
-| React + Vite frontend | `http://localhost:5173/` | Frontend UI and placeholder routes |
+| React + Vite frontend | `http://localhost:5173/` | Welcome, sign-in, and role workspaces |
 | Spring Boot backend | `http://localhost:8080/api/users` | Base path for the authentication endpoints |
 | MySQL from the host computer | `127.0.0.1:3307` | Optional database client connection |
 | MySQL inside Docker | `mysql:3306` | Backend container's database connection |
@@ -452,7 +483,7 @@ timestamp in the submission's review history. The **Admin company verification**
 folder in Postman covers review, evidence downloads, and all three decisions.
 
 On an existing database, apply pending migrations in order through
-[`011_ssm_document_update_requests.sql`](database/migrations/011_ssm_document_update_requests.sql)
+[`027_weekly_application_salary.sql`](database/migrations/027_weekly_application_salary.sql)
 before starting the backend. In Workbench, select your local SkillBridge schema and
 execute each missing migration once. Fresh Docker volumes already have these changes in
 [`database/schema.sql`](database/schema.sql).
@@ -516,7 +547,7 @@ Local Docker Compose uses Mailpit by default to preview email without sending me
 
 ### Preview a notification locally
 
-With the default Mailpit settings in `.env.example`, start the local services with `docker compose up --build -d`. Sign in to the app, open the bell, then choose **Send test notification** (available in the local development frontend). The sample appears in the bell and in Mailpit at `http://localhost:8025`. Mailpit captures the email locally and does not deliver it to a real mailbox. This demo endpoint is enabled by Compose for local testing and is disabled by default when the backend runs without Compose settings.
+With the default Mailpit settings in `.env.example`, start the local services with `docker compose up --build -d`. Trigger a notification by submitting a test application or updating its status, then check the recipient’s notification panel and Mailpit at `http://localhost:8025`. Mailpit captures the email locally and does not deliver it to a real mailbox. Compose also enables the demo endpoint for local API testing.
 
 3. Generate the server secret once for your local setup by running the command below. Paste the output into `PASSWORD_RESET_SECRET`. The backend uses this secret to protect stored codes for both flows. If you already generated one, keep it. Keep both secrets in your local `.env` and out of Git and chat.
 
@@ -559,7 +590,7 @@ New email registrations remain pending until the six-digit code is confirmed. Co
 
 Fetch a fresh CSRF token after registration, sign-in, or confirmation. After confirmation, recruiters continue to company verification and job seekers open their dashboard.
 
-## Test authentication in Postman
+## Test the API in Postman
 
 1. Start the backend and database as above. In Postman Desktop, choose **Import** and select the repository's [local auth collection](postman/SkillBridge-AI-Auth.postman_collection.json).
 2. Open the imported collection's **Variables** tab. Keep `baseUrl` at `http://localhost:8080` unless you changed the backend port. Set `demoEmail` to an unused test email and `demoPassword` to a local test password of at least eight characters. Keep Postman's cookie jar enabled and use the same hostname throughout.
@@ -567,6 +598,8 @@ Fetch a fresh CSRF token after registration, sign-in, or confirmation. After con
 4. Send **Get current user** to confirm sign-in. Send **Get CSRF token** again before **Sign out** because sign-in clears the previous CSRF token.
 
 The collection's **Google Identity Services** folder accepts a fresh ID token issued for this app's Google Web client ID in the local `googleCredential` variable. Use the configured web app for the complete Google popup flow. The **Link Google account** request also requires a signed-in SkillBridge session.
+
+Use the role-specific folders to test vacancies and learning roadmaps, application submissions and resume copies, notifications, HR document previews, admin report data, and mock interview questions and feedback. Sign in with the right test role, use IDs returned by the list requests, and fetch a fresh CSRF token for write requests. PDF and Excel report generation and browser media controls are exercised in the web app.
 
 The Git copy includes the core requests with local variables. The original [SkillBridge AI API collection](https://go.postman.co/collection/50388469-38ad1b24-6430-4c80-87c8-a18d8548151b) is available to teammates with workspace access. When exporting changes for Git, clear live cookie and CSRF values, real credentials, and saved responses containing account data. [Postman import guide](https://learning.postman.com/docs/getting-started/importing-and-exporting/importing-data) · [Postman export guide](https://learning.postman.com/docs/getting-started/importing-and-exporting/exporting-data)
 
@@ -618,7 +651,7 @@ skillbridge-ai/
 │   │   ├── layouts/         # Shared page layouts (as developed)
 │   │   ├── pages/
 │   │   │   ├── auth/        # LoginPage, RegisterPage
-│   │   │   └── jobseeker/   # DashboardPage placeholder
+│   │   │   └── jobseeker/   # Job seeker workspace pages
 │   │   ├── routes/
 │   │   │   └── AppRoutes.jsx
 │   │   ├── services/
@@ -763,9 +796,7 @@ Repository administrators or other authorized bypass users may have different pe
 
 ## Development Notes
 
-The frontend uses live authentication and demo data within the role workspaces.
-
-**Implemented setup:** React + Vite, React Router with initial placeholder routes, Axios client configuration, ESLint, Spring Boot container, MySQL container, Docker Compose, and GitHub repository setup.
+Use separate local test accounts for each role when testing end-to-end flows. Playwright and Postman both use the running backend and its configured database.
 
 **Still in development:** Job recommendations and additional AI-assisted capabilities.
 

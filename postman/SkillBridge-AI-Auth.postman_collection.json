@@ -8,6 +8,66 @@
     "type": "noauth"
   },
   "variable": [
+    {
+      "key": "requestedPic",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestedAddress",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profileChangeRequestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "evidenceKind",
+      "value": "registration",
+      "type": "string"
+    },
+    {
+      "key": "decisionReason",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "vacancyId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "roadmapId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resumeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resumeRevision",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resumePagePng",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "jobSeekerApplicationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "",
+      "type": "string"
+    },
     { "key": "reportedVacancyId", "value": "" },
     { "key": "recruiterApplicationId", "value": "" },
     {
@@ -796,6 +856,33 @@
             "header": [],
             "url": "{{baseUrl}}/api/job-seekers/profile/skills",
             "description": "Sign in as a verified Job Seeker. Copy two IDs from this response for the save test. If the array is empty, add skills through the admin catalogue first."
+          }
+        },
+        {
+          "name": "Save a new skill on a test profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Casey Lim\",\n  \"location\": \"Melaka, Malaysia\",\n  \"summary\": \"Local test profile for a custom skill.\",\n  \"visibility\": \"Private\",\n  \"education\": [],\n  \"experience\": [],\n  \"newSkills\": [\n    {\n      \"name\": \"Workshop Test Case Design\",\n      \"proficiency\": \"BEGINNER\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/job-seekers/profile",
+            "description": "Use a disposable job seeker profile. This sends a full profile update. A new skill is added to the shared catalogue under Job Seeker Defined."
           }
         },
         {
@@ -1647,6 +1734,410 @@
       ]
     },
     {
+      "name": "Job Seeker vacancies and learning",
+      "description": "Use a job seeker session and IDs from the list responses.",
+      "item": [
+        {
+          "name": "Browse open vacancies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/vacancies",
+            "description": "Returns open vacancies and match results."
+          }
+        },
+        {
+          "name": "Get vacancy details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/vacancies/{{vacancyId}}",
+            "description": "Use an open vacancy ID."
+          }
+        },
+        {
+          "name": "Run skill gap analysis",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/job-seekers/vacancies/{{vacancyId}}/skill-gap-analysis",
+            "description": "Saves or reuses a vacancy analysis."
+          }
+        },
+        {
+          "name": "List saved skill gaps",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/vacancies/skill-gap-analyses",
+            "description": "Lists the current user's visible analyses."
+          }
+        },
+        {
+          "name": "Generate learning roadmap",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/job-seekers/roadmaps/vacancies/{{vacancyId}}",
+            "description": "First run skill gap analysis for the vacancy."
+          }
+        },
+        {
+          "name": "List learning roadmaps",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/roadmaps",
+            "description": "Copy a roadmap ID from this list."
+          }
+        },
+        {
+          "name": "Check for new learning resources",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/job-seekers/roadmaps/{{roadmapId}}/refresh",
+            "description": "Returns the updated plan and its resources."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Job Seeker applications and resumes",
+      "description": "Use a job seeker session and test records owned by that account.",
+      "item": [
+        {
+          "name": "List saved resumes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/resumes",
+            "description": "Select a ready resume for review."
+          }
+        },
+        {
+          "name": "Delete a test resume",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/job-seekers/resumes/{{resumeId}}",
+            "description": "Deletes the editable resume. Existing submitted copies remain available."
+          }
+        },
+        {
+          "name": "Review resume before applying",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/applications/resumes/{{resumeId}}",
+            "description": "Copy the returned revision into resumeRevision."
+          }
+        },
+        {
+          "name": "Submit a test application with weekly salary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobId\": \"{{vacancyId}}\",\n  \"resumeId\": \"{{resumeId}}\",\n  \"revision\": \"{{resumeRevision}}\",\n  \"expectedSalary\": {\n    \"min\": 600,\n    \"max\": 750,\n    \"period\": \"WEEK\"\n  },\n  \"resumePages\": [\n    \"{{resumePagePng}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/job-seekers/applications",
+            "description": "Set vacancyId, resumeId, resumeRevision and resumePagePng. Supply Base64 for an A4-ratio PNG without a data URL prefix. The browser normally prepares this image. Weekly pay requires migration 027 on an existing database."
+          }
+        },
+        {
+          "name": "List my applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/applications",
+            "description": "Use an application ID from this list."
+          }
+        },
+        {
+          "name": "Get application status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/applications/{{jobSeekerApplicationId}}",
+            "description": "Returns applicant-facing status, last decision message, and expected salary when present."
+          }
+        },
+        {
+          "name": "Get submitted resume snapshot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/applications/{{jobSeekerApplicationId}}/submitted-resume",
+            "description": "Returns the stored resume snapshot."
+          }
+        },
+        {
+          "name": "Download submitted resume PDF",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/job-seekers/applications/{{jobSeekerApplicationId}}/submitted-resume/pdf",
+            "description": "Use Send and Download. An older application without a stored PDF may return 404."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "description": "Use any signed-in role and its own notification IDs.",
+      "item": [
+        {
+          "name": "Get notification inbox",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/notifications?page=0",
+            "description": "Returns one page and the unread count."
+          }
+        },
+        {
+          "name": "Get unread notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/notifications?page=0&read=false",
+            "description": "Copy an ID from the response."
+          }
+        },
+        {
+          "name": "Mark notification read",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read",
+            "description": "Marks one item read."
+          }
+        },
+        {
+          "name": "Mark notification unread",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}/unread",
+            "description": "Marks one item unread."
+          }
+        },
+        {
+          "name": "Mark all notifications read",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/read-all",
+            "description": "Returns 204 on success."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recruiter vacancies and document previews",
+      "description": "Use a recruiter session and records owned by that recruiter. Vacancy and applicant routes require company approval.",
+      "item": [
+        {
+          "name": "List my vacancies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/vacancies",
+            "description": "Used by the HR overview and list."
+          }
+        },
+        {
+          "name": "Get my vacancy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/vacancies/{{vacancyId}}",
+            "description": "Use the recruiter's vacancy ID."
+          }
+        },
+        {
+          "name": "Download submitted resume PDF as HR",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/applications/{{recruiterApplicationId}}/submitted-resume/pdf",
+            "description": "Older applications without a PDF may return 404."
+          }
+        },
+        {
+          "name": "Preview recruiter verification evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/verification/evidence/registration",
+            "description": "Use registration or authority for the last segment."
+          }
+        },
+        {
+          "name": "Get applicant photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recruiters/applications/{{recruiterApplicationId}}/photo",
+            "description": "Returns the photo when available."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin reporting data",
+      "description": "Use an administrator session. The browser builds the reports from these and the existing list endpoints.",
+      "item": [
+        {
+          "name": "Get learning resource demand",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/learning-resources/demand",
+            "description": "Returns gaps waiting for catalogue resources."
+          }
+        },
+        {
+          "name": "Get company verification activity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/company-verifications/activity",
+            "description": "Returns monthly submission and decision counts."
+          }
+        },
+        {
+          "name": "Get vacancy moderation report trend",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/vacancies/report-trend",
+            "description": "Returns monthly counts of vacancy reports."
+          }
+        },
+        {
+          "name": "Get user profile photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}/photo",
+            "description": "Use an account with an uploaded photo."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mock Interview",
+      "description": "Use a job seeker session and server-side Gemini configuration. Browser media and print controls can be tested in the app.",
+      "item": [
+        {
+          "name": "Generate first interview question",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"QA Analyst\",\n  \"vacancy\": {\n    \"title\": \"QA Analyst\",\n    \"company\": \"Example Technologies\",\n    \"location\": \"Melaka\",\n    \"employmentType\": \"Full-time\",\n    \"experienceType\": \"PREFERRED\",\n    \"requiredSkills\": [\n      \"Software Testing\"\n    ]\n  },\n  \"questionNumber\": 1,\n  \"answers\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/job-seekers/mock-interview/question",
+            "description": "Uses an example vacancy."
+          }
+        },
+        {
+          "name": "Generate feedback from a sample answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"QA Analyst\",\n  \"answers\": [\n    {\n      \"question\": \"How do you prioritize test cases?\",\n      \"answer\": \"I start with critical workflows and recent changes.\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/job-seekers/mock-interview/feedback",
+            "description": "Returns rubric scores and practice advice."
+          }
+        }
+      ]
+    },
+    {
       "name": "Recruiter applications",
       "description": "Sign in as an approved recruiter. Get the list, set recruiterApplicationId, then review or update its status.",
       "item": [
@@ -1679,6 +2170,33 @@
               "raw": "{\n  \"question\": \"Which vacancy requirements have evidence, and which still need confirmation?\"\n}"
             },
             "url": "{{baseUrl}}/api/recruiters/applications/{{recruiterApplicationId}}/assistant"
+          }
+        },
+        {
+          "name": "Shortlist a test application with a message",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SHORTLISTED\",\n  \"message\": \"You have been shortlisted. Please check your email for interview scheduling.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/recruiters/applications/{{recruiterApplicationId}}/status",
+            "description": "Use an approved recruiter who owns the vacancy. Open the application as the test job seeker to check that the message appears."
           }
         },
         {
