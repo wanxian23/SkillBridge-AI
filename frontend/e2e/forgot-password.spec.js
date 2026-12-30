@@ -2,14 +2,17 @@ import { expect, test } from '@playwright/test'
 
 const appUrl = 'http://localhost:5173'
 const pinEntryTimeout = 4 * 60 * 1000
+const resetCase = {
+  email: process.env.E2E_RESET_EMAIL?.trim(),
+  newPassword: process.env.E2E_RESET_NEW_PASSWORD,
+}
 
 test.describe.configure({ retries: 0 })
 
 test('a user can reset their password with an emailed PIN and sign in', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Run once because this test changes the account password.')
 
-  const email = process.env.E2E_RESET_EMAIL?.trim()
-  const newPassword = process.env.E2E_RESET_NEW_PASSWORD
+  const { email, newPassword } = resetCase
   test.skip(!email || !newPassword, 'Set E2E_RESET_EMAIL and E2E_RESET_NEW_PASSWORD for a verified test account.')
   test.setTimeout(pinEntryTimeout + 60_000)
 

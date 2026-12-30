@@ -3,19 +3,19 @@ import { expect, test } from '@playwright/test'
 const appUrl = 'http://localhost:5173'
 
 const fields = [
-  ['Resource title', 'Wireframing for Beginners'],
-  ['Description', 'Learn how to create low-fidelity, mid-fidelity and high-fidelity wireframes for websites and mobile applications. Practise organising interface elements, planning screen layouts and establishing user flows before developing detailed UI designs.'],
-  ['Resource URL', 'https://www.figma.com/resource-library/what-is-wireframing/'],
-  ['Estimated duration', '45 minutes'],
+  ['Resource title', 'Introduction to Playwright'],
+  ['Description', 'Learn the fundamentals of automated web application testing using Playwright. Practise setting up a testing environment, locating web elements, performing browser interactions, writing assertions and executing automated end-to-end tests.'],
+  ['Resource URL', 'https://testautomationu.applitools.com/playwright-intro/'],
+  ['Estimated duration', '3 hours'],
 ]
 
 const selections = [
-  ['Resource type', 'ARTICLE'],
+  ['Resource type', 'COURSE'],
   ['Difficulty level', 'BEGINNER'],
   ['Resource status', 'ACTIVE'],
 ]
 
-const skills = ['Wireframing']
+const skills = ['Playwright']
 
 test.describe.configure({ retries: 0 })
 

@@ -1,6 +1,43 @@
 import { expect, test } from '@playwright/test'
 
 const appUrl = 'http://localhost:5173'
+const closingInDays = 30
+
+const deadline = new Date(Date.now() + closingInDays * 24 * 60 * 60 * 1000)
+const closingDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' }).format(deadline)
+
+
+const fields = [
+  ['Job title', 'XXXX'],
+  ['Job category', 'XXXX'],
+  ['Location', 'XXXX'],
+  ['Minimum monthly salary (RM)', '10000'],
+  ['Maximum monthly salary (RM)', '20000'],
+  ['Career level', 'Entry Level'],
+  ['Closing date', closingDate],
+  ['Job description / responsibilities', 'XXXX XXXX XXXX. Earn high income with minimal effort. No specific job responsibilities provided.'],
+  ['Qualification requirement', 'XXXX'],
+  ['Relevant experience description', 'XXXX. No relevant experience required.'],
+]
+
+const skills = [
+  { name: 'Communication', proficiency: 'BEGINNER', mandatory: true },
+  { name: 'Microsoft Excel', proficiency: 'BEGINNER', mandatory: false },
+]
+
+const acceptedFields = [
+  'Information Technology',
+  'Computer Science',
+]
+
+const selections = [
+  ['Employment type', 'Full-time'],
+  ['Minimum qualification level', 'DIPLOMA'],
+]
+
+const experienceType = /^Not required$/
+const minimumExperience = '0' // Ignored when experience is not required
+
 
 test.describe.configure({ retries: 0 })
 
@@ -13,9 +50,6 @@ test('fill the vacancy form for manual review', async ({ page, browserName }) =>
   test.setTimeout(0)
   page.setDefaultTimeout(10_000)
 
-  const deadline = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-  const closingDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' }).format(deadline)
-
   await page.goto(`${appUrl}/login`)
   await page.getByLabel('Email address').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
@@ -25,33 +59,21 @@ test('fill the vacancy form for manual review', async ({ page, browserName }) =>
   await expect(page.getByRole('heading', { name: 'Create vacancy', exact: true }),
     'Use a recruiter account whose company verification has been approved.').toBeVisible()
 
-const fields = [
-    ['Job title', 'Accounting Intern'],
-    ['Job category', 'Accounting and Finance'],
-    ['Location', 'Melaka'],
-    ['Minimum monthly salary (RM)', '800'],
-    ['Maximum monthly salary (RM)', '1200'],
-    ['Career level', 'Internship'],
-    ['Closing date', closingDate],
-    ['Job description / responsibilities', 'Assist with financial documentation, invoice processing, account reconciliation and preparation of monthly financial reports.'],
-    ['Qualification requirement', 'Currently pursuing a Diploma or Bachelor’s degree in a relevant discipline.'],
-    ['Relevant experience description', 'No previous working experience is required. Basic knowledge of accounting principles and Microsoft Excel is preferred.'],
-]
   for (const [label, value] of fields) await page.getByLabel(label).fill(value)
-  for (const field of ['Accounting', 'Finance', 'Business Administration']) {
+  for (const field of acceptedFields) {
     await page.getByLabel('Accepted fields of study').selectOption({ label: field })
   }
 
-  await page.getByLabel('Employment type').selectOption('Full-time')
-  await page.getByLabel('Minimum qualification level').selectOption('DIPLOMA')
-  await page.getByRole('button', { name: /Preferred$/ }).click()
-  await page.getByLabel('Minimum relevant experience (months)').fill('6')
-  await page.getByLabel('Count relevant internships?').selectOption('Yes')
+  const experienceOption = page.getByRole('button', { name: experienceType })
+  const experienceLabel = (await experienceOption.locator('strong').innerText()).trim()
+  await experienceOption.click()
+  if (experienceLabel === 'Preferred' || experienceLabel === 'Required') {
+    expect(Number.isInteger(Number(minimumExperience)) && Number(minimumExperience) >= 1,
+      `${experienceLabel} experience requires at least 1 whole month. Received: ${minimumExperience}`).toBe(true)
+    await page.getByLabel('Minimum relevant experience (months)').fill(minimumExperience)
+  }
+  for (const [label, value] of selections) await page.getByLabel(label).selectOption(value)
 
-  const skills = [
-    { name: 'Software Testing', proficiency: 'INTERMEDIATE', mandatory: true },
-    { name: 'SQL', proficiency: 'BEGINNER', mandatory: false },
-  ]
   for (const [index, skill] of skills.entries()) {
     await page.getByRole('button', { name: /Add skill/ }).click()
     const input = page.getByRole('combobox', { name: `Required skill ${index + 1}`, exact: true })

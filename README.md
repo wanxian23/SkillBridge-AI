@@ -382,7 +382,8 @@ Set the variables for the flow you want to run in the same PowerShell session. T
 
 | Spec | Required variables | Test setup and browser steps |
 |---|---|---|
-| `signup.spec.js` | `E2E_SIGNUP_EMAIL` | Use an unregistered address in an inbox you control. Enter the emailed verification code in Chromium. |
+| `signup.spec.js` | `E2E_SIGNUP_EMAIL` | Use an unregistered address in an inbox you control. Enter the emailed code and verify that the job seeker dashboard opens. |
+| `recruiter-signup.spec.js` | `E2E_RECRUITER_SIGNUP_EMAIL` | Use a different unregistered address. Enter the emailed code and verify that company verification opens. |
 | `forgot-password.spec.js` | `E2E_RESET_EMAIL`, `E2E_RESET_NEW_PASSWORD` | Use a verified test account with a reachable inbox. Enter the emailed reset PIN in Chromium. |
 | `company-verification.spec.js` | `E2E_HR_EMAIL`, `E2E_HR_PASSWORD` | Use a recruiter with no prior company verification submission. Upload both PDFs, check the declaration, and submit and confirm in Chromium. |
 | `create-vacancy.spec.js` | `E2E_HR_EMAIL`, `E2E_HR_PASSWORD` | Use an approved recruiter. Review the filled form, publish or save a draft if desired, then resume in Playwright Inspector. |
@@ -398,6 +399,8 @@ npx.cmd playwright test e2e/signup.spec.js --project=chromium --headed
 ```
 
 Run other flows by substituting the spec file and setting its variables. Add `--debug` for the vacancy, resource, and profile form-fill specs to open Playwright Inspector. Set test credentials in your local PowerShell session. For sign-up and password reset, configure the [backend email settings](#set-up-gmail-for-verification-password-reset-and-notifications).
+
+Change sample values in the constants near the top of each spec. To use a known signup password, set `E2E_SIGNUP_PASSWORD` for the job seeker or `E2E_RECRUITER_SIGNUP_PASSWORD` for the recruiter. Otherwise, each script generates a password.
 
 To reuse a signup address, open [the cleanup script](frontend/e2e/cleanup-signup.sql) in MySQL Workbench on the local test database. Set the test email, run the preview, then run the delete statements and explicitly commit only if the intended account was deleted.
 

@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 const appUrl = 'http://localhost:5173'
+const shortlistCase = {
+  message: 'Thanks for applying. Please wait for our interview scheduling email.',
+}
 
 test.describe.configure({ retries: 0 })
 
@@ -30,7 +33,7 @@ test('shortlisting sends the job seeker a notification and recruiter message', a
   const seeker = await browser.newPage()
   const id = encodeURIComponent(applicationId)
   const applicationPath = `/jobseeker/applications/${id}`
-  const message = `Thanks for applying. Please wait for our interview scheduling email. Test reference ${randomUUID()}.`
+  const message = `${shortlistCase.message} Test reference ${randomUUID()}.`
 
   try {
     await signIn(seeker, seekerEmail, seekerPassword)

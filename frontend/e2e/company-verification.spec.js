@@ -2,6 +2,13 @@ import { expect, test } from '@playwright/test'
 
 const appUrl = 'http://localhost:5173'
 const uploadTimeout = 10 * 60 * 1000
+const fields = [
+  [/^Registered company name/, process.env.E2E_COMPANY_NAME || 'CreativeVista Studio Sdn. Bhd.'],
+  [/^SSM registration number/, process.env.E2E_COMPANY_SSM || '202601045678'],
+  [/^Company address/, process.env.E2E_COMPANY_ADDRESS || 'No. 15, Jalan SS 15/4, 47500 Subang Jaya, Selangor, Malaysia'],
+  [/^Company website/, 'https://creativevista.example.test'],
+  [/^Job position/, 'Talent Acquisition Specialist'],
+]
 
 test.describe.configure({ retries: 0 })
 
@@ -22,25 +29,7 @@ test('a recruiter can complete company verification with their own documents', a
   await expect(page.getByRole('heading', { name: 'Verify your company', exact: true }),
     'Use a recruiter test account that has not submitted company verification yet.').toBeVisible()
 
-  await page.getByLabel(/^Registered company name/).fill(
-    process.env.E2E_COMPANY_NAME || 'SwiftRoute Logistics Sdn. Bhd.'
-  )
-
-  await page.getByLabel(/^SSM registration number/).fill(
-    process.env.E2E_COMPANY_SSM || '202601034567'
-  )
-
-  await page.getByLabel(/^Company address/).fill(
-    process.env.E2E_COMPANY_ADDRESS || 'No. 28, Jalan Industri 4, 81700 Pasir Gudang, Johor, Malaysia'
-  )
-
-  await page.getByLabel(/^Company website/).fill(
-    'https://swiftroute.example.test'
-  )
-
-  await page.getByLabel(/^Job position/).fill(
-    'Senior Human Resources Executive'
-  )
+  for (const [label, value] of fields) await page.getByLabel(label).fill(value)
   await expect(page.getByLabel(/^Recruiter name/)).not.toHaveValue('')
   await expect(page.getByLabel(/^Contact email/)).toHaveValue(email)
   await expect(page.getByLabel(/^Contact phone/)).not.toHaveValue('')
