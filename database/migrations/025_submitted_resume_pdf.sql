@@ -1,0 +1,13 @@
+ALTER TABLE JOB_APPLICATION DROP FOREIGN KEY JOB_APPLICATION_RESUME_FK;
+
+ALTER TABLE JOB_APPLICATION
+    MODIFY RESUME_ResumeID DECIMAL(38,0) NULL,
+    ADD COLUMN Resume_PDF MEDIUMBLOB NULL AFTER Resume_Snapshot,
+    ADD CONSTRAINT JOB_APPLICATION_SOURCE_RESUME_FK
+        FOREIGN KEY (RESUME_ResumeID) REFERENCES RESUME (ResumeID) ON DELETE SET NULL;
+
+-- Older applications without a snapshot can only preserve the current saved content.
+UPDATE JOB_APPLICATION a
+JOIN RESUME r ON r.ResumeID = a.RESUME_ResumeID
+SET a.Resume_Snapshot = JSON_SET(r.Resume_Content, '$.title', r.Resume_Title)
+WHERE a.Resume_Snapshot IS NULL;

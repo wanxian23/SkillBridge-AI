@@ -1,17 +1,24 @@
 package com.skillbridge.backend.repository;
 
 import com.skillbridge.backend.dto.AdminCompanyVerification.Decision;
+import com.skillbridge.backend.dto.AdminCompanyVerification.MonthlyActivity;
 import com.skillbridge.backend.dto.AdminCompanyVerification.Submission;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 @Repository
 public class AdminCompanyVerificationRepository {
+    private static final int ACTIVITY_MONTHS = 6;
     private static final String SUBMISSIONS = """
             SELECT v.VerificationID, v.Status, v.Submitted_At,
                    CASE
@@ -59,6 +66,40 @@ public class AdminCompanyVerificationRepository {
     public List<Submission> list() {
         return jdbc.query(SUBMISSIONS + " ORDER BY (v.Status = 'PENDING') DESC, v.Submitted_At DESC, v.VerificationID",
                 MAP_SUBMISSION);
+    }
+
+    public List<MonthlyActivity> monthlyActivity() {
+        YearMonth current = YearMonth.from(jdbc.queryForObject("SELECT CURRENT_DATE()", LocalDate.class));
+        YearMonth first = current.minusMonths(ACTIVITY_MONTHS - 1L);
+        LocalDateTime start = first.atDay(1).atStartOfDay();
+        LocalDateTime end = current.plusMonths(1).atDay(1).atStartOfDay();
+        Map<String, MonthlyActivity> counts = new HashMap<>();
+        jdbc.query("""
+                SELECT activity_month, SUM(submissions) AS submissions, SUM(decisions) AS decisions
+                FROM (
+                    SELECT DATE_FORMAT(Submitted_At, '%Y-%m') AS activity_month,
+                           COUNT(*) AS submissions, 0 AS decisions
+                    FROM COMPANY_VERIFICATION_SUBMISSION_EVENT
+                    WHERE Submitted_At >= ? AND Submitted_At < ?
+                    GROUP BY activity_month
+                    UNION ALL
+                    SELECT DATE_FORMAT(Reviewed_At, '%Y-%m') AS activity_month,
+                           0 AS submissions, COUNT(*) AS decisions
+                    FROM COMPANY_VERIFICATION_DECISION
+                    WHERE Reviewed_At >= ? AND Reviewed_At < ?
+                    GROUP BY activity_month
+                ) activity
+                GROUP BY activity_month
+                """, row -> {
+            String month = row.getString("activity_month");
+            counts.put(month, new MonthlyActivity(month, row.getLong("submissions"), row.getLong("decisions")));
+        }, start, end, start, end);
+
+        return IntStream.range(0, ACTIVITY_MONTHS)
+                .mapToObj(first::plusMonths)
+                .map(YearMonth::toString)
+                .map(month -> counts.getOrDefault(month, new MonthlyActivity(month, 0, 0)))
+                .toList();
     }
 
     public Optional<Submission> find(String id) {

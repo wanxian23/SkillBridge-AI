@@ -6,7 +6,10 @@ import com.skillbridge.backend.service.JobSeekerApplicationService.ResumeReview;
 import com.skillbridge.backend.service.JobSeekerApplicationService.SalaryExpectation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -25,7 +28,8 @@ public class JobSeekerApplicationController {
     }
 
     public record Submission(@NotBlank String jobId, @NotBlank String resumeId, @NotBlank String revision,
-                             @Valid SalaryExpectation expectedSalary) {}
+                             @Valid SalaryExpectation expectedSalary,
+                             @NotNull @Size(min = 1, max = 2) List<@NotBlank @Size(max = 2_796_204) String> resumePages) {}
 
     @GetMapping
     public ResponseEntity<List<Application>> list(Authentication user) {
@@ -42,10 +46,22 @@ public class JobSeekerApplicationController {
         return response(applications.reviewResume(user.getName(), resumeId));
     }
 
+    @GetMapping("/{id}/submitted-resume")
+    public ResponseEntity<Map<String, Object>> submittedResume(Authentication user, @PathVariable String id) {
+        return response(applications.submittedResume(user.getName(), id));
+    }
+
     @PostMapping
     public ResponseEntity<Application> submit(Authentication user, @Valid @RequestBody Submission request) {
         return response(applications.submit(user.getName(), request.jobId(), request.resumeId(), request.revision(),
-                request.expectedSalary()));
+                request.expectedSalary(), request.resumePages()));
+    }
+
+    @GetMapping("/{id}/submitted-resume/pdf")
+    public ResponseEntity<byte[]> submittedResumePdf(Authentication user, @PathVariable String id) {
+        byte[] pdf = applications.submittedResumePdf(user.getName(), id);
+        if (pdf == null) return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_PDF).body(pdf);
     }
 
     @ExceptionHandler(ResponseStatusException.class)

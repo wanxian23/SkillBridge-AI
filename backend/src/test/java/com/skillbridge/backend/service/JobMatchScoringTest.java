@@ -28,7 +28,10 @@ class JobMatchScoringTest {
         var match = JobMatchScoring.score(vacancy, skills, List.of(education), List.of(), today);
 
         assertEquals("PROVISIONAL", match.status());
-        assertEquals(new BigDecimal("76.47"), match.score());
+        assertEquals(2, match.scoringVersion());
+        assertEquals(50, match.categories().get(0).weight());
+        assertEquals(new BigDecimal("33.33333333"), match.categories().get(0).earnedPoints());
+        assertEquals(new BigDecimal("77.78"), match.score());
         assertEquals(new BigDecimal("100.00"), match.possibleUpperBound());
         assertEquals("UNKNOWN", match.skills().get(1).status());
         var educationChecks = match.categories().get(1).checks();
@@ -69,6 +72,18 @@ class JobMatchScoringTest {
         assertEquals("NOT_MET", duration.status());
         assertEquals("9 months", duration.recorded());
         assertEquals("12 months", duration.required());
+    }
+
+    @Test
+    void awardsTwentyFivePointsForMeetingTheExperienceRequirement() {
+        var vacancy = new Detail(null, "", "", "NONE", "", false,
+                "REQUIRED", "", 12, false, false, null);
+        var match = JobMatchScoring.score(vacancy, List.of(), List.of(),
+                List.of(experience("1", "Full-time", "2024-01-01", "2025-01-01")), today);
+
+        assertEquals(25, match.categories().get(2).weight());
+        assertEquals(new BigDecimal("25"), match.categories().get(2).earnedPoints());
+        assertEquals(new BigDecimal("100.00"), match.score());
     }
 
     @Test

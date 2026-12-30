@@ -19,6 +19,7 @@ public class JobSeekerSavedJobService {
     private static final ZoneId MALAYSIA = ZoneId.of("Asia/Kuala_Lumpur");
     private static final String SAVED = """
             SELECT v.JobID, v.Job_Title, r.Company_Name, v.Location, v.Job_Category, v.Employment_Type, v.Exp_Req_Type,
+                   v.Salary_Min, v.Salary_Max, v.Min_Qualification_Level,
                    CASE WHEN v.Vacancy_Status = 'UNDER_REVIEW' AND NOT EXISTS (
                        SELECT 1 FROM VACANCY_REPORT report
                        WHERE report.JOB_VACANCY_JobID = v.JobID AND report.JOB_SEEKER_UserID = s.JOB_SEEKER_UserID
@@ -38,7 +39,8 @@ public class JobSeekerSavedJobService {
 
     public record SavedJob(String id, String title, String company, String location, String category,
                            String employmentType, String experienceType, boolean open, Instant savedAt,
-                           String vacancyStatus) {}
+                           String vacancyStatus, BigDecimal salaryMin, BigDecimal salaryMax,
+                           String minimumQualificationLevel) {}
 
     public List<SavedJob> list(String owner) {
         return jdbc.query(SAVED + " ORDER BY s.Saved_At DESC, v.JobID DESC", this::savedJob, owner);
@@ -67,7 +69,8 @@ public class JobSeekerSavedJobService {
                 && !row.getTimestamp("Closing_Date").toLocalDateTime().toLocalDate().isBefore(LocalDate.now(MALAYSIA));
         return new SavedJob(row.getString("JobID"), row.getString("Job_Title"), row.getString("Company_Name"),
                 row.getString("Location"), row.getString("Job_Category"), row.getString("Employment_Type"),
-                row.getString("Exp_Req_Type"), open, row.getTimestamp("Saved_At").toInstant(), status);
+                row.getString("Exp_Req_Type"), open, row.getTimestamp("Saved_At").toInstant(), status,
+                row.getBigDecimal("Salary_Min"), row.getBigDecimal("Salary_Max"), row.getString("Min_Qualification_Level"));
     }
 
     private static BigDecimal numericId(String id) {

@@ -10,10 +10,13 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public class RecruiterProfileRepository {
+    public record VerificationEvidence(String filename, String contentType, byte[] data) {}
+
     private final JdbcTemplate jdbc;
 
     public RecruiterProfileRepository(JdbcTemplate jdbc) {
@@ -78,6 +81,15 @@ public class RecruiterProfileRepository {
         if (updated == 0) {
             throw new IllegalArgumentException("Recruiter company profile not found.");
         }
+    }
+
+    public Optional<VerificationEvidence> findVerificationEvidence(String userId, boolean registration) {
+        String columns = registration
+                ? "Registration_Evidence_Name AS filename, Registration_Evidence_Type AS mime, Registration_Evidence_Data AS contents"
+                : "Authority_Evidence_Name AS filename, Authority_Evidence_Type AS mime, Authority_Evidence_Data AS contents";
+        return jdbc.query("SELECT " + columns + " FROM COMPANY_VERIFICATION WHERE RECRUITER_UserID = ?",
+                (rs, row) -> new VerificationEvidence(rs.getString("filename"), rs.getString("mime"), rs.getBytes("contents")), userId)
+                .stream().filter(file -> file.data() != null && file.data().length > 0).findFirst();
     }
 
     public CompanyVerificationResponse getVerification(String userId) {
@@ -150,6 +162,10 @@ public class RecruiterProfileRepository {
                 authorityEvidence, profile.registeredCompanyName(),
                 profile.companyRegistrationNumber(), profile.companyAddress(), profile.companyWebsite(),
                 profile.name(), profile.jobPosition(), profile.email(), profile.phone());
+        jdbc.update("""
+                INSERT INTO COMPANY_VERIFICATION_SUBMISSION_EVENT (VerificationID, Submitted_At)
+                SELECT VerificationID, Submitted_At FROM COMPANY_VERIFICATION WHERE VerificationID = ?
+                """, verificationId);
     }
 
     private static CompanyVerificationResponse mapVerification(ResultSet rs) throws SQLException {

@@ -15,12 +15,17 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 
 @Service
 public class VacancyModerationService {
     private static final int REPORT_PAGE_SIZE = 5;
+    private static final int REPORT_TREND_MONTHS = 6;
     private static final ZoneId MALAYSIA = ZoneId.of("Asia/Kuala_Lumpur");
     private static final String COLUMNS = """
             SELECT v.JobID, v.Job_Title, r.Company_Name, v.Vacancy_Status,
@@ -76,6 +81,28 @@ public class VacancyModerationService {
     public List<Listing> list() {
         return jdbc.query(COLUMNS + SOURCE + " ORDER BY (v.Vacancy_Status = 'UNDER_REVIEW') DESC, v.Posted_At DESC",
                 (row, index) -> listing(row));
+    }
+
+    @Transactional(readOnly = true)
+    public List<MonthlyReportCount> reportTrend() {
+        // Reported_At uses the database clock, so use the same calendar for the report window.
+        YearMonth current = YearMonth.from(jdbc.queryForObject("SELECT CURRENT_DATE()", LocalDate.class));
+        YearMonth first = current.minusMonths(REPORT_TREND_MONTHS - 1L);
+        Map<String, Long> counts = new HashMap<>();
+        jdbc.query("""
+                SELECT DATE_FORMAT(Reported_At, '%Y-%m') AS report_month, COUNT(*) AS total
+                FROM VACANCY_REPORT
+                WHERE Reported_At >= ? AND Reported_At < ?
+                GROUP BY report_month
+                """, row -> {
+            counts.put(row.getString("report_month"), row.getLong("total"));
+        }, first.atDay(1).atStartOfDay(), current.plusMonths(1).atDay(1).atStartOfDay());
+
+        return IntStream.range(0, REPORT_TREND_MONTHS)
+                .mapToObj(first::plusMonths)
+                .map(YearMonth::toString)
+                .map(month -> new MonthlyReportCount(month, counts.getOrDefault(month, 0L)))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -159,6 +186,7 @@ public class VacancyModerationService {
     public record Submission(boolean created) {}
     private record ReportingVacancy(String status, long round) {}
     public record Listing(String id, String title, String employer, String status, int reportCount) {}
+    public record MonthlyReportCount(String month, long count) {}
     private record OwnedListing(Listing summary, String recruiterId) {}
     public record Report(String reason, LocalDateTime reportedAt, boolean currentRound) {}
     public record ReportPage(List<Report> reports, int page, int total) {}

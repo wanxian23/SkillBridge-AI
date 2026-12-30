@@ -1,6 +1,7 @@
 package com.skillbridge.backend.service;
 
 import com.skillbridge.backend.dto.AdminCompanyVerification.DecisionRequest;
+import com.skillbridge.backend.dto.AdminCompanyVerification.MonthlyActivity;
 import com.skillbridge.backend.dto.AdminCompanyVerification.Review;
 import com.skillbridge.backend.dto.AdminCompanyVerification.Submission;
 import com.skillbridge.backend.repository.AdminCompanyVerificationRepository;
@@ -28,6 +29,11 @@ public class AdminCompanyVerificationService {
     @Transactional(readOnly = true)
     public List<Submission> list() {
         return submissions.list();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MonthlyActivity> monthlyActivity() {
+        return submissions.monthlyActivity();
     }
 
     @Transactional(readOnly = true)

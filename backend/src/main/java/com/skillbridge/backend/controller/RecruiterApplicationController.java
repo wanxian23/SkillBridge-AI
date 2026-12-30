@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -50,6 +51,20 @@ public class RecruiterApplicationController {
     @GetMapping("/{id}")
     public ResponseEntity<Application> get(Authentication recruiter, @PathVariable String id) {
         return response(applications.get(recruiter.getName(), id));
+    }
+
+    @GetMapping("/{id}/photo")
+    public ResponseEntity<byte[]> photo(Authentication recruiter, @PathVariable String id) {
+        byte[] photo = applications.applicantPhoto(recruiter.getName(), id);
+        if (photo == null) return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG).body(photo);
+    }
+
+    @GetMapping("/{id}/submitted-resume/pdf")
+    public ResponseEntity<byte[]> submittedResumePdf(Authentication recruiter, @PathVariable String id) {
+        byte[] pdf = applications.submittedResumePdf(recruiter.getName(), id);
+        if (pdf == null) return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_PDF).body(pdf);
     }
 
     @PatchMapping("/{id}/status")

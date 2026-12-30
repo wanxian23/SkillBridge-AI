@@ -7,7 +7,7 @@ import java.util.List;
 public record JobSeekerVacancy(
         String id, String title, String company, String category, String location,
         String employmentType, String careerLevel, BigDecimal salaryMin, BigDecimal salaryMax,
-        LocalDate closingDate, String experienceType) {
+        LocalDate closingDate, String experienceType, String minimumQualificationLevel) {
 
     public record BrowseResult(JobSeekerVacancy vacancy, List<String> skillNames, BigDecimal score,
                                String matchStatus, String vacancyStatus) {}

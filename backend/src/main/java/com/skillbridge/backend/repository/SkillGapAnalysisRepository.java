@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,8 +42,8 @@ public class SkillGapAnalysisRepository {
         this.jdbc = jdbc;
     }
 
-    public List<Summary> list(String userId) {
-        return jdbc.query(SUMMARIES + """
+    public List<Summary> list(String userId, LocalDate today) {
+        return jdbc.query(SUMMARIES + " AND " + JobSeekerVacancyRepository.OPEN_CONDITION + """
                   AND a.AnalysisID = (
                       SELECT latest.AnalysisID FROM SKILL_GAP_ANALYSIS latest
                       WHERE latest.JOB_SEEKER_UserID = a.JOB_SEEKER_UserID
@@ -51,7 +52,7 @@ public class SkillGapAnalysisRepository {
                   )
                 ORDER BY a.Analysis_Date DESC, a.AnalysisID DESC
                 """,
-                SkillGapAnalysisRepository::summary, userId);
+                SkillGapAnalysisRepository::summary, userId, today.atStartOfDay());
     }
 
     public SavedSkillGapAnalysis get(String userId, String analysisId) {
@@ -64,11 +65,15 @@ public class SkillGapAnalysisRepository {
                 ORDER BY FIELD(Scoring_Category, 'SKILLS', 'EDUCATION', 'EXPERIENCE')
                 """, (rs, row) -> new Breakdown(rs.getString("Scoring_Category"), rs.getBigDecimal("Earned_Points"),
                 rs.getBigDecimal("Applicable_Weight"), rs.getString("Status")), analysisId);
+        return new SavedSkillGapAnalysis(analysis, skills(analysisId), categories);
+    }
+
+    public List<Skill> skills(String analysisId) {
         String skillEvidence = jdbc.query("""
                 SELECT Candidate_Evidence_JSON FROM SCORE_BREAKDOWN
                 WHERE SKILL_GAP_ANALYSIS_AnalysisID = ? AND Scoring_Category = 'SKILLS'
                 """, rs -> rs.next() ? rs.getString(1) : null, analysisId);
-        List<Skill> skills = skillEvidence != null && JSON.readTree(skillEvidence).isArray()
+        return skillEvidence != null && JSON.readTree(skillEvidence).isArray()
                 ? JSON.readValue(skillEvidence, new TypeReference<List<Skill>>() {})
                 : jdbc.query("""
                         SELECT s.SkillID, s.Skill_Name, d.Required_Proficiency, d.Current_Proficiency, d.Gap_Status
@@ -81,7 +86,6 @@ public class SkillGapAnalysisRepository {
                             case "MISSING" -> "BELOW_REQUIRED";
                             default -> "UNKNOWN";
                         }), analysisId);
-        return new SavedSkillGapAnalysis(analysis, skills, categories);
     }
 
     private static Summary summary(ResultSet rs, int row) throws SQLException {

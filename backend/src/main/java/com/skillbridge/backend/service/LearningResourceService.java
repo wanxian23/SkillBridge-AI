@@ -1,5 +1,6 @@
 package com.skillbridge.backend.service;
 
+import com.skillbridge.backend.dto.LearningResourceDemand;
 import com.skillbridge.backend.dto.LearningResourceRequest;
 import com.skillbridge.backend.dto.LearningResourceResponse;
 import com.skillbridge.backend.dto.SkillResponse;
@@ -7,18 +8,22 @@ import com.skillbridge.backend.entity.LearningResource;
 import com.skillbridge.backend.entity.Skill;
 import com.skillbridge.backend.exception.ResourceNotFoundException;
 import com.skillbridge.backend.repository.LearningResourceRepository;
+import com.skillbridge.backend.repository.JobSeekerRoadmapRepository;
 import com.skillbridge.backend.repository.SkillRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class LearningResourceService {
@@ -36,13 +41,23 @@ public class LearningResourceService {
     private final LearningResourceRepository repository;
     private final SkillRepository skillRepository;
     private final SkillService skillService;
+    private final JobSeekerRoadmapRepository roadmaps;
+    private final NotificationService notifications;
 
     public LearningResourceService(
             LearningResourceRepository repository,
-            SkillRepository skillRepository, SkillService skillService) {
+            SkillRepository skillRepository, SkillService skillService,
+            JobSeekerRoadmapRepository roadmaps, NotificationService notifications) {
         this.repository = repository;
         this.skillRepository = skillRepository;
         this.skillService = skillService;
+        this.roadmaps = roadmaps;
+        this.notifications = notifications;
+    }
+
+    @Transactional(readOnly = true)
+    public List<LearningResourceDemand> missingResources() {
+        return roadmaps.missingResources();
     }
 
     @Transactional(readOnly = true)
@@ -65,7 +80,7 @@ public class LearningResourceService {
         return toResponse(find(resourceId));
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LearningResourceResponse create(LearningResourceRequest request) {
         validate(request);
 
@@ -75,18 +90,42 @@ public class LearningResourceService {
         resource.setUpdatedAt(null);
         apply(resource, request);
 
-        return toResponse(repository.save(resource));
+        return saveAndNotify(resource, Set.of());
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LearningResourceResponse update(String resourceId, LearningResourceRequest request) {
         validate(request);
 
         LearningResource resource = find(resourceId);
+        Set<String> previousActiveSkills = "ACTIVE".equals(resource.getStatus())
+                ? resource.getSkills().stream().map(Skill::getSkillId).collect(Collectors.toSet()) : Set.of();
         apply(resource, request);
         resource.setUpdatedAt(LocalDateTime.now());
 
-        return toResponse(repository.save(resource));
+        return saveAndNotify(resource, previousActiveSkills);
+    }
+
+    private LearningResourceResponse saveAndNotify(LearningResource resource, Set<String> previousActiveSkills) {
+        var saved = repository.saveAndFlush(resource);
+        if ("ACTIVE".equals(saved.getStatus())) {
+            var newActiveSkills = saved.getSkills().stream().map(Skill::getSkillId)
+                    .filter(skillId -> !previousActiveSkills.contains(skillId)).sorted().toList();
+            var recipients = new LinkedHashMap<String, String>();
+            for (String skillId : newActiveSkills) {
+                roadmaps.lockResourceDemand(skillId);
+                roadmaps.setResourceDemand(skillId, false);
+                if (!roadmaps.hasOtherActiveResource(skillId, saved.getResourceId())) {
+                    for (var waiting : roadmaps.waitingForResource(skillId, saved.getResourceId())) {
+                        recipients.putIfAbsent(waiting.userId(), waiting.roadmapId());
+                    }
+                }
+            }
+            recipients.forEach((userId, roadmapId) -> notifications.notifyUser(userId,
+                    "A learning resource is ready", "“" + saved.getTitle() + "” is now available for a skill in your roadmap.",
+                    "/jobseeker/learning-roadmap/" + roadmapId));
+        }
+        return toResponse(saved);
     }
 
     @Transactional

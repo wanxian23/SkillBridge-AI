@@ -54,7 +54,7 @@ public class JobSeekerVacancyController {
     @GetMapping("/skill-gap-analyses/{id}")
     public ResponseEntity<SavedSkillGapAnalysis> getAnalysis(@PathVariable String id, Authentication authentication) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(vacancies.getAnalysis(authentication.getName(), id));
+                .body(vacancies.getAvailableAnalysis(authentication.getName(), id));
     }
 
     @PostMapping("/{id}/ai-advice")

@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -33,6 +34,7 @@ public class JobSeekerApplicationService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String APPLICATIONS = """
             SELECT a.ApplicationID, a.Application_Status, a.Applied_At, a.Updated_At, v.JobID, v.Job_Title, v.Location,
+                   v.Job_Category, v.Employment_Type, v.Exp_Req_Type, v.Salary_Min, v.Salary_Max, v.Min_Qualification_Level,
                    a.Decision_Message,
                    CASE WHEN v.Vacancy_Status = 'UNDER_REVIEW' AND NOT EXISTS (
                        SELECT 1 FROM VACANCY_REPORT report
@@ -41,12 +43,13 @@ public class JobSeekerApplicationService {
                    ) THEN 'PUBLISHED' ELSE v.Vacancy_Status END AS Vacancy_Status,
                    a.Expect_Salary_Min, a.Expect_Salary_Max, a.Salary_Currency, a.Salary_Period,
                    r.Company_Name, r.Job_Position, contact.FullName, contact.Email, contact.Phone,
-                   COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.Resume_Snapshot, '$.title')), resume.Resume_Title) AS ResumeTitle
+                   COALESCE(JSON_UNQUOTE(JSON_EXTRACT(a.Resume_Snapshot, '$.title')), resume.Resume_Title) AS ResumeTitle,
+                   a.Resume_PDF IS NOT NULL AS HasResumePdf
             FROM JOB_APPLICATION a
             JOIN JOB_VACANCY v ON v.JobID = a.JOB_VACANCY_JobID
             JOIN RECRUITER r ON r.UserID = v.RECRUITER_UserID
             JOIN `USER` contact ON contact.UserID = r.UserID
-            JOIN RESUME resume ON resume.ResumeID = a.RESUME_ResumeID
+            LEFT JOIN RESUME resume ON resume.ResumeID = a.RESUME_ResumeID
             WHERE a.JOB_SEEKER_UserID = ?
             """;
 
@@ -65,11 +68,14 @@ public class JobSeekerApplicationService {
 
     public record Application(String id, String jobId, String title, String company, String location, String status,
                               Instant appliedAt, Instant updatedAt, String resumeTitle, Contact contact,
-                              SalaryExpectation expectedSalary, String salaryCurrency, String vacancyStatus, String decisionMessage) {}
+                              SalaryExpectation expectedSalary, String salaryCurrency, String vacancyStatus, String decisionMessage,
+                              String category, String employmentType, String experienceType,
+                              BigDecimal salaryMin, BigDecimal salaryMax, String minimumQualificationLevel,
+                              boolean hasResumePdf) {}
     public record SalaryExpectation(
             @NotNull @DecimalMin("0.01") @Digits(integer = 8, fraction = 2) BigDecimal min,
             @NotNull @DecimalMin("0.01") @Digits(integer = 8, fraction = 2) BigDecimal max,
-            @NotNull @Pattern(regexp = "MONTH|YEAR") String period) {}
+            @NotNull @Pattern(regexp = "WEEK|MONTH|YEAR") String period) {}
     public record Contact(String name, String position, String email, String phone) {}
     public record ResumeReview(Map<String, Object> resume, String revision) {}
 
@@ -93,8 +99,26 @@ public class JobSeekerApplicationService {
         return new ResumeReview(resume, revision(json.writeValueAsString(resume)));
     }
 
+    public Map<String, Object> submittedResume(String owner, String applicationId) {
+        String snapshot = jdbc.query("""
+                SELECT Resume_Snapshot FROM JOB_APPLICATION
+                WHERE ApplicationID = ? AND JOB_SEEKER_UserID = ?
+                """, result -> result.next() ? result.getString("Resume_Snapshot") : null, applicationId, owner);
+        if (snapshot == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No submitted resume preview is available.");
+        }
+        return json.readValue(snapshot, new TypeReference<>() {});
+    }
+
+    public byte[] submittedResumePdf(String owner, String id) {
+        return jdbc.query("""
+                SELECT Resume_PDF FROM JOB_APPLICATION WHERE ApplicationID = ? AND JOB_SEEKER_UserID = ?
+                """, result -> result.next() ? result.getBytes(1) : null, id, owner);
+    }
+
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public Application submit(String owner, String jobId, String resumeId, String reviewedRevision, SalaryExpectation salary) {
+    public Application submit(String owner, String jobId, String resumeId, String reviewedRevision, SalaryExpectation salary,
+                              List<String> resumePages) {
         var vacancy = numericId(jobId);
         var resumeKey = numericId(resumeId);
         // Serialize applications by the same seeker, including concurrent submissions for the same vacancy.
@@ -124,14 +148,15 @@ public class JobSeekerApplicationService {
         if (!review.revision().equals(reviewedRevision)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This resume changed. Review it again before submitting.");
         }
+        byte[] pdf = SubmittedResumePdf.create(resumePages);
 
         String id = Long.toString(RANDOM.nextLong(36L * 36 * 36 * 36 * 36 * 36 * 36 * 36 * 36 * 36), 36);
         jdbc.update("""
                 INSERT INTO JOB_APPLICATION (ApplicationID, Application_Status, Applied_At, RESUME_ResumeID,
-                                             Resume_Snapshot, JOB_VACANCY_JobID, JOB_SEEKER_UserID,
+                                             Resume_Snapshot, Resume_PDF, JOB_VACANCY_JobID, JOB_SEEKER_UserID,
                                              Expect_Salary_Min, Expect_Salary_Max, Salary_Currency, Salary_Period)
-                VALUES (?, 'SUBMITTED', CURRENT_TIMESTAMP, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, id, resumeKey, json.writeValueAsString(review.resume()), vacancy, owner,
+                VALUES (?, 'SUBMITTED', CURRENT_TIMESTAMP, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, id, resumeKey, json.writeValueAsString(review.resume()), pdf, vacancy, owner,
                 salary == null ? null : salary.min(), salary == null ? null : salary.max(),
                 salary == null ? null : "MYR", salary == null ? null : salary.period());
         Application application = get(owner, id);
@@ -161,7 +186,9 @@ public class JobSeekerApplicationService {
                 row.getString("Company_Name"), row.getString("Location"), row.getString("Application_Status"),
                 row.getTimestamp("Applied_At").toInstant(), updated == null ? null : updated.toInstant(),
                 row.getString("ResumeTitle"), contact, salary, row.getString("Salary_Currency"), vacancyStatus,
-                row.getString("Decision_Message"));
+                row.getString("Decision_Message"), row.getString("Job_Category"), row.getString("Employment_Type"),
+                row.getString("Exp_Req_Type"), row.getBigDecimal("Salary_Min"), row.getBigDecimal("Salary_Max"),
+                row.getString("Min_Qualification_Level"), row.getBoolean("HasResumePdf"));
     }
 
     private static BigDecimal numericId(String value) {

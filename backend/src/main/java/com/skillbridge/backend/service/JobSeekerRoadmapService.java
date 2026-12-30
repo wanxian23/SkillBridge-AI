@@ -9,8 +9,10 @@ import com.skillbridge.backend.repository.JobSeekerProfileRepository;
 import com.skillbridge.backend.repository.JobSeekerRoadmapRepository;
 import com.skillbridge.backend.repository.JobSeekerRoadmapRepository.Candidate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -23,12 +25,14 @@ public class JobSeekerRoadmapService {
     private final JobSeekerVacancyService vacancies;
     private final JobSeekerProfileRepository profiles;
     private final JobSeekerRoadmapRepository roadmaps;
+    private final NotificationService notifications;
 
     public JobSeekerRoadmapService(JobSeekerVacancyService vacancies, JobSeekerProfileRepository profiles,
-                                  JobSeekerRoadmapRepository roadmaps) {
+                                  JobSeekerRoadmapRepository roadmaps, NotificationService notifications) {
         this.vacancies = vacancies;
         this.profiles = profiles;
         this.roadmaps = roadmaps;
+        this.notifications = notifications;
     }
 
     public List<Summary> list(String userId) {
@@ -39,7 +43,7 @@ public class JobSeekerRoadmapService {
         return roadmaps.get(userId, id);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public JobSeekerRoadmap generate(String userId, String vacancyId) {
         // Saving the analysis locks the seeker account for this transaction.
         var analysis = vacancies.saveAnalysis(vacancyId, userId);
@@ -52,18 +56,38 @@ public class JobSeekerRoadmapService {
         return addAvailableActivities(userId, roadmaps.get(userId, id), gaps);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public JobSeekerRoadmap refresh(String userId, String id) {
         if (!profiles.lockAccount(userId)) throw new InvalidCredentialsException("Job Seeker account not found.");
         var roadmap = roadmaps.get(userId, id);
         if (roadmap.uncoveredSkills().isEmpty()) return roadmap;
-        var analysis = vacancies.getAnalysis(userId, roadmap.roadmap().analysisId());
-        return addAvailableActivities(userId, roadmap, prioritisedGaps(analysis.skills()));
+        return addAvailableActivities(userId, roadmap, prioritisedGaps(vacancies.roadmapSkills(roadmap.roadmap().analysisId())));
     }
 
     private JobSeekerRoadmap addAvailableActivities(String userId, JobSeekerRoadmap roadmap, List<Skill> gaps) {
-        var candidates = roadmaps.candidates(roadmap.roadmap().analysisId()).stream()
-                .collect(Collectors.groupingBy(Candidate::skillId));
+        String analysisId = roadmap.roadmap().analysisId();
+        var candidates = roadmaps.candidates(analysisId).stream().collect(Collectors.groupingBy(Candidate::skillId));
+        var missing = new ArrayList<Skill>();
+        for (var gap : gaps) {
+            if (!candidates.containsKey(gap.skillId())) missing.add(gap);
+        }
+        if (!missing.isEmpty()) {
+            missing.sort(Comparator.comparing(Skill::skillId));
+            missing.forEach(gap -> roadmaps.lockResourceDemand(gap.skillId()));
+            // Recheck after locking so a concurrent resource addition can satisfy the gap.
+            candidates = roadmaps.candidates(analysisId).stream().collect(Collectors.groupingBy(Candidate::skillId));
+        }
+        var requested = new ArrayList<String>();
+        for (var gap : missing) {
+            if (!candidates.containsKey(gap.skillId()) && roadmaps.setResourceDemand(gap.skillId(), true)) {
+                requested.add(gap.name());
+            }
+        }
+        if (!requested.isEmpty()) {
+            notifications.notifyRole("A", "Learning resources needed",
+                    "Saved roadmaps are waiting for active resources covering: " + String.join(", ", requested) + ".",
+                    "/admin/learning");
+        }
         var included = new HashSet<String>();
         var active = new HashSet<String>();
         int sequence = 0;

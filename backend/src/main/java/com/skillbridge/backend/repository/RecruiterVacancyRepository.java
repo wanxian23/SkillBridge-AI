@@ -99,6 +99,22 @@ public class RecruiterVacancyRepository {
     }
 
     public boolean deleteWithoutApplications(String recruiterId, BigDecimal jobId) {
+        if (jdbc.queryForList("""
+                SELECT JobID FROM JOB_VACANCY WHERE JobID = ? AND RECRUITER_UserID = ? FOR UPDATE
+                """, BigDecimal.class, jobId, recruiterId).isEmpty()) return false;
+
+        // Keep the inputs for existing roadmaps while removing unused skill gap analyses.
+        jdbc.update("""
+                DELETE FROM SKILL_GAP_ANALYSIS WHERE JOB_VACANCY_JobID = ?
+                  AND NOT EXISTS (
+                    SELECT 1 FROM LEARNING_ROADMAP
+                    WHERE SKILL_GAP_ANALYSIS_AnalysisID = SKILL_GAP_ANALYSIS.AnalysisID
+                  )
+                """, jobId);
+        jdbc.update("""
+                UPDATE SKILL_GAP_ANALYSIS SET Archived_Vacancy_ID = JOB_VACANCY_JobID
+                WHERE JOB_VACANCY_JobID = ?
+                """, jobId);
         return jdbc.update("""
                 DELETE FROM JOB_VACANCY
                 WHERE JobID = ? AND RECRUITER_UserID = ? AND Vacancy_Status NOT IN ('UNDER_REVIEW', 'INACTIVE')
@@ -110,22 +126,7 @@ public class RecruiterVacancyRepository {
                       SELECT 1 FROM JOB_APPLICATION
                       WHERE JOB_VACANCY_JobID = ?
                   )
-                  AND NOT EXISTS (
-                      SELECT 1 FROM LEARNING_ROADMAP roadmap
-                      JOIN SKILL_GAP_ANALYSIS analysis ON analysis.AnalysisID = roadmap.SKILL_GAP_ANALYSIS_AnalysisID
-                      WHERE analysis.JOB_VACANCY_JobID = ?
-                  )
-                """, jobId, recruiterId, jobId, jobId, jobId) > 0;
-    }
-
-    public boolean hasSavedRoadmaps(BigDecimal jobId) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                SELECT EXISTS (
-                    SELECT 1 FROM LEARNING_ROADMAP roadmap
-                    JOIN SKILL_GAP_ANALYSIS analysis ON analysis.AnalysisID = roadmap.SKILL_GAP_ANALYSIS_AnalysisID
-                    WHERE analysis.JOB_VACANCY_JobID = ?
-                )
-                """, Boolean.class, jobId));
+                """, jobId, recruiterId, jobId, jobId) > 0;
     }
 
     public boolean isCompanyApproved(String recruiterId) {

@@ -11,6 +11,7 @@ import java.util.UUID;
 
 @Service
 public class NotificationService {
+    private static final int PAGE_SIZE = 30;
     private final JdbcTemplate jdbc;
     private final ApplicationEventPublisher events;
 
@@ -22,23 +23,27 @@ public class NotificationService {
     public record Notification(String id, String title, String message, String link, Instant createdAt,
                                boolean read) {}
 
-    public record Inbox(List<Notification> items, int unreadCount) {}
+    public record Inbox(List<Notification> items, int unreadCount, boolean hasMore) {}
 
     @Transactional(readOnly = true)
-    public Inbox inbox(String userId) {
+    public Inbox inbox(String userId, int page, Boolean read) {
+        String readFilter = read == null ? "" : read ? " AND Read_At IS NOT NULL" : " AND Read_At IS NULL";
         List<Notification> items = jdbc.query("""
                 SELECT NotificationID, Title, Message, Link, Created_At, Read_At
                 FROM NOTIFICATION
                 WHERE USER_UserID = ?
+                """ + readFilter + " " + """
                 ORDER BY Created_At DESC, NotificationID DESC
-                LIMIT 30
+                LIMIT ? OFFSET ?
                 """, (row, index) -> new Notification(row.getString("NotificationID"),
                 row.getString("Title"), row.getString("Message"), row.getString("Link"),
-                row.getTimestamp("Created_At").toInstant(), row.getTimestamp("Read_At") != null), userId);
+                row.getTimestamp("Created_At").toInstant(), row.getTimestamp("Read_At") != null),
+                userId, PAGE_SIZE + 1, (long) Math.max(page, 0) * PAGE_SIZE);
         Integer unread = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM NOTIFICATION WHERE USER_UserID = ? AND Read_At IS NULL
                 """, Integer.class, userId);
-        return new Inbox(items, unread == null ? 0 : unread);
+        boolean hasMore = items.size() > PAGE_SIZE;
+        return new Inbox(hasMore ? items.subList(0, PAGE_SIZE) : items, unread == null ? 0 : unread, hasMore);
     }
 
     @Transactional
@@ -67,6 +72,14 @@ public class NotificationService {
         return jdbc.update("""
                 UPDATE NOTIFICATION SET Read_At = CURRENT_TIMESTAMP(6)
                 WHERE NotificationID = ? AND USER_UserID = ? AND Read_At IS NULL
+                """, notificationId, userId) > 0;
+    }
+
+    @Transactional
+    public boolean markUnread(String userId, String notificationId) {
+        return jdbc.update("""
+                UPDATE NOTIFICATION SET Read_At = NULL
+                WHERE NotificationID = ? AND USER_UserID = ? AND Read_At IS NOT NULL
                 """, notificationId, userId) > 0;
     }
 

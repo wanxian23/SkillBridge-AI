@@ -21,6 +21,8 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.time.YearMonth;
 import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -39,9 +41,11 @@ public class JobSeekerProfileService {
             "Y", "Visible to recruiters", "N", "Private");
 
     private final JobSeekerProfileRepository profiles;
+    private final SkillService skills;
 
-    public JobSeekerProfileService(JobSeekerProfileRepository profiles) {
+    public JobSeekerProfileService(JobSeekerProfileRepository profiles, SkillService skills) {
         this.profiles = profiles;
+        this.skills = skills;
     }
 
     @Transactional(readOnly = true)
@@ -90,18 +94,36 @@ public class JobSeekerProfileService {
                 profiles.removeExperience(userId, entryId(id));
             }
         }
-        if (profile.skillIds() != null) {
+        saveSkills(userId, profile);
+        return readProfile(userId);
+    }
+
+    private void saveSkills(String userId, JobSeekerProfile profile) {
+        Map<String, String> proficiencies = new LinkedHashMap<>();
+        if (profile.skillProficiencies() != null) {
+            proficiencies.putAll(profile.skillProficiencies());
+        }
+        if (profile.newSkills() != null && !profile.newSkills().isEmpty()) {
+            var requested = new LinkedHashSet<>(profile.skillIds() == null
+                    ? profiles.listSkills(userId).stream().map(JobSeekerProfile.SelectedSkill::skillId).toList()
+                    : profile.skillIds());
+            for (var newSkill : profile.newSkills()) {
+                String id = skills.findOrCreateForJobSeeker(newSkill.name());
+                requested.add(id);
+                proficiencies.putIfAbsent(id, newSkill.proficiency());
+            }
+            updateSkills(userId, requested);
+        } else if (profile.skillIds() != null) {
             updateSkills(userId, Set.copyOf(profile.skillIds()));
         }
-        if (profile.skillProficiencies() != null && !profile.skillProficiencies().isEmpty()) {
+        if (!proficiencies.isEmpty()) {
             Set<String> selectedIds = profiles.listSkills(userId).stream()
                     .map(JobSeekerProfile.SelectedSkill::skillId).collect(Collectors.toSet());
-            if (!selectedIds.containsAll(profile.skillProficiencies().keySet())) {
+            if (!selectedIds.containsAll(proficiencies.keySet())) {
                 throw new IllegalArgumentException("Select a skill before setting its proficiency.");
             }
-            profile.skillProficiencies().forEach((id, level) -> profiles.updateSkillProficiency(userId, id, level));
+            proficiencies.forEach((id, level) -> profiles.updateSkillProficiency(userId, id, level));
         }
-        return readProfile(userId);
     }
 
     private static byte[] decodePhoto(String encoded) {
@@ -164,7 +186,7 @@ public class JobSeekerProfileService {
                 text(details.summary()), text(details.skills()), text(details.evidence()),
                 EMPLOYMENT_LABELS.getOrDefault(text(details.employment()), ""),
                 VISIBILITY_LABELS.get(details.visibility()), profiles.listEducation(userId),
-                profiles.listExperience(userId), null, null, null, profiles.listSkills(userId), null,
+                profiles.listExperience(userId), null, null, null, profiles.listSkills(userId), null, null,
                 profiles.getAdditionalProfile(userId), null);
     }
 

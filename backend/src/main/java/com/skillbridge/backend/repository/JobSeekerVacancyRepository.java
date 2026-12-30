@@ -33,9 +33,8 @@ public class JobSeekerVacancyRepository {
             FROM JOB_VACANCY v
             JOIN RECRUITER r ON r.UserID = v.RECRUITER_UserID
             """;
-    private static final String OPEN = """
-            WHERE v.Vacancy_Status IN ('PUBLISHED', 'UNDER_REVIEW') AND v.Closing_Date >= ?
-            """;
+    static final String OPEN_CONDITION = "v.Vacancy_Status IN ('PUBLISHED', 'UNDER_REVIEW') AND v.Closing_Date >= ?";
+    private static final String OPEN = " WHERE " + OPEN_CONDITION;
     private static final String SKILLS = """
             SELECT v.JobID, s.SkillID, s.Skill_Name, requirement.Required_Proficiency,
                    requirement.Is_Mandatory, p.Proficiency_Level
@@ -104,6 +103,6 @@ public class JobSeekerVacancyRepository {
                 rs.getString("Company_Name"), rs.getString("Job_Category"), rs.getString("Location"),
                 rs.getString("Employment_Type"), rs.getString("Career_Level"), rs.getBigDecimal("Salary_Min"),
                 rs.getBigDecimal("Salary_Max"), rs.getTimestamp("Closing_Date").toLocalDateTime().toLocalDate(),
-                rs.getString("Exp_Req_Type"));
+                rs.getString("Exp_Req_Type"), rs.getString("Min_Qualification_Level"));
     }
 }

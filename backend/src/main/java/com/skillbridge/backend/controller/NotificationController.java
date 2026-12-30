@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -27,15 +28,22 @@ public class NotificationController {
     }
 
     @GetMapping
-    public ResponseEntity<NotificationService.Inbox> inbox(Authentication user) {
+    public ResponseEntity<NotificationService.Inbox> inbox(Authentication user,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Boolean read) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(notifications.inbox(user.getName()));
+                .body(notifications.inbox(user.getName(), page, read));
     }
 
     @PutMapping("/{id}/read")
     public ResponseEntity<Map<String, Boolean>> markRead(Authentication user, @PathVariable String id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(Map.of("updated", notifications.markRead(user.getName(), id)));
+    }
+
+    @PutMapping("/{id}/unread")
+    public ResponseEntity<Map<String, Boolean>> markUnread(Authentication user, @PathVariable String id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(Map.of("updated", notifications.markUnread(user.getName(), id)));
     }
 
     @PutMapping("/read-all")

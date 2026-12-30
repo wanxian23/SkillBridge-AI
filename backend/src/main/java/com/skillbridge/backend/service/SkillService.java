@@ -74,6 +74,17 @@ public class SkillService {
                 .orElseGet(() -> insert(request));
     }
 
+    String findOrCreateForJobSeeker(String name) {
+        var request = new SkillRequest(name, "Job Seeker Defined", "Added from a job seeker profile.");
+        validate(request);
+        return repository.findFirstBySkillNameIgnoreCaseOrderBySkillId(name.trim())
+                .orElseGet(() -> {
+                    Skill created = insert(request);
+                    repository.flush();
+                    return created;
+                }).getSkillId();
+    }
+
     private Skill insert(SkillRequest request) {
         Skill skill = new Skill();
         skill.setSkillId(generateSkillId());

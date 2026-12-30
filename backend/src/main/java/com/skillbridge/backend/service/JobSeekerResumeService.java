@@ -116,6 +116,13 @@ public class JobSeekerResumeService {
         return response(content, id, title, status, generatedByAi);
     }
 
+    public void delete(String owner, String id) {
+        if (jdbc.update("DELETE FROM RESUME WHERE JOB_SEEKER_UserID = ? AND ResumeID = ?",
+                owner, numericId(id)) == 0) {
+            throw notFound();
+        }
+    }
+
     private static Map<String, Object> response(Map<String, Object> content, String id, String title, String status,
             boolean generatedByAi) {
         Map<String, Object> result = new LinkedHashMap<>(content);

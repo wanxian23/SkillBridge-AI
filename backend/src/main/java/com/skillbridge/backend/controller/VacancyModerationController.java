@@ -34,6 +34,11 @@ public class VacancyModerationController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(moderation.list());
     }
 
+    @GetMapping("/api/admin/vacancies/report-trend")
+    public ResponseEntity<List<VacancyModerationService.MonthlyReportCount>> reportTrend() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(moderation.reportTrend());
+    }
+
     @GetMapping("/api/admin/vacancies/{id}")
     public ResponseEntity<VacancyModerationService.Review> get(@PathVariable String id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(moderation.get(id));

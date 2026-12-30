@@ -59,7 +59,7 @@ public class ResumeImportProfileService {
                 current.interest(),
                 approved.contains("summary") ? (String) available.getOrDefault("summary", current.summary()) : current.summary(),
                 current.skills(), current.evidence(), current.employment(), current.visibility(),
-                education, experience, null, null, null, null, null, updatedExtra, null);
+                education, experience, null, null, null, null, null, null, updatedExtra, null);
         profiles.updateProfile(userId, updated);
         if (approved.contains("skills") && available.containsKey("skills")) {
             for (var skill : matchingSkills(data)) {

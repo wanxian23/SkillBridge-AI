@@ -39,6 +39,12 @@ public class JobSeekerResumeController {
         return response(resumes.save(user.getName(), id, content));
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(Authentication user, @PathVariable String id) {
+        resumes.delete(user.getName(), id);
+        return ResponseEntity.noContent().build();
+    }
+
     private static <T> ResponseEntity<T> response(T body) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
     }

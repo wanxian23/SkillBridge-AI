@@ -6,9 +6,12 @@ import com.skillbridge.backend.dto.RecruiterProfile;
 import com.skillbridge.backend.exception.DuplicateEmailException;
 import com.skillbridge.backend.exception.InvalidCredentialsException;
 import com.skillbridge.backend.repository.RecruiterProfileRepository;
+import com.skillbridge.backend.repository.RecruiterProfileRepository.VerificationEvidence;
 import com.skillbridge.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
 
@@ -35,12 +38,19 @@ public class RecruiterProfileService {
         String email = profile.email().strip().toLowerCase(Locale.ROOT);
         assertEmailAvailable(userId, email);
         RecruiterProfile current = profiles.getProfile(userId);
+        String verificationStatus = profiles.getVerification(userId).status();
+        RecruiterProfile normalized = normalize(profile, email);
+        if ("NOT_SUBMITTED".equals(verificationStatus) || "CHANGES_REQUESTED".equals(verificationStatus)
+                || "REJECTED".equals(verificationStatus)) {
+            profiles.saveProfile(userId, normalized);
+            return profiles.getProfile(userId);
+        }
         if (!current.name().strip().equals(profile.name().strip())
                 || !current.companyAddress().strip().equals(profile.companyAddress().strip())) {
             throw new IllegalArgumentException(
                     "Changes to the company representative or address must be submitted for Admin review.");
         }
-        profiles.savePublicProfile(userId, normalize(profile, email));
+        profiles.savePublicProfile(userId, normalized);
         return profiles.getProfile(userId);
     }
 
@@ -48,6 +58,17 @@ public class RecruiterProfileService {
     public CompanyVerificationResponse getVerification(String userId) {
         profiles.getProfile(userId);
         return profiles.getVerification(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public VerificationEvidence getVerificationEvidence(String userId, String kind) {
+        boolean registration = switch (kind) {
+            case "registration" -> true;
+            case "authority" -> false;
+            default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found.");
+        };
+        return profiles.findVerificationEvidence(userId, registration)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found."));
     }
 
     @Transactional
@@ -80,7 +101,7 @@ public class RecruiterProfileService {
         profiles.saveVerification(userId, profile, submission, registrationEvidence, authorityEvidence);
         notifications.notifyRole("A", "Company verification needs review",
                 profile.companyDisplayName() + " submitted company verification documents for review.",
-                "/admin/companies");
+                "/admin/companies/submissions?view=PENDING");
         notifications.notifyUser(userId, "Company verification submitted",
                 "Your company verification request was submitted and is awaiting Admin review.",
                 "/hr/verification/1");

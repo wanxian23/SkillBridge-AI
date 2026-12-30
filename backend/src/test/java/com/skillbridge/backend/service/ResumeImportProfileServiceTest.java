@@ -21,7 +21,7 @@ class ResumeImportProfileServiceTest {
         var extra = new JobSeekerProfile.AdditionalProfile(null, "", null, "", null, null,
                 null, null, null, null, null, null);
         var current = new JobSeekerProfile("Aina", "Melaka, Malaysia", "", "", "", "", "", "Private",
-                List.of(), List.of(), null, null, null, List.of(), null, extra, null);
+                List.of(), List.of(), null, null, null, List.of(), null, null, extra, null);
         when(profiles.getProfile("user")).thenReturn(current);
         when(repository.lockAccount("user")).thenReturn(true);
         var data = new ResumeImportData("Other name", "Johor, Malaysia", "", "", "Software graduate.",

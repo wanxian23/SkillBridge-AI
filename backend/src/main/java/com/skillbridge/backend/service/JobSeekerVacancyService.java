@@ -60,11 +60,24 @@ public class JobSeekerVacancyService {
     }
 
     public List<SavedSkillGapAnalysis.Summary> listAnalyses(String userId) {
-        return analyses.list(userId);
+        return analyses.list(userId, LocalDate.now(MALAYSIA));
     }
 
     public SavedSkillGapAnalysis getAnalysis(String userId, String id) {
         return analyses.get(userId, id);
+    }
+
+    List<Skill> roadmapSkills(String analysisId) {
+        return analyses.skills(analysisId);
+    }
+
+    public SavedSkillGapAnalysis getAvailableAnalysis(String userId, String id) {
+        var analysis = getAnalysis(userId, id);
+        var vacancyId = new BigDecimal(analysis.analysis().vacancyId());
+        if (vacancies.find(vacancyId, userId, LocalDate.now(MALAYSIA)).isEmpty()) {
+            throw new ResourceNotFoundException("This vacancy is no longer available for skill gap analysis.");
+        }
+        return analysis;
     }
 
     @Transactional

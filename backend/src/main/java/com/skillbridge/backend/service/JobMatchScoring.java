@@ -22,9 +22,10 @@ import java.util.List;
 import java.util.Locale;
 
 final class JobMatchScoring {
-    private static final int SKILLS = 60;
+    private static final int VERSION = 2;
+    private static final int SKILLS = 50;
     private static final int EDUCATION = 25;
-    private static final int EXPERIENCE = 15;
+    private static final int EXPERIENCE = 25;
 
     private JobMatchScoring() {}
 
@@ -34,12 +35,12 @@ final class JobMatchScoring {
         List<Category> categories = List.of(skills(skills), education(vacancy, education, today),
                 experience(vacancy, experience, today));
         int applicable = categories.stream().mapToInt(Category::weight).sum();
-        if (applicable == 0) return new Match(1, "UNAVAILABLE", null, null, categories, skills);
+        if (applicable == 0) return new Match(VERSION, "UNAVAILABLE", null, null, categories, skills);
 
         BigDecimal score = percentage(categories, Category::earnedPoints, applicable);
         boolean provisional = categories.stream().anyMatch(category -> category.status().equals("PROVISIONAL"));
         BigDecimal upper = provisional ? percentage(categories, Category::possiblePoints, applicable) : null;
-        return new Match(1, provisional ? "PROVISIONAL" : "COMPLETE", score, upper, categories, skills);
+        return new Match(VERSION, provisional ? "PROVISIONAL" : "COMPLETE", score, upper, categories, skills);
     }
 
     private static BigDecimal percentage(List<Category> categories,

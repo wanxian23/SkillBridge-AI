@@ -1,6 +1,7 @@
 package com.skillbridge.backend.repository;
 
 import com.skillbridge.backend.dto.JobSeekerRoadmap;
+import com.skillbridge.backend.dto.LearningResourceDemand;
 import com.skillbridge.backend.dto.JobSeekerRoadmap.Activity;
 import com.skillbridge.backend.dto.JobSeekerRoadmap.Summary;
 import com.skillbridge.backend.exception.ResourceNotFoundException;
@@ -24,8 +25,8 @@ public class JobSeekerRoadmapRepository {
                    a.AnalysisID, a.JOB_VACANCY_JobID, recruiter.Company_Name
             FROM LEARNING_ROADMAP r
             JOIN SKILL_GAP_ANALYSIS a ON a.AnalysisID = r.SKILL_GAP_ANALYSIS_AnalysisID
-            JOIN JOB_VACANCY vacancy ON vacancy.JobID = a.JOB_VACANCY_JobID
-            JOIN RECRUITER recruiter ON recruiter.UserID = vacancy.RECRUITER_UserID
+            LEFT JOIN JOB_VACANCY vacancy ON vacancy.JobID = a.JOB_VACANCY_JobID
+            LEFT JOIN RECRUITER recruiter ON recruiter.UserID = vacancy.RECRUITER_UserID
             WHERE r.JOB_SEEKER_UserID = ?
             """;
     private final JdbcTemplate jdbc;
@@ -36,13 +37,14 @@ public class JobSeekerRoadmapRepository {
 
     public List<Summary> list(String userId) {
         return jdbc.query(ROADMAPS + """
-                  AND r.RoadmapID = (
+                  AND ((a.JOB_VACANCY_JobID IS NULL AND a.Archived_Vacancy_ID IS NULL) OR r.RoadmapID = (
                     SELECT latest.RoadmapID FROM LEARNING_ROADMAP latest
                     JOIN SKILL_GAP_ANALYSIS analysis ON analysis.AnalysisID = latest.SKILL_GAP_ANALYSIS_AnalysisID
                     WHERE latest.JOB_SEEKER_UserID = r.JOB_SEEKER_UserID
-                      AND analysis.JOB_VACANCY_JobID = a.JOB_VACANCY_JobID
+                      AND COALESCE(analysis.JOB_VACANCY_JobID, analysis.Archived_Vacancy_ID)
+                          = COALESCE(a.JOB_VACANCY_JobID, a.Archived_Vacancy_ID)
                     ORDER BY analysis.Analysis_Date DESC, latest.Created_At DESC, latest.RoadmapID DESC LIMIT 1
-                  )
+                  ))
                 ORDER BY COALESCE(r.Updated_At, r.Created_At) DESC, r.RoadmapID
                 """,
                 JobSeekerRoadmapRepository::summary, userId);
@@ -129,6 +131,89 @@ public class JobSeekerRoadmapRepository {
                 rs.getString("Difficulty_Level"), rs.getLong("Estimate_Duration")), analysisId);
     }
 
+    public List<LearningResourceDemand> missingResources() {
+        return jdbc.query("""
+                WITH ranked_roadmaps AS (
+                    SELECT r.JOB_SEEKER_UserID, r.SKILL_GAP_ANALYSIS_AnalysisID, r.Created_At,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY r.JOB_SEEKER_UserID,
+                                   COALESCE(CAST(COALESCE(a.JOB_VACANCY_JobID, a.Archived_Vacancy_ID) AS CHAR),
+                                            CONCAT('analysis:', a.AnalysisID))
+                               ORDER BY a.Analysis_Date DESC, r.Created_At DESC, r.RoadmapID DESC
+                           ) AS roadmap_rank
+                    FROM LEARNING_ROADMAP r
+                    JOIN SKILL_GAP_ANALYSIS a ON a.AnalysisID = r.SKILL_GAP_ANALYSIS_AnalysisID
+                )
+                SELECT skill.SkillID, skill.Skill_Name, COUNT(DISTINCT r.JOB_SEEKER_UserID) AS seeker_count,
+                       MIN(r.Created_At) AS first_waiting_at
+                FROM ranked_roadmaps r
+                JOIN SKILL_GAP_DETAIL gap ON gap.SKILL_GAP_ANALYSIS_AnalysisID = r.SKILL_GAP_ANALYSIS_AnalysisID
+                JOIN SKILL skill ON skill.SkillID = gap.SKILL_SkillID
+                WHERE r.roadmap_rank = 1 AND gap.Gap_Status <> 'MATCHED'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM RESOURCE_SKILL tag
+                      JOIN LEARNING_RESOURCE resource ON resource.ResourceID = tag.LEARNING_RESOURCE_ResourceID
+                      WHERE tag.SKILL_SkillID = skill.SkillID AND resource.Resource_Status = 'ACTIVE'
+                  )
+                GROUP BY skill.SkillID, skill.Skill_Name
+                ORDER BY first_waiting_at ASC, skill.Skill_Name, skill.SkillID
+                """, (rs, row) -> new LearningResourceDemand(rs.getString("SkillID"),
+                rs.getString("Skill_Name"), rs.getLong("seeker_count"),
+                rs.getObject("first_waiting_at", LocalDateTime.class).toLocalDate()));
+    }
+
+    public void lockResourceDemand(String skillId) {
+        jdbc.update("""
+                INSERT INTO LEARNING_RESOURCE_DEMAND (SKILL_SkillID) VALUES (?)
+                ON DUPLICATE KEY UPDATE Awaiting_Resource = Awaiting_Resource
+                """, skillId);
+    }
+
+    public boolean setResourceDemand(String skillId, boolean awaiting) {
+        return jdbc.update("""
+                UPDATE LEARNING_RESOURCE_DEMAND SET Awaiting_Resource = ?
+                WHERE SKILL_SkillID = ? AND Awaiting_Resource <> ?
+                """, awaiting, skillId, awaiting) > 0;
+    }
+
+    public boolean hasOtherActiveResource(String skillId, String resourceId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM RESOURCE_SKILL tag
+                    JOIN LEARNING_RESOURCE resource ON resource.ResourceID = tag.LEARNING_RESOURCE_ResourceID
+                    WHERE tag.SKILL_SkillID = ? AND resource.Resource_Status = 'ACTIVE'
+                      AND resource.ResourceID <> ?
+                )
+                """, Boolean.class, skillId, resourceId));
+    }
+
+    public List<WaitingRoadmap> waitingForResource(String skillId, String resourceId) {
+        return jdbc.query("""
+                SELECT r.JOB_SEEKER_UserID, r.RoadmapID
+                FROM SKILL_GAP_DETAIL gap
+                JOIN LEARNING_ROADMAP r ON r.SKILL_GAP_ANALYSIS_AnalysisID = gap.SKILL_GAP_ANALYSIS_AnalysisID
+                JOIN SKILL_GAP_ANALYSIS a ON a.AnalysisID = r.SKILL_GAP_ANALYSIS_AnalysisID
+                WHERE gap.SKILL_SkillID = ? AND gap.Gap_Status <> 'MATCHED'
+                  AND ((a.JOB_VACANCY_JobID IS NULL AND a.Archived_Vacancy_ID IS NULL) OR r.RoadmapID = (
+                      SELECT latest.RoadmapID FROM LEARNING_ROADMAP latest
+                      JOIN SKILL_GAP_ANALYSIS analysis ON analysis.AnalysisID = latest.SKILL_GAP_ANALYSIS_AnalysisID
+                      WHERE latest.JOB_SEEKER_UserID = r.JOB_SEEKER_UserID
+                        AND COALESCE(analysis.JOB_VACANCY_JobID, analysis.Archived_Vacancy_ID)
+                            = COALESCE(a.JOB_VACANCY_JobID, a.Archived_Vacancy_ID)
+                      ORDER BY analysis.Analysis_Date DESC, latest.Created_At DESC, latest.RoadmapID DESC LIMIT 1
+                  ))
+                  AND NOT EXISTS (
+                      SELECT 1 FROM ROADMAP_ITEM item
+                      JOIN LEARNING_RESOURCE resource ON resource.ResourceID = item.LEARNING_RESOURCE_ResourceID
+                      JOIN RESOURCE_SKILL tag ON tag.LEARNING_RESOURCE_ResourceID = resource.ResourceID
+                      WHERE item.LEARNING_ROADMAP_RoadmapID = r.RoadmapID AND tag.SKILL_SkillID = gap.SKILL_SkillID
+                        AND resource.Resource_Status = 'ACTIVE' AND resource.ResourceID <> ?
+                  )
+                ORDER BY r.Created_At DESC, r.RoadmapID
+                """, (rs, row) -> new WaitingRoadmap(rs.getString("JOB_SEEKER_UserID"), rs.getString("RoadmapID")),
+                skillId, resourceId);
+    }
+
     public void addActivity(Summary roadmap, String userId, String resourceId, int sequence) {
         var prior = jdbc.query("""
                 SELECT item.Progress_Status, item.Started_At, item.Completed_At
@@ -178,11 +263,13 @@ public class JobSeekerRoadmapRepository {
     }
 
     private static Summary summary(ResultSet rs, int row) throws SQLException {
-        return new Summary(rs.getString("RoadmapID"), rs.getBigDecimal("JOB_VACANCY_JobID").toPlainString(),
+        var vacancyId = rs.getBigDecimal("JOB_VACANCY_JobID");
+        return new Summary(rs.getString("RoadmapID"), vacancyId == null ? null : vacancyId.toPlainString(),
                 rs.getString("Roadmap_Title"), rs.getString("Company_Name"), rs.getString("Roadmap_Status"),
                 rs.getObject("Created_At", LocalDateTime.class), rs.getString("AnalysisID"));
     }
 
     public record Candidate(String skillId, String resourceId, String difficulty, long duration) {}
+    public record WaitingRoadmap(String userId, String roadmapId) {}
     private record Progress(String status, LocalDateTime started, LocalDateTime completed) {}
 }

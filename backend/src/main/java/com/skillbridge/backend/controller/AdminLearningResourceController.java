@@ -1,6 +1,7 @@
 package com.skillbridge.backend.controller;
 
 import com.skillbridge.backend.dto.LearningResourceRequest;
+import com.skillbridge.backend.dto.LearningResourceDemand;
 import com.skillbridge.backend.dto.LearningResourceResponse;
 import com.skillbridge.backend.service.LearningResourceService;
 import org.springframework.http.HttpHeaders;
@@ -36,6 +37,13 @@ public class AdminLearningResourceController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(service.list(status, keyword));
+    }
+
+    @GetMapping("/demand")
+    public ResponseEntity<List<LearningResourceDemand>> demand() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(service.missingResources());
     }
 
     @GetMapping("/{resourceId}")

@@ -30,7 +30,9 @@ public class RecruiterApplicationService {
     private static final String APPLICATION_COLUMNS = """
             SELECT a.ApplicationID, a.Application_Status, a.Applied_At, a.Updated_At,
                    a.Expect_Salary_Min, a.Expect_Salary_Max, a.Salary_Period,
-                   v.JobID, v.Job_Title, seeker.UserID AS SeekerID, seeker.FullName, seeker.Email
+                   v.JobID, v.Job_Title, seeker.UserID AS SeekerID, seeker.FullName, seeker.Email,
+                   EXISTS (SELECT 1 FROM JOB_SEEKER j WHERE j.UserID = seeker.UserID
+                           AND j.Profile_Visibility = 'Y' AND j.Profile_Photo_Data IS NOT NULL) AS HasProfilePhoto
             """;
     private static final String APPLICATION_SOURCE = """
             FROM JOB_APPLICATION a
@@ -73,6 +75,25 @@ public class RecruiterApplicationService {
     public Application get(String recruiter, String id) {
         requireApproved(recruiter);
         return find(recruiter, id);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] applicantPhoto(String recruiter, String id) {
+        requireApproved(recruiter);
+        return jdbc.query("""
+                SELECT j.Profile_Photo_Data
+                FROM JOB_APPLICATION a
+                JOIN JOB_VACANCY v ON v.JobID = a.JOB_VACANCY_JobID
+                JOIN JOB_SEEKER j ON j.UserID = a.JOB_SEEKER_UserID
+                WHERE v.RECRUITER_UserID = ? AND a.ApplicationID = ? AND j.Profile_Visibility = 'Y'
+                """, result -> result.next() ? result.getBytes(1) : null, recruiter, id);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] submittedResumePdf(String recruiter, String id) {
+        requireApproved(recruiter);
+        return jdbc.query("SELECT a.Resume_PDF " + APPLICATION_SOURCE + " AND a.ApplicationID = ?",
+                result -> result.next() ? result.getBytes(1) : null, recruiter, id);
     }
 
     @Transactional
@@ -131,7 +152,7 @@ public class RecruiterApplicationService {
 
     private ApplicationRow findRow(String recruiter, String id) {
         return jdbc.query(APPLICATION_COLUMNS + """
-                , a.Resume_Snapshot, seeker.Phone, a.Decision_Message,
+                , a.Resume_Snapshot, a.Resume_PDF IS NOT NULL AS HasResumePdf, seeker.Phone, a.Decision_Message,
                   (SELECT j.DateOfBirth FROM JOB_SEEKER j
                    WHERE j.UserID = seeker.UserID AND j.Profile_Visibility = 'Y') AS SharedBirthDate
                 """ + APPLICATION_SOURCE + " AND a.ApplicationID = ?",
@@ -183,7 +204,8 @@ public class RecruiterApplicationService {
         var match = vacancies.detail(item.jobId(), row.seekerId()).match();
         return new Application(item.id(), item.jobId(), item.title(), item.name(), item.email(), item.phone(), item.age(), item.status(),
                 item.appliedAt(), item.updatedAt(), item.salaryMin(), item.salaryMax(), item.salaryPeriod(), item.resume(),
-                match.score(), match.status(), includeBreakdown ? match : null, item.needsDecisionMessage());
+                match.score(), match.status(), includeBreakdown ? match : null, item.needsDecisionMessage(),
+                item.hasProfilePhoto(), item.hasResumePdf());
     }
 
     private ApplicationRow map(ResultSet row, boolean includeResume) throws SQLException {
@@ -201,7 +223,8 @@ public class RecruiterApplicationService {
                 includeResume ? row.getString("Phone") : null, age,
                 status, row.getTimestamp("Applied_At").toInstant(),
                 updated == null ? null : updated.toInstant(), row.getBigDecimal("Expect_Salary_Min"),
-                row.getBigDecimal("Expect_Salary_Max"), row.getString("Salary_Period"), resume, null, null, null, needsDecisionMessage));
+                row.getBigDecimal("Expect_Salary_Max"), row.getString("Salary_Period"), resume, null, null, null,
+                needsDecisionMessage, row.getBoolean("HasProfilePhoto"), includeResume && row.getBoolean("HasResumePdf")));
     }
 
     private record ApplicationRow(String seekerId, Application application) {}
@@ -211,5 +234,6 @@ public class RecruiterApplicationService {
     public record Application(String id, String jobId, String title, String name, String email, String phone, Integer age, String status,
                               Instant appliedAt, Instant updatedAt, java.math.BigDecimal salaryMin,
                               java.math.BigDecimal salaryMax, String salaryPeriod, Map<String, Object> resume,
-                              BigDecimal matchScore, String matchStatus, Match match, boolean needsDecisionMessage) {}
+                              BigDecimal matchScore, String matchStatus, Match match, boolean needsDecisionMessage,
+                              boolean hasProfilePhoto, boolean hasResumePdf) {}
 }

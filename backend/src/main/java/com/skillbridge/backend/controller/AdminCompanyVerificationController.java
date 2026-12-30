@@ -1,6 +1,7 @@
 package com.skillbridge.backend.controller;
 
 import com.skillbridge.backend.dto.AdminCompanyVerification.DecisionRequest;
+import com.skillbridge.backend.dto.AdminCompanyVerification.MonthlyActivity;
 import com.skillbridge.backend.dto.AdminCompanyVerification.Review;
 import com.skillbridge.backend.dto.AdminCompanyVerification.Submission;
 import com.skillbridge.backend.service.AdminCompanyVerificationService;
@@ -35,6 +36,11 @@ public class AdminCompanyVerificationController {
     @GetMapping
     public ResponseEntity<List<Submission>> list() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(verification.list());
+    }
+
+    @GetMapping("/activity")
+    public ResponseEntity<List<MonthlyActivity>> monthlyActivity() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(verification.monthlyActivity());
     }
 
     @GetMapping("/{id}")
