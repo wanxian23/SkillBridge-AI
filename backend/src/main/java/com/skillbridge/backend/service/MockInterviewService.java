@@ -14,6 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -35,10 +36,13 @@ public class MockInterviewService {
             Base every comment only on the supplied transcript; do not infer personal traits, accent,
             appearance, disability, or facts that were not stated. Score answer relevance, clarity,
             structure, and use of examples. Explain what in the transcript supports each score.
-            Keep feedback specific, respectful, practical, and concise. Overall score is 0 to 100.
+            Keep feedback specific, respectful, practical, and concise. Score each criterion from 0 to 100.
             Score these four criteria exactly: Technical knowledge, Communication, Answer relevance,
             and Structured response. Return no more than three strengths and three improvements.
             """;
+
+    private static final List<String> CRITERION_NAMES = List.of(
+            "Technical knowledge", "Communication", "Answer relevance", "Structured response");
 
     private final RestClient client;
     private final JsonMapper json = JsonMapper.builder().build();
@@ -72,33 +76,42 @@ public class MockInterviewService {
         String role = checked(request.role(), 100, "Enter a job role for the interview.");
         List<Answer> answers = checkedAnswers(request.answers(), -1);
         var criterionSchema = Map.of("type", "object", "properties", Map.of(
-                "name", Map.of("type", "string", "enum", List.of("Technical knowledge", "Communication",
-                        "Answer relevance", "Structured response")),
+                "name", Map.of("type", "string", "enum", CRITERION_NAMES),
                 "score", Map.of("type", "integer", "minimum", 0, "maximum", 100),
                 "explanation", Map.of("type", "string")),
                 "required", List.of("name", "score", "explanation"));
         var reportSchema = Map.of("type", "object", "properties", Map.of(
-                "overallScore", Map.of("type", "integer", "minimum", 0, "maximum", 100),
                 "summary", Map.of("type", "string"),
-                "criteria", Map.of("type", "array", "minItems", 4, "maxItems", 4, "items", criterionSchema),
+                "criteria", Map.of("type", "array", "minItems", CRITERION_NAMES.size(),
+                        "maxItems", CRITERION_NAMES.size(), "items", criterionSchema),
                 "strengths", Map.of("type", "array", "maxItems", 3, "items", Map.of("type", "string")),
                 "improvements", Map.of("type", "array", "maxItems", 3, "items", Map.of("type", "string")),
                 "nextPractice", Map.of("type", "string")),
-                "required", List.of("overallScore", "summary", "criteria", "strengths", "improvements", "nextPractice"));
+                "required", List.of("summary", "criteria", "strengths", "improvements", "nextPractice"));
         JsonNode result = generate(FEEDBACK_INSTRUCTIONS,
                 Map.of("role", role, "vacancy", checkedVacancy(request.vacancy()),
                         "answers", answerFacts(answers)), reportSchema, 1100);
-        int score = result.path("overallScore").asInt(-1);
-        if (score < 0 || score > 100 || !result.path("criteria").isArray()
-                || result.path("criteria").size() != 4) throw unavailable();
-        List<Criterion> criteria = new ArrayList<>();
-        for (JsonNode item : result.path("criteria")) {
-            int criterionScore = item.path("score").asInt(-1);
-            if (criterionScore < 0 || criterionScore > 100) throw unavailable();
-            criteria.add(new Criterion(checkedOutput(item.path("name").asString(""), 60),
-                    criterionScore, checkedOutput(item.path("explanation").asString(""), 400)));
+        return parseFeedback(result);
+    }
+
+    static Report parseFeedback(JsonNode result) {
+        if (!result.path("criteria").isArray() || result.path("criteria").size() != CRITERION_NAMES.size()) {
+            throw unavailable();
         }
-        return new Report(score, checkedOutput(result.path("summary").asString(""), 1000),
+        List<Criterion> criteria = new ArrayList<>();
+        var remainingNames = new HashSet<>(CRITERION_NAMES);
+        int scoreTotal = 0;
+        for (JsonNode item : result.path("criteria")) {
+            String name = checkedOutput(item.path("name").asString(""), 60);
+            JsonNode scoreNode = item.path("score");
+            int criterionScore = scoreNode.asInt(-1);
+            if (!scoreNode.isIntegralNumber() || !scoreNode.canConvertToInt()
+                    || criterionScore < 0 || criterionScore > 100 || !remainingNames.remove(name)) throw unavailable();
+            criteria.add(new Criterion(name,
+                    criterionScore, checkedOutput(item.path("explanation").asString(""), 400)));
+            scoreTotal += criterionScore;
+        }
+        return new Report((double) scoreTotal / criteria.size(), checkedOutput(result.path("summary").asString(""), 1000),
                 criteria, checkedList(result.path("strengths"), 3), checkedList(result.path("improvements"), 3),
                 checkedOutput(result.path("nextPractice").asString(""), 500));
     }
@@ -200,6 +213,6 @@ public class MockInterviewService {
     public record FeedbackRequest(String role, VacancyContext vacancy, List<Answer> answers) {}
     public record QuestionResponse(String question) {}
     public record Criterion(String name, int score, String explanation) {}
-    public record Report(int overallScore, String summary, List<Criterion> criteria,
+    public record Report(double overallScore, String summary, List<Criterion> criteria,
                          List<String> strengths, List<String> improvements, String nextPractice) {}
 }
