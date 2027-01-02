@@ -3,6 +3,7 @@ package com.skillbridge.backend.config;
 import com.skillbridge.backend.security.TokenAuthenticationFilter;
 import com.skillbridge.backend.service.UserService;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -149,14 +150,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.frontend.url}") String frontendUrl) {
 
         CorsConfiguration configuration =
                 new CorsConfiguration();
 
         // 1. Allow requests from React frontend
         configuration.setAllowedOrigins(
-                List.of("http://localhost:5173"));
+                List.of(frontendUrl));
 
         // 2. Allow HTTP methods
         configuration.setAllowedMethods(
