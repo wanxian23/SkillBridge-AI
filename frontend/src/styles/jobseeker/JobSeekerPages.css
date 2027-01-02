@@ -1853,6 +1853,24 @@ html[data-color-mode='dark'] .js-page .js-button--resume-delete {
   font-weight: 600;
   line-height: 1.4;
 }
+.js-vacancy-ai-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 9px;
+  border: 1px solid #c4dcd1;
+  border-radius: 999px;
+  background: #e5f4ec;
+  color: #116a56;
+  font-size: 12px;
+  font-weight: 700;
+}
+.js-vacancy-ai-review {
+  padding: 14px 16px;
+  border: 1px solid var(--js-line);
+  border-radius: 10px;
+  background: var(--js-tint);
+  color: var(--js-ink);
+}
 .js-vacancy-moderation-notice {
   padding: 10px 12px;
   border: 1px solid #e8c4c7;

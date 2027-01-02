@@ -218,6 +218,7 @@ export default function BrowseJobPage() {
                   <div className="js-browse-result-heading">
                     <div className="js-browse-result-name">
                       {listingStatus === 'UNDER_REVIEW' && <span className="js-vacancy-review-badge">Your report is under review</span>}
+                      {job.aiAssistLowMatch && <span className="js-vacancy-ai-badge">AI-assisted review</span>}
                       <h3>{destination ? (
                         <Link className="js-job-card__link" to={destination} state={{ browseView: view }}>{job.title}</Link>
                       ) : job.title}</h3>

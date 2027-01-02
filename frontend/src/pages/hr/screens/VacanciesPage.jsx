@@ -43,6 +43,9 @@ const initialVacancy = {
   acceptsEquivalentQualification: true,
   acceptsProjectEvidence: true,
   closingDate: '',
+  aiAssistLowMatch: false,
+  resultResponseDays: 14,
+  noUpdateOutcome: 'STILL_IN_REVIEW',
   status: 'DRAFT',
   skills: [],
 }
@@ -83,6 +86,9 @@ function vacancyFromApi(vacancy) {
     acceptsEquivalentQualification: vacancy.acceptsEquivalentQualification,
     acceptsProjectEvidence: vacancy.acceptsProjectEvidence,
     closingDate: vacancy.closingDate,
+    aiAssistLowMatch: Boolean(vacancy.aiAssistLowMatch),
+    resultResponseDays: vacancy.resultResponseDays ?? 14,
+    noUpdateOutcome: vacancy.noUpdateOutcome || 'STILL_IN_REVIEW',
     status: vacancy.status,
     skills: vacancy.skills || [],
   }
@@ -638,6 +644,7 @@ export function VacancyEditorPage({ page, flash, go }) {
       salaryMax: Number(vacancy.salaryMax),
       minimumExperienceMonths: vacancy.minimumExperienceMonths === ''
         ? null : Number(vacancy.minimumExperienceMonths),
+      resultResponseDays: vacancy.resultResponseDays === '' ? null : Number(vacancy.resultResponseDays),
       status,
     }
 
@@ -853,6 +860,29 @@ export function VacancyEditorPage({ page, flash, go }) {
                 onChange={event => updateField('experienceRequirement', event.target.value)}
               />
             </label>
+          </section>
+
+          <section className="hr-card hr-form-card">
+            <VacancyCardHeading icon="document">Application review and updates</VacancyCardHeading>
+            <p>Set expectations for applicants. The hiring team remains responsible for every decision.</p>
+            <label className="hr-ai-review-option">
+              <input type="checkbox" checked={vacancy.aiAssistLowMatch}
+                onChange={event => updateField('aiAssistLowMatch', event.target.checked)} />
+              <span><strong>Use AI review assistance for applications with a match score below 50%</strong>
+                <small>AI can help the hiring team review lower matches. It does not approve or reject applicants.</small></span>
+            </label>
+            <div className="hr-form-grid hr-vacancy-response-fields">
+              <VacancyField label="Expected update within (days)" type="number" min="1" max="90" required
+                value={vacancy.resultResponseDays}
+                onChange={value => updateField('resultResponseDays', value === '' ? '' : Number(value))} />
+              <label className="hr-field"><span>If there is no update by then</span>
+                <select value={vacancy.noUpdateOutcome} onChange={event => updateField('noUpdateOutcome', event.target.value)}>
+                  <option value="STILL_IN_REVIEW">Application may still be under review</option>
+                  <option value="NOT_SELECTED">Consider the application not selected</option>
+                </select>
+              </label>
+            </div>
+            <p className="hr-vacancy-response-note">This is an expected timeframe, not an automatic status change. Applicants will see the guidance on their application page.</p>
           </section>
 
           <section className="hr-card hr-form-card">

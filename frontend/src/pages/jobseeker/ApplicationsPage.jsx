@@ -31,6 +31,12 @@ function applicationDate(value) {
   return dateFormat.format(new Date(value))
 }
 
+function responseDueDate(appliedAt, days) {
+  const due = new Date(appliedAt)
+  due.setDate(due.getDate() + days)
+  return dateFormat.format(due)
+}
+
 export default function ApplicationsPage() {
   const [attempt, setAttempt] = useState(0)
   const result = useApiLoad(listApplications, undefined, attempt)
@@ -231,6 +237,13 @@ function ApplicationDetails({ initialApplication }) {
       <Card title="Application progress">
         <ApplicationTimeline application={application} />
       </Card>
+      {application.resultResponseDays && <Card title="Expected response from employer" className="js-application-response-window">
+        <p>The employer aims to update you within <strong>{application.resultResponseDays} days</strong> of your application, by <strong>{responseDueDate(application.appliedAt, application.resultResponseDays)}</strong>.</p>
+        <p>{application.noUpdateOutcome === 'NOT_SELECTED'
+          ? 'The employer has asked applicants to consider no update by this date as not selected. Your recorded application status will only change when the hiring team updates it.'
+          : 'If you have not received an update by this date, your application may still be under review. Your recorded status will only change when the hiring team updates it.'}</p>
+        {application.aiAssistLowMatch && <p>This vacancy uses AI-assisted review for applications with a match below 50%. The employer makes the final decision.</p>}
+      </Card>}
       <div className="js-application-detail__support">
         <Card title="Application details" className="js-application-detail__submission js-application-detail__details">
           <div className="js-application-detail__resume">

@@ -36,6 +36,14 @@ const applicantViews = [
   { value: 'SUBMITTED', label: 'Submitted' },
   { value: 'IN_REVIEW', label: 'In Review' },
   { value: 'SHORTLISTED', label: 'Shortlisted' },
+  { value: 'ACCEPTED', label: 'Approved' },
+  { value: 'REJECTED', label: 'Rejected' },
+]
+const matchViews = [
+  { value: 'ALL', label: 'All matches' },
+  { value: 'HIGH', label: '50% and above' },
+  { value: 'LOW', label: 'Below 50%' },
+  { value: 'UNKNOWN', label: 'Score unavailable' },
 ]
 const applicantSorts = {
   match: { label: 'Highest match' },
@@ -236,27 +244,72 @@ export function RecruiterApplicationsPage() {
   const view = applicantViews.find(option => option.value === params.get('view'))?.value ?? 'ALL'
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('match')
-  const [reportIds, setReportIds] = useState([])
+  const [selectedIds, setSelectedIds] = useState([])
+  const [confirmReject, setConfirmReject] = useState(false)
+  const [rejecting, setRejecting] = useState(false)
+  const [rejectError, setRejectError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const result = useApiLoad(listRecruiterApplications, vacancyId, attempt)
   const applications = result.status === 'ready' ? result.data : []
   const keyword = search.trim().toLowerCase()
   const activeStage = view === 'ALL' ? stage : view
+  const matchView = matchViews.find(option => option.value === params.get('match'))?.value ?? 'ALL'
+  const activeMatchView = closed.has(activeStage) ? 'ALL' : matchView
+  const statusScopedApplications = applications.filter(item => activeStage === 'ALL' || item.status === activeStage)
   const visible = applications.filter(item =>
     (activeStage === 'ALL' || item.status === activeStage)
+    && (activeMatchView === 'ALL'
+      || (activeMatchView === 'LOW' && item.matchScore != null && item.matchScore < 50)
+      || (activeMatchView === 'HIGH' && item.matchScore != null && item.matchScore >= 50)
+      || (activeMatchView === 'UNKNOWN' && item.matchScore == null))
     && (!keyword || item.name.toLowerCase().includes(keyword) || item.title.toLowerCase().includes(keyword)))
   const compare = applicantSorts[sort].compare
   if (compare) visible.sort(compare)
+  const eligibleForBulkReject = visible.filter(item => item.matchScore != null && item.matchScore < 50 && !closed.has(item.status))
+  const selectedForReject = eligibleForBulkReject.filter(item => selectedIds.includes(item.id))
+  const allEligibleSelected = eligibleForBulkReject.length > 0 && eligibleForBulkReject.every(item => selectedIds.includes(item.id))
   const reportQuery = new URLSearchParams({ sort })
   if (vacancyId) reportQuery.set('vacancyId', vacancyId)
   if (activeStage !== 'ALL') reportQuery.set('status', activeStage)
+  if (activeMatchView !== 'ALL') reportQuery.set('match', activeMatchView)
   if (search.trim()) reportQuery.set('search', search.trim())
 
   function setView(value) {
     const next = new URLSearchParams(params)
     if (value === 'ALL') next.delete('view')
     else next.set('view', value)
+    if (closed.has(value)) next.delete('match')
     setParams(next)
+    setSelectedIds([])
+  }
+
+  function setMatchBand(value) {
+    const next = new URLSearchParams(params)
+    if (value === 'ALL') next.delete('match')
+    else next.set('match', value)
+    setParams(next)
+    setSelectedIds([])
+    setRejectError('')
+  }
+
+  async function rejectSelectedLowMatches() {
+    const selected = eligibleForBulkReject.filter(item => selectedIds.includes(item.id))
+    if (!selected.length || rejecting) return
+    setRejecting(true)
+    setRejectError('')
+    let failed = 0
+    for (const item of selected) {
+      try {
+        await updateRecruiterApplication(item.id, 'REJECTED', decisionMessageDrafts.REJECTED)
+      } catch {
+        failed += 1
+      }
+    }
+    setRejecting(false)
+    setConfirmReject(false)
+    setSelectedIds([])
+    setAttempt(value => value + 1)
+    if (failed) setRejectError(`${selected.length - failed} rejected. ${failed} could not be updated; reload and review those applications.`)
   }
 
   function openApplication(id) {
@@ -287,15 +340,36 @@ export function RecruiterApplicationsPage() {
               </button>
             ))}
           </div>
+          {!closed.has(activeStage) && <div className="hr-app-match-views" role="group" aria-label="Filter applicants by match score">
+            {matchViews.map(({ value, label }) => {
+              const count = statusScopedApplications.filter(item => value === 'ALL'
+                || (value === 'LOW' && item.matchScore != null && item.matchScore < 50)
+                || (value === 'HIGH' && item.matchScore != null && item.matchScore >= 50)
+                || (value === 'UNKNOWN' && item.matchScore == null)).length
+              return <button key={value} type="button" aria-pressed={activeMatchView === value}
+                onClick={() => setMatchBand(value)}>{label}<span>{count}</span></button>
+            })}
+          </div>}
           <div className="hr-list-filter-panel hr-app-list-filters" role="group" aria-label="Filter and sort applications">
             <label className="hr-app-filter">
               <span>Search applicants</span>
               <input type="search" placeholder="Search by applicant name or vacancy" value={search}
-                onChange={event => setSearch(event.target.value)} />
+                onChange={event => {
+                  setSearch(event.target.value)
+                  setSelectedIds([])
+                }} />
             </label>
             {view === 'ALL' && <label className="hr-app-filter">
               <span>Application status</span>
-              <select value={stage} onChange={event => setStage(event.target.value)}>
+              <select value={stage} onChange={event => {
+                setStage(event.target.value)
+                setSelectedIds([])
+                if (closed.has(event.target.value)) {
+                  const next = new URLSearchParams(params)
+                  next.delete('match')
+                  setParams(next)
+                }
+              }}>
                 <option value="ALL">All statuses</option>
                 {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
@@ -308,15 +382,32 @@ export function RecruiterApplicationsPage() {
             </label>
           </div>
           <section className="hr-app-panel hr-applicant-register" aria-labelledby="hr-applicant-list-title">
+            {activeMatchView === 'LOW' && <aside className="hr-app-low-match-note">
+              <strong>Below 50% match</strong>
+              <span>Select applicants to include them in a report. Open applications can also be rejected together after confirmation. AI assistance is available when enabled for that vacancy; it does not reject applicants automatically.</span>
+            </aside>}
             <div className="hr-app-list-tools">
               <h2 id="hr-applicant-list-title">Application list</h2>
               <p>{visible.length} {visible.length === 1 ? 'application' : 'applications'}</p>
               <Link className="hr-app-button hr-applicant-register__report-link"
                 to={{ pathname: '/hr/applicants/reports', search: reportQuery.toString() }}
-                state={{ applicationIds: reportIds }}>
-                Generate Report{reportIds.length ? ` (${reportIds.length})` : ''}
+                state={{ applicationIds: selectedIds }}>
+                Generate Report{selectedIds.length ? ` (${selectedIds.length})` : ''}
               </Link>
+              {activeMatchView === 'LOW' && <div className="hr-app-bulk-controls">
+                <button type="button" className="hr-app-button" disabled={!eligibleForBulkReject.length || rejecting}
+                  aria-label={`${allEligibleSelected ? 'Deselect' : 'Select'} all open applications below 50%`}
+                  onClick={() => setSelectedIds(ids => {
+                    const eligibleIds = new Set(eligibleForBulkReject.map(item => item.id))
+                    return allEligibleSelected
+                      ? ids.filter(id => !eligibleIds.has(id))
+                      : [...new Set([...ids, ...eligibleIds])]
+                  })}>{allEligibleSelected ? 'Deselect all' : 'Select all'}</button>
+                {selectedForReject.length > 0 && <button type="button" className="hr-app-button hr-app-button--danger"
+                  disabled={rejecting} onClick={() => setConfirmReject(true)}>Reject selected ({selectedForReject.length})</button>}
+              </div>}
             </div>
+            {rejectError && <p className="hr-app-error" role="alert">{rejectError}</p>}
             {visible.length > 0 ? <div className="hr-app-table-wrap">
               <table className="hr-app-table" role="table" aria-labelledby="hr-applicant-list-title">
                 <thead role="rowgroup"><tr role="row">
@@ -332,11 +423,11 @@ export function RecruiterApplicationsPage() {
                       <td role="cell">
                         <div className="hr-applicant-register__person">
                           <input className="hr-applicant-register__select" type="checkbox"
-                            aria-label={`Select ${item.name} for ${item.title} in report`}
-                            checked={reportIds.includes(item.id)}
+                            aria-label={`Select ${item.name} for the report${activeMatchView === 'LOW' && !closed.has(item.status) ? ' or bulk rejection' : ''}`}
+                            checked={selectedIds.includes(item.id)}
                             onChange={event => {
                               const checked = event.target.checked
-                              setReportIds(ids => checked ? [...ids, item.id] : ids.filter(id => id !== item.id))
+                              setSelectedIds(ids => checked ? [...ids, item.id] : ids.filter(id => id !== item.id))
                             }} />
                           <ApplicantTableAvatar application={item} />
                           <strong>{item.name}</strong>
@@ -371,6 +462,13 @@ export function RecruiterApplicationsPage() {
                 : 'No applications in this view.'}
             </p>}
           </section>
+          {confirmReject && <AuthMessage label="Confirmation" title="Reject selected applications?"
+            message={`Reject ${selectedForReject.length} selected application${selectedForReject.length === 1 ? '' : 's'} with a match score below 50%?`}
+            detail="Each applicant will receive the standard rejection message and an application status notification. This action closes the selected applications."
+            action={{ label: rejecting ? 'Rejecting…' : `Reject ${selectedForReject.length} application${selectedForReject.length === 1 ? '' : 's'}`,
+              run: rejectSelectedLowMatches, disabled: rejecting, danger: true, keepOpen: true }}
+            secondary={rejecting ? undefined : { label: 'Cancel', run: () => setConfirmReject(false) }}
+            onDismiss={rejecting ? undefined : () => setConfirmReject(false)} />}
         </>
       )}
     </div>
@@ -506,8 +604,9 @@ export function RecruiterApplicationDetails({ id }) {
             </p>}
           </section>
       </div>
-      <ApplicantAssistant key={application.id} applicationId={application.id}
-        applicant={application.name} vacancy={application.title} />
+      {application.aiAssistLowMatch && application.matchScore != null && application.matchScore < 50 &&
+        <ApplicantAssistant key={application.id} applicationId={application.id}
+          applicant={application.name} vacancy={application.title} />}
       {confirming && (
         <AuthMessage label="Confirmation" title={addingMessage ? 'Add a message to the applicant' : 'Update application status?'}
           message={addingMessage ? `Add a message for ${application.name} about the ${statuses[decision].toLowerCase()} decision.`

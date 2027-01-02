@@ -134,6 +134,8 @@ Select applications from **Applicants → Applications** and click **Generate Re
 
 Apply [migration 031](database/migrations/031_application_status_history.sql) to an existing database before running the updated backend. The timeline shows the submission date and newly recorded status transitions. Prior statuses without a recorded transition are labelled, so the report does not infer missing steps.
 
+Apply [migration 032](database/migrations/032_vacancy_review_preferences.sql) to an existing database before running the updated backend. It adds optional AI review assistance for applications below 50% match and the response-time guidance shown to applicants.
+
 The report data endpoint is `POST /api/recruiters/applicant-reports/data`. It accepts up to 50 application IDs per request, and the browser handles larger selections in batches. The optional `POST /api/recruiters/applicant-reports/append-resumes` endpoint combines the generated report with stored resume PDFs in the selected order. Both require an approved recruiter and ownership of the applications. Large PDF attachments can be split across reports.
 
 ### Job seeker vacancy matching

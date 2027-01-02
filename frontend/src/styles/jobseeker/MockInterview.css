@@ -9,9 +9,12 @@
 .js-mock-interview .js-interview-copy { margin-bottom: 0 !important; }
 .js-mock-interview .js-interview-field { gap: 8px; font-size: 14px; }
 .js-mock-interview .js-interview-field select { padding-inline: 12px 36px; }
-.js-interview-voice-choice { position: relative; }
-.js-interview-voice-choice select { appearance: none; }
-.js-interview-voice-choice::after {
+.js-interview-voice-choice,
+.js-interview-language-choice { position: relative; }
+.js-interview-voice-choice select,
+.js-interview-language-choice select { appearance: none; }
+.js-interview-voice-choice::after,
+.js-interview-language-choice::after {
   content: '';
   position: absolute;
   right: 16px;
@@ -23,6 +26,8 @@
   transform: rotate(45deg);
   pointer-events: none;
 }
+.js-interview-language-choice::after { bottom: 44px; }
+.js-interview-language-choice small { color: var(--js-muted); font-size: 13px; font-weight: 400; line-height: 1.5; }
 .js-mock-interview .js-interview-field :is(input, select):focus-visible {
   outline: 2px solid var(--js-accent);
   outline-offset: 2px;

@@ -92,6 +92,11 @@ html[data-color-mode='dark'] .js-page .js-browse-result :is(.js-vacancy-review-b
   background: #38272c;
   color: #ffc0c7;
 }
+html[data-color-mode='dark'] .js-vacancy-ai-badge {
+  border-color: #36594a;
+  background: #1a3027;
+  color: #a1e6c1;
+}
 html[data-color-mode='dark'] .js-browse-result .js-job-icon-hint {
   border-color: var(--js-line);
   background: #172620;

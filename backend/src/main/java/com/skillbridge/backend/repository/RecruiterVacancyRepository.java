@@ -26,7 +26,7 @@ public class RecruiterVacancyRepository {
                        v.Exp_Req_Type, v.Exp_Req, v.Career_Level, v.Min_Exp_Month,
                        v.Accepts_Intern_Exp, v.Min_Qualification_Level, v.Accepted_Fields,
                        v.Accepts_Equivalent, v.Accepts_Proj_Evidence, v.Closing_Date,
-                       v.Vacancy_Status,
+                       v.Vacancy_Status, v.AI_Assist_Low_Match, v.Result_Response_Days, v.No_Update_Outcome,
                        (SELECT COUNT(*) FROM JOB_APPLICATION a WHERE a.JOB_VACANCY_JobID = v.JobID) AS Application_Count
                 FROM JOB_VACANCY v
                 WHERE v.RECRUITER_UserID = ?
@@ -42,7 +42,7 @@ public class RecruiterVacancyRepository {
                        v.Exp_Req_Type, v.Exp_Req, v.Career_Level, v.Min_Exp_Month,
                        v.Accepts_Intern_Exp, v.Min_Qualification_Level, v.Accepted_Fields,
                        v.Accepts_Equivalent, v.Accepts_Proj_Evidence, v.Closing_Date,
-                       v.Vacancy_Status,
+                       v.Vacancy_Status, v.AI_Assist_Low_Match, v.Result_Response_Days, v.No_Update_Outcome,
                        (SELECT COUNT(*) FROM JOB_APPLICATION a WHERE a.JOB_VACANCY_JobID = v.JobID) AS Application_Count
                 FROM JOB_VACANCY v
                 WHERE v.RECRUITER_UserID = ? AND v.JobID = ?
@@ -58,8 +58,9 @@ public class RecruiterVacancyRepository {
                     Salary_Min, Salary_Max, Qualification_Req, Exp_Req_Type, Exp_Req,
                     Vacancy_Status, Career_Level, Min_Exp_Month, Accepts_Intern_Exp,
                     Min_Qualification_Level, Accepted_Fields, Accepts_Equivalent,
-                    Accepts_Proj_Evidence, Posted_At, Closing_Date, RECRUITER_UserID
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?)
+                    Accepts_Proj_Evidence, Posted_At, Closing_Date, RECRUITER_UserID,
+                    AI_Assist_Low_Match, Result_Response_Days, No_Update_Outcome
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?)
                 """, jobId, storage(request.title(), "Untitled draft"), text(request.description()),
                 storage(request.category(), "Not specified"), storage(request.location(), "Not specified"),
                 storage(request.employmentType(), "Not specified"), amount(request.salaryMin()),
@@ -68,7 +69,8 @@ public class RecruiterVacancyRepository {
                 storage(request.careerLevel(), "Not specified"), experienceMonths(request),
                 request.acceptsInternshipExperience() ? "Y" : "N", storage(request.minimumQualificationLevel(), "Not specified"),
                 text(request.acceptedFields()), request.acceptsEquivalentQualification() ? "Y" : "N",
-                request.acceptsProjectEvidence() ? "Y" : "N", closingDate(request.closingDate()), recruiterId);
+                request.acceptsProjectEvidence() ? "Y" : "N", closingDate(request.closingDate()), recruiterId,
+                request.aiAssistLowMatch() ? "Y" : "N", request.resultResponseDays(), noUpdateOutcome(request.noUpdateOutcome()));
         saveSkills(jobId, request.skills());
         return jobId;
     }
@@ -80,7 +82,8 @@ public class RecruiterVacancyRepository {
                     Salary_Min = ?, Salary_Max = ?, Qualification_Req = ?, Exp_Req_Type = ?, Exp_Req = ?,
                     Vacancy_Status = ?, Career_Level = ?, Min_Exp_Month = ?, Accepts_Intern_Exp = ?,
                     Min_Qualification_Level = ?, Accepted_Fields = ?, Accepts_Equivalent = ?,
-                    Accepts_Proj_Evidence = ?, Closing_Date = ?
+                    Accepts_Proj_Evidence = ?, Closing_Date = ?, AI_Assist_Low_Match = ?,
+                    Result_Response_Days = ?, No_Update_Outcome = ?
                 WHERE JobID = ? AND RECRUITER_UserID = ? AND Vacancy_Status NOT IN ('UNDER_REVIEW', 'INACTIVE')
                 """, storage(request.title(), "Untitled draft"), text(request.description()),
                 storage(request.category(), "Not specified"), storage(request.location(), "Not specified"),
@@ -90,7 +93,9 @@ public class RecruiterVacancyRepository {
                 storage(request.careerLevel(), "Not specified"), experienceMonths(request),
                 request.acceptsInternshipExperience() ? "Y" : "N", storage(request.minimumQualificationLevel(), "Not specified"),
                 text(request.acceptedFields()), request.acceptsEquivalentQualification() ? "Y" : "N",
-                request.acceptsProjectEvidence() ? "Y" : "N", closingDate(request.closingDate()), jobId, recruiterId);
+                request.acceptsProjectEvidence() ? "Y" : "N", closingDate(request.closingDate()),
+                request.aiAssistLowMatch() ? "Y" : "N", request.resultResponseDays(),
+                noUpdateOutcome(request.noUpdateOutcome()), jobId, recruiterId);
         if (updated == 0) {
             throw new IllegalArgumentException("This vacancy is no longer available for editing.");
         }
@@ -174,7 +179,8 @@ public class RecruiterVacancyRepository {
                 vacancy.careerLevel(), vacancy.minimumExperienceMonths(), vacancy.acceptsInternshipExperience(),
                 vacancy.minimumQualificationLevel(), vacancy.acceptedFields(),
                 vacancy.acceptsEquivalentQualification(), vacancy.acceptsProjectEvidence(), vacancy.closingDate(),
-                vacancy.status(), vacancy.applicationCount(), loadSkills(new BigDecimal(vacancy.id())));
+                vacancy.status(), vacancy.applicationCount(), loadSkills(new BigDecimal(vacancy.id())),
+                vacancy.aiAssistLowMatch(), vacancy.resultResponseDays(), vacancy.noUpdateOutcome());
     }
 
     private static VacancyResponse mapVacancy(ResultSet rs, List<VacancyRequest.RequiredSkill> skills)
@@ -189,7 +195,9 @@ public class RecruiterVacancyRepository {
                 rs.getString("Accepted_Fields"), "Y".equals(rs.getString("Accepts_Equivalent")),
                 "Y".equals(rs.getString("Accepts_Proj_Evidence")),
                 rs.getTimestamp("Closing_Date").toLocalDateTime().toLocalDate(),
-                rs.getString("Vacancy_Status"), rs.getInt("Application_Count"), skills);
+                rs.getString("Vacancy_Status"), rs.getInt("Application_Count"), skills,
+                "Y".equals(rs.getString("AI_Assist_Low_Match")), rs.getObject("Result_Response_Days", Integer.class),
+                rs.getString("No_Update_Outcome"));
     }
 
     private static java.sql.Timestamp closingDate(LocalDate date) {
@@ -204,6 +212,10 @@ public class RecruiterVacancyRepository {
             case "REQUIRED" -> "REQUIRED";
             default -> "UNSPECIFIED";
         };
+    }
+
+    private static String noUpdateOutcome(String value) {
+        return "NOT_SELECTED".equals(value) ? "NOT_SELECTED" : "STILL_IN_REVIEW";
     }
 
     private static Integer experienceMonths(VacancyRequest request) {

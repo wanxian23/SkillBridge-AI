@@ -32,6 +32,7 @@ public class RecruiterApplicationService {
             SELECT a.ApplicationID, a.Application_Status, a.Applied_At, a.Updated_At,
                    a.Expect_Salary_Min, a.Expect_Salary_Max, a.Salary_Period,
                    v.JobID, v.Job_Title, seeker.UserID AS SeekerID, seeker.FullName, seeker.Email,
+                   v.AI_Assist_Low_Match,
                    EXISTS (SELECT 1 FROM JOB_SEEKER j WHERE j.UserID = seeker.UserID
                            AND j.Profile_Visibility = 'Y' AND j.Profile_Photo_Data IS NOT NULL) AS HasProfilePhoto
             """;
@@ -148,9 +149,11 @@ public class RecruiterApplicationService {
             case "ACCEPTED" -> "approved";
             default -> "rejected";
         };
-        notifications.notifyUser(updated.seekerId(), "Application Update: " + title,
-                addMissingMessage ? "The recruiter added a message to your application for " + title + "."
-                        : "Your application for " + title + " is now " + statusLabel + ".",
+        notifications.notifyUser(updated.seekerId(), "Application status updated",
+                addMissingMessage ? "The recruiter added a message to your application for “" + title
+                        + "”. Sign in to SkillBridge AI to read it."
+                        : "The status of your application for “" + title + "” is now " + statusLabel
+                                + ". Sign in to SkillBridge AI to view the latest details.",
                 "/jobseeker/applications/" + id);
         return score(updated, true);
     }
@@ -214,7 +217,7 @@ public class RecruiterApplicationService {
         return new Application(item.id(), item.jobId(), item.title(), item.name(), item.email(), item.phone(), item.age(), item.status(),
                 item.appliedAt(), item.updatedAt(), item.salaryMin(), item.salaryMax(), item.salaryPeriod(), item.resume(),
                 match.score(), match.status(), includeBreakdown ? match : null, item.needsDecisionMessage(),
-                item.hasProfilePhoto(), item.hasResumePdf());
+                item.hasProfilePhoto(), item.hasResumePdf(), item.aiAssistLowMatch());
     }
 
     private ApplicationRow map(ResultSet row, boolean includeResume) throws SQLException {
@@ -233,7 +236,8 @@ public class RecruiterApplicationService {
                 status, row.getTimestamp("Applied_At").toInstant(),
                 updated == null ? null : updated.toInstant(), row.getBigDecimal("Expect_Salary_Min"),
                 row.getBigDecimal("Expect_Salary_Max"), row.getString("Salary_Period"), resume, null, null, null,
-                needsDecisionMessage, row.getBoolean("HasProfilePhoto"), includeResume && row.getBoolean("HasResumePdf")));
+                needsDecisionMessage, row.getBoolean("HasProfilePhoto"), includeResume && row.getBoolean("HasResumePdf"),
+                "Y".equals(row.getString("AI_Assist_Low_Match"))));
     }
 
     private record ApplicationRow(String seekerId, Application application) {}
@@ -244,5 +248,5 @@ public class RecruiterApplicationService {
                               Instant appliedAt, Instant updatedAt, java.math.BigDecimal salaryMin,
                               java.math.BigDecimal salaryMax, String salaryPeriod, Map<String, Object> resume,
                               BigDecimal matchScore, String matchStatus, Match match, boolean needsDecisionMessage,
-                              boolean hasProfilePhoto, boolean hasResumePdf) {}
+                              boolean hasProfilePhoto, boolean hasResumePdf, boolean aiAssistLowMatch) {}
 }

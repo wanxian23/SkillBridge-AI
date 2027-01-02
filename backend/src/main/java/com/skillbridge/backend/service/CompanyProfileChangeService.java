@@ -104,8 +104,9 @@ public class CompanyProfileChangeService {
         }
         Request request = changes.find(requestId).orElseThrow(() -> new IllegalArgumentException(
                 "The company must have an approved verification before requesting profile changes."));
-        notifications.notifyRole("A", "Company Profile Request Needs Review",
-                request.companyName() + " submitted a company profile change request (" + request.id() + ").",
+        notifications.notifyRole("A", "Company profile change submitted",
+                request.companyName() + " submitted a company profile change request (reference " + request.id()
+                        + "). Review the requested changes and supporting documents.",
                 "/admin/company-profile-changes");
         return request;
     }
@@ -148,8 +149,14 @@ public class CompanyProfileChangeService {
             case "REJECTED" -> "Company Profile Changes Rejected";
             default -> "Company Profile Changes Need Updates";
         };
-        String message = "Your company profile request " + updated.id() + " was "
-                + updated.status().toLowerCase(Locale.ROOT).replace('_', ' ') + ".";
+        String message = switch (updated.status()) {
+            case "APPROVED" -> "Your company profile change request (reference " + updated.id()
+                    + ") has been approved. The verified company details have been updated.";
+            case "REJECTED" -> "Your company profile change request (reference " + updated.id()
+                    + ") was not approved. Review the Admin note below for details.";
+            default -> "The Admin team has requested updates to your company profile change request (reference "
+                    + updated.id() + "). Review the note below and submit the requested changes.";
+        };
         if (updated.reason() != null && !updated.reason().isBlank()) {
             message += "\n\nAdmin note: " + updated.reason();
         }

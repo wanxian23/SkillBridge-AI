@@ -36,6 +36,7 @@ public class JobSeekerApplicationService {
     private static final String APPLICATIONS = """
             SELECT a.ApplicationID, a.Application_Status, a.Applied_At, a.Updated_At, v.JobID, v.Job_Title, v.Location,
                    v.Job_Category, v.Employment_Type, v.Exp_Req_Type, v.Salary_Min, v.Salary_Max, v.Min_Qualification_Level,
+                   v.AI_Assist_Low_Match, v.Result_Response_Days, v.No_Update_Outcome,
                    a.Decision_Message,
                    CASE WHEN v.Vacancy_Status = 'UNDER_REVIEW' AND NOT EXISTS (
                        SELECT 1 FROM VACANCY_REPORT report
@@ -72,7 +73,8 @@ public class JobSeekerApplicationService {
                               SalaryExpectation expectedSalary, String salaryCurrency, String vacancyStatus, String decisionMessage,
                               String category, String employmentType, String experienceType,
                               BigDecimal salaryMin, BigDecimal salaryMax, String minimumQualificationLevel,
-                              boolean hasResumePdf) {}
+                              boolean hasResumePdf, boolean aiAssistLowMatch, Integer resultResponseDays,
+                              String noUpdateOutcome) {}
     public record SalaryExpectation(
             @NotNull @DecimalMin("0.01") @Digits(integer = 8, fraction = 2) BigDecimal min,
             @NotNull @DecimalMin("0.01") @Digits(integer = 8, fraction = 2) BigDecimal max,
@@ -192,12 +194,12 @@ public class JobSeekerApplicationService {
         String recruiterId = jdbc.queryForObject("""
                 SELECT RECRUITER_UserID FROM JOB_VACANCY WHERE JobID = ?
                 """, String.class, vacancy);
-        notifications.notifyUser(owner, "Application Submitted: " + application.title(),
-                "Your application for " + application.title() + " at " + application.company() + " was submitted.",
+        notifications.notifyUser(owner, "Application submitted",
+                "Your application for “" + application.title() + "” at " + application.company()
+                        + " was submitted successfully. You can follow its progress in My Applications.",
                 "/jobseeker/applications/" + id);
-        notifications.notifyUser(recruiterId, "New Applicant: " + application.title(),
-                "A job seeker applied for " + application.title() + ".\n\n"
-                        + "Review the application in your recruiter workspace.",
+        notifications.notifyUser(recruiterId, "New application received",
+                "A job seeker has applied for “" + application.title() + "”. Review the application in your recruiter workspace.",
                 "/hr/applicants");
         return application;
     }
@@ -218,7 +220,9 @@ public class JobSeekerApplicationService {
                 row.getString("ResumeTitle"), contact, salary, row.getString("Salary_Currency"), vacancyStatus,
                 row.getString("Decision_Message"), row.getString("Job_Category"), row.getString("Employment_Type"),
                 row.getString("Exp_Req_Type"), row.getBigDecimal("Salary_Min"), row.getBigDecimal("Salary_Max"),
-                row.getString("Min_Qualification_Level"), row.getBoolean("HasResumePdf"));
+                row.getString("Min_Qualification_Level"), row.getBoolean("HasResumePdf"),
+                "Y".equals(row.getString("AI_Assist_Low_Match")), row.getObject("Result_Response_Days", Integer.class),
+                row.getString("No_Update_Outcome"));
     }
 
     private static BigDecimal numericId(String value) {

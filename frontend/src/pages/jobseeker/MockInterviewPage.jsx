@@ -6,6 +6,7 @@ import Card from '../../components/jobseeker/Card'
 import JobFact from '../../components/jobseeker/JobFact'
 import { getMockInterviewFeedback, getMockInterviewQuestion, mockInterviewError } from '../../services/mockInterview'
 import { listJobSeekerVacancies } from '../../services/jobSeekerVacancies'
+import { interviewCopy } from './mockInterviewCopy'
 import '../../styles/jobseeker/MockInterview.css'
 
 const MAX_QUESTIONS = 5
@@ -22,7 +23,7 @@ function voiceGender(voice) {
   return ''
 }
 
-function TargetVacancyPicker({ vacancies, status, selected, onSelect }) {
+function TargetVacancyPicker({ vacancies, status, selected, onSelect, copy }) {
   const id = useId()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -69,14 +70,14 @@ function TargetVacancyPicker({ vacancies, status, selected, onSelect }) {
 
   return (
     <div className="js-interview-field js-interview-vacancy-picker">
-      <label htmlFor={id}>Target vacancy</label>
+      <label htmlFor={id}>{copy.vacancy}</label>
       <input id={id} role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded={open}
         aria-controls={`${id}-options`}
         aria-activedescendant={open && visible[activeIndex] ? `${id}-option-${activeIndex}` : undefined}
         disabled={!enabled} value={open ? query : selected?.title ?? ''}
-        placeholder={status === 'loading' ? 'Loading open vacancies…'
-          : status === 'error' ? 'Could not load vacancies'
-            : enabled ? 'Search by title, company, or location' : 'No open vacancies available'}
+        placeholder={status === 'loading' ? copy.loadingVacancies
+          : status === 'error' ? copy.vacanciesError
+            : enabled ? copy.searchVacancy : copy.noVacancies}
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={close}
         onChange={event => { setQuery(event.target.value); setActiveIndex(-1); setOpen(true) }}
         onKeyDown={handleKeyDown}
@@ -93,8 +94,8 @@ function TargetVacancyPicker({ vacancies, status, selected, onSelect }) {
             </li>
           ))}
         </ul>
-        {open && !matches.length && <p role="status">No matching vacancies.</p>}
-        {matches.length > visible.length && <p role="status">Showing {visible.length} of {matches.length}. Narrow your search to see more.</p>}
+        {open && !matches.length && <p role="status">{copy.noMatchingVacancy}</p>}
+        {matches.length > visible.length && <p role="status">{copy.showing} {visible.length} {copy.of} {matches.length}. {copy.narrowSearch}</p>}
       </div>
     </div>
   )
@@ -114,6 +115,8 @@ export default function MockInterviewPage() {
   const [micError, setMicError] = useState('')
   const [availableVoices, setAvailableVoices] = useState([])
   const [voicePreference, setVoicePreference] = useState('default')
+  const [language, setLanguage] = useState('en')
+  const copy = interviewCopy(language)
   const [cameraEnabled, setCameraEnabled] = useState(false)
   const [cameraError, setCameraError] = useState('')
   const [question, setQuestion] = useState('')
@@ -133,6 +136,15 @@ export default function MockInterviewPage() {
     male: availableVoices.find(voice => voiceGender(voice) === 'male'),
   }
   const role = selectedVacancy?.vacancy.title || ''
+  const interviewerStateLabel = ({
+    Preparing: copy.preparing,
+    'AI speaking': copy.speaking,
+    'Listening to you': copy.listening,
+    'Question ready': copy.questionReady,
+    'Waiting for your answer': copy.waitingAnswer,
+    'Preparing follow-up': copy.followUp,
+    'Session ended': copy.sessionEnded,
+  })[interviewerState] || interviewerState
   const vacancyContext = selectedVacancy ? {
     title: selectedVacancy.vacancy.title,
     company: selectedVacancy.vacancy.company,
@@ -144,6 +156,7 @@ export default function MockInterviewPage() {
   const videoRef = useRef(null)
   const cameraStreamRef = useRef(null)
   const recognitionRef = useRef(null)
+  const questionTokenRef = useRef(0)
   const secondsLeftRef = useRef(ANSWER_TIME_LIMIT_SECONDS)
   const submitAnswerRef = useRef(null)
 
@@ -151,12 +164,13 @@ export default function MockInterviewPage() {
     const synthesis = window.speechSynthesis
     if (!synthesis) return undefined
     const updateVoices = () => {
-      setAvailableVoices(synthesis.getVoices().filter(voice => voice.lang.toLowerCase().startsWith('en')))
+      const prefix = language === 'ms' ? 'ms' : 'en'
+      setAvailableVoices(synthesis.getVoices().filter(voice => voice.lang.toLowerCase().startsWith(prefix)))
     }
     updateVoices()
     synthesis.addEventListener?.('voiceschanged', updateVoices)
     return () => synthesis.removeEventListener?.('voiceschanged', updateVoices)
-  }, [])
+  }, [language])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -196,7 +210,9 @@ export default function MockInterviewPage() {
   }, [screen, question, busy, answerTimerActive])
 
   useEffect(() => () => {
+    questionTokenRef.current += 1
     recognitionRef.current?.stop()
+    recognitionRef.current = null
     window.speechSynthesis?.cancel()
     cameraStreamRef.current?.getTracks().forEach(track => track.stop())
   }, [])
@@ -210,21 +226,21 @@ export default function MockInterviewPage() {
       return
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Camera preview is not available in this browser.')
+      setCameraError(copy.cameraUnavailable)
       return
     }
     try {
       cameraStreamRef.current = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
       setCameraEnabled(true)
     } catch {
-      setCameraError('Camera access was not allowed. You can continue the interview without video.')
+      setCameraError(copy.cameraDenied)
     }
   }
 
   async function checkMicrophone() {
     setMicError('')
     if (!navigator.mediaDevices?.getUserMedia) {
-      setMicError('Microphone access is unavailable in this browser. Use a browser with microphone support to continue.')
+      setMicError(copy.micUnavailable)
       return false
     }
     try {
@@ -234,37 +250,52 @@ export default function MockInterviewPage() {
       return true
     } catch {
       setMicReady(false)
-      setMicError('Microphone access was not allowed. Check browser permissions, then try again.')
+      setMicError(copy.micDenied)
       return false
     }
   }
 
-  function speakQuestion(text) {
+  function speakQuestion(text, questionToken) {
+    if (questionToken !== questionTokenRef.current) return
     window.speechSynthesis?.cancel()
     if (!window.SpeechSynthesisUtterance || !window.speechSynthesis) {
       setInterviewerState('Question ready')
       setAnswerTimerActive(true)
+      startRecording(questionToken)
       return
     }
+    const voices = window.speechSynthesis.getVoices()
+    const localePrefix = language === 'ms' ? 'ms' : 'en'
+    const localizedVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(localePrefix))
+    const malayFallbackVoice = language === 'ms'
+      ? voices.find(voice => voice.lang.toLowerCase().startsWith('id'))
+      : null
+    const chosenVoice = genderVoices[voicePreference] || localizedVoice || malayFallbackVoice || voices[0]
     setInterviewerState('AI speaking')
     const utterance = new window.SpeechSynthesisUtterance(text)
-    utterance.lang = 'en-US'
-    const chosenVoice = genderVoices[voicePreference]
+    utterance.lang = language === 'ms'
+      ? chosenVoice?.lang || 'ms-MY'
+      : chosenVoice?.lang || 'en-US'
     if (chosenVoice) utterance.voice = chosenVoice
     utterance.rate = 0.96
     utterance.onend = () => {
+      if (questionToken !== questionTokenRef.current) return
       setInterviewerState('Listening to you')
       setAnswerTimerActive(true)
-      startRecording()
+      startRecording(questionToken)
     }
     utterance.onerror = () => {
+      if (questionToken !== questionTokenRef.current) return
       setInterviewerState('Question ready')
       setAnswerTimerActive(true)
+      startRecording(questionToken)
     }
     window.speechSynthesis.speak(utterance)
   }
 
   async function loadQuestion(questionNumber, history) {
+    const questionToken = ++questionTokenRef.current
+    stopActiveRecognition()
     setBusy(true)
     setError('')
     setQuestion('')
@@ -272,24 +303,25 @@ export default function MockInterviewPage() {
     secondsLeftRef.current = ANSWER_TIME_LIMIT_SECONDS
     setSecondsLeft(ANSWER_TIME_LIMIT_SECONDS)
     try {
-      const result = await getMockInterviewQuestion({ role, vacancy: vacancyContext, questionNumber, answers: history })
+      const result = await getMockInterviewQuestion({ role, vacancy: vacancyContext, questionNumber, answers: history, language })
+      if (questionToken !== questionTokenRef.current) return
       setQuestion(result.question)
-      speakQuestion(result.question)
+      speakQuestion(result.question, questionToken)
       setError('')
     } catch (requestError) {
-      setError(mockInterviewError(requestError))
+      if (questionToken === questionTokenRef.current) setError(mockInterviewError(requestError, language))
     } finally {
-      setBusy(false)
+      if (questionToken === questionTokenRef.current) setBusy(false)
     }
   }
 
   async function startInterview() {
     if (!selectedVacancy) {
-      setError('Choose an open vacancy before starting your practice interview.')
+      setError(copy.chooseVacancyError)
       return
     }
     if (!speechRecognitionConstructor()) {
-      setError('Voice recognition is not supported in this browser. Open the interview in Chrome or Edge.')
+      setError(copy.unsupported)
       return
     }
     if (!micReady) {
@@ -303,35 +335,40 @@ export default function MockInterviewPage() {
     await loadQuestion(1, [])
   }
 
-  function startRecording() {
+  function startRecording(questionToken = questionTokenRef.current) {
+    if (questionToken !== questionTokenRef.current) return
     const SpeechRecognition = speechRecognitionConstructor()
     if (!SpeechRecognition) {
-      setError('Voice recognition is not supported in this browser. Open the interview in Chrome or Edge.')
+      setError(copy.unsupported)
       return
     }
     setError('')
     const recognition = new SpeechRecognition()
-    recognition.lang = 'en-US'
+    recognition.lang = language === 'ms' ? 'ms-MY' : 'en-US'
     recognition.continuous = true
     recognition.interimResults = true
     recognition.onresult = event => {
+      if (recognitionRef.current !== recognition || questionToken !== questionTokenRef.current) return
       const text = Array.from(event.results).map(result => result[0]?.transcript || '').join(' ')
       setDraft(text.trim())
     }
     recognition.onerror = event => {
+      if (recognitionRef.current !== recognition || questionToken !== questionTokenRef.current) return
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
       setMicReady(false)
-      setError('Microphone access was not allowed. Allow it in your browser settings, then try again.')
+      setError(copy.micDenied)
       } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
-        setError('Voice recognition stopped. Start the microphone and try your answer again.')
+        setError(copy.recognitionStopped)
       }
       setRecording(false)
     }
     recognition.onstart = () => {
+      if (recognitionRef.current !== recognition || questionToken !== questionTokenRef.current) return
       setRecording(true)
       setInterviewerState('Listening to you')
     }
     recognition.onend = () => {
+      if (questionToken !== questionTokenRef.current) return
       setRecording(false)
       if (recognitionRef.current === recognition) recognitionRef.current = null
     }
@@ -341,19 +378,26 @@ export default function MockInterviewPage() {
       setRecording(true)
       setAnswerTimerActive(true)
     } catch {
-      setError('The microphone could not start. Check browser permissions and try again.')
+      setError(copy.startMicError)
       setRecording(false)
     }
   }
 
   function stopRecording() {
-    recognitionRef.current?.stop()
+    stopActiveRecognition()
     setRecording(false)
     setInterviewerState('Waiting for your answer')
   }
 
+  function stopActiveRecognition() {
+    const activeRecognition = recognitionRef.current
+    recognitionRef.current = null
+    activeRecognition?.stop()
+  }
+
   async function createReport(history) {
-    recognitionRef.current?.stop()
+    questionTokenRef.current += 1
+    stopActiveRecognition()
     window.speechSynthesis?.cancel()
     cameraStreamRef.current?.getTracks().forEach(track => track.stop())
     cameraStreamRef.current = null
@@ -366,10 +410,10 @@ export default function MockInterviewPage() {
     setReport({ status: 'loading' })
     setScreen('report')
     try {
-      const result = await getMockInterviewFeedback({ role, vacancy: vacancyContext, answers: history })
+      const result = await getMockInterviewFeedback({ role, vacancy: vacancyContext, answers: history, language })
       setReport({ status: 'ready', result })
     } catch (requestError) {
-      setReport({ status: 'error', message: mockInterviewError(requestError) })
+      setReport({ status: 'error', message: mockInterviewError(requestError, language) })
     } finally {
       setBusy(false)
     }
@@ -379,8 +423,9 @@ export default function MockInterviewPage() {
     event?.preventDefault?.()
     const spokenAnswer = draft.trim()
     if ((!spokenAnswer && !timeExpired) || busy || !question) return
-    const answer = spokenAnswer || 'No answer was recorded before the time limit.'
-    recognitionRef.current?.stop()
+    const answer = spokenAnswer || copy.noAnswer
+    questionTokenRef.current += 1
+    stopActiveRecognition()
     window.speechSynthesis?.cancel()
     setRecording(false)
     setAnswerTimerActive(false)
@@ -398,7 +443,8 @@ export default function MockInterviewPage() {
   submitAnswerRef.current = submitAnswer
 
   function restart() {
-    recognitionRef.current?.stop()
+    questionTokenRef.current += 1
+    stopActiveRecognition()
     window.speechSynthesis?.cancel()
     cameraStreamRef.current?.getTracks().forEach(track => track.stop())
     cameraStreamRef.current = null
@@ -424,7 +470,7 @@ export default function MockInterviewPage() {
     setAnswerTimerActive(false)
     if (history.length > 0) createReport(history)
     else {
-      setError('Answer at least one question before finishing the interview.')
+      setError(copy.answerRequired)
       setScreen('interview')
     }
   }
@@ -432,35 +478,44 @@ export default function MockInterviewPage() {
   return (
     <div className="js-page js-mock-interview">
       <PageHeading
-        title={screen === 'setup' ? 'AI Mock Interview' : screen === 'report' ? 'Interview feedback' : 'Interview session'}
+        title={screen === 'setup' ? copy.title : screen === 'report' ? copy.feedbackTitle : copy.sessionTitle}
         subtitle={screen === 'setup'
-          ? 'Practise speaking with an AI interviewer for a selected role.'
-          : `${role}  |  ${screen === 'report' ? 'Voice practice completed' : 'Voice practice'}`} />
+          ? copy.setupSubtitle
+          : `${role}  |  ${screen === 'report' ? copy.completed : copy.voicePractice}`} />
 
       {screen === 'setup' && (
         <div className="js-interview-setup-grid">
-          <Card className="js-interview-setup-card" title="Set up your interview">
-            <p className="js-interview-copy">Choose an open vacancy. Questions will focus on its role and required skills.</p>
+          <Card className="js-interview-setup-card" title={copy.setupCard}>
+            <p className="js-interview-copy">{copy.setupIntro}</p>
             <TargetVacancyPicker vacancies={vacancies} status={vacanciesStatus}
-              selected={selectedVacancy?.vacancy} onSelect={setSelectedVacancyId} />
+              selected={selectedVacancy?.vacancy} onSelect={setSelectedVacancyId} copy={copy} />
             {vacanciesStatus === 'error' && <div className="js-interview-vacancy-error" role="alert">
-              <span>Could not load open vacancies.</span>
-              <Button variant="tint" onClick={() => setVacanciesAttempt(value => value + 1)}>Try again</Button>
+              <span>{copy.couldNotLoad}</span>
+              <Button variant="tint" onClick={() => setVacanciesAttempt(value => value + 1)}>{copy.tryAgain}</Button>
             </div>}
             {vacanciesStatus === 'ready' && vacancies.length === 0 && <p className="js-interview-copy">
-              There are no open vacancies to practise for yet. Check back after an employer publishes a vacancy.
+              {copy.noOpenVacancies}
             </p>}
             {selectedVacancy && <div className="js-interview-vacancy-context">
               <strong>{selectedVacancy.vacancy.title}</strong>
               <span>{selectedVacancy.vacancy.company} · {selectedVacancy.vacancy.location}</span>
-              {selectedVacancy.skillNames?.length > 0 && <small>Questions can cover: {selectedVacancy.skillNames.join(', ')}</small>}
+              {selectedVacancy.skillNames?.length > 0 && <small>{copy.questionsCanCover} {selectedVacancy.skillNames.join(', ')}</small>}
             </div>}
+            <label className="js-interview-field js-interview-language-choice">
+              {copy.language}
+              <select value={language} onChange={event => setLanguage(event.target.value)}>
+                <option value="en">{copy.english}</option>
+                <option value="ms">{copy.malay}</option>
+              </select>
+              <small>{copy.languageHint}</small>
+              {language === 'ms' && availableVoices.length === 0 && <small role="status">{copy.noMalayVoice}</small>}
+            </label>
             <label className="js-interview-field js-interview-voice-choice">
-              Interviewer voice
+              {copy.voice}
               <select value={voicePreference} onChange={event => setVoicePreference(event.target.value)}>
-                <option value="default">Default voice</option>
-                <option value="female" disabled={!genderVoices.female}>Female voice{genderVoices.female ? ` · ${genderVoices.female.name}` : ' · unavailable on this device'}</option>
-                <option value="male" disabled={!genderVoices.male}>Male voice{genderVoices.male ? ` · ${genderVoices.male.name}` : ' · unavailable on this device'}</option>
+                <option value="default">{copy.defaultVoice}</option>
+                <option value="female" disabled={!genderVoices.female}>{copy.femaleVoice}{genderVoices.female ? ` · ${genderVoices.female.name}` : ` · ${copy.unavailableDevice}`}</option>
+                <option value="male" disabled={!genderVoices.male}>{copy.maleVoice}{genderVoices.male ? ` · ${genderVoices.male.name}` : ` · ${copy.unavailableDevice}`}</option>
               </select>
             </label>
             <div className={`js-interview-mic-check${micReady ? ' is-ready' : ''}`}>
@@ -470,28 +525,28 @@ export default function MockInterviewPage() {
                   <path d="M6 11v1a6 6 0 0 0 12 0v-1m-6 7v3m-3 0h6" />
                 </svg>
               </span>
-              <span><strong>Microphone check</strong><small>{micReady ? 'Microphone ready' : 'Check your microphone before the session.'}</small></span>
-              <Button variant="tint" showArrow={false} onClick={checkMicrophone}>{micReady ? 'Check again' : 'Check mic'}</Button>
+              <span><strong>{copy.micCheck}</strong><small>{micReady ? copy.micReady : copy.checkMicBefore}</small></span>
+              <Button variant="tint" showArrow={false} onClick={checkMicrophone}>{micReady ? copy.checkAgain : copy.checkMic}</Button>
             </div>
-            {!speechRecognitionConstructor() && <p className="js-error" role="alert">Voice recognition is not supported in this browser. Open the interview in Chrome or Edge.</p>}
-            {cameraEnabled && <div className="js-interview-setup-preview"><video ref={videoRef} autoPlay muted playsInline aria-label="Your camera preview" /></div>}
+            {!speechRecognitionConstructor() && <p className="js-error" role="alert">{copy.unsupported}</p>}
+            {cameraEnabled && <div className="js-interview-setup-preview"><video ref={videoRef} autoPlay muted playsInline aria-label={copy.cameraLabel} /></div>}
             {(cameraError || micError || error) && <p className="js-error" role="alert">{cameraError || micError || error}</p>}
             <div className="js-actions js-interview-setup-actions">
-              <Button variant="tint" showArrow={false} onClick={toggleCamera}>{cameraEnabled ? 'Turn camera off' : 'Camera preview'}</Button>
-              <Button onClick={startInterview} disabled={busy || !selectedVacancy || vacanciesStatus !== 'ready' || !micReady || !speechRecognitionConstructor()}>Start interview</Button>
+              <Button variant="tint" showArrow={false} onClick={toggleCamera}>{cameraEnabled ? copy.cameraOff : copy.cameraPreview}</Button>
+              <Button onClick={startInterview} disabled={busy || !selectedVacancy || vacanciesStatus !== 'ready' || !micReady || !speechRecognitionConstructor()}>{copy.startInterview}</Button>
             </div>
           </Card>
-          <Card className="js-interview-overview" title="Session overview">
+          <Card className="js-interview-overview" title={copy.overview}>
             <ol>
-              <li><span aria-hidden="true">1</span><div><strong>Listen to each question</strong><p>The AI interviewer asks questions about your selected vacancy.</p></div></li>
-              <li><span aria-hidden="true">2</span><div><strong>Answer aloud</strong><p>The interview advances when your time runs out.</p></div></li>
-              <li><span aria-hidden="true">3</span><div><strong>Review your feedback</strong><p>See your score, strengths, and what to practise next.</p></div></li>
+              <li><span aria-hidden="true">1</span><div><strong>{copy.overviewListen}</strong><p>{copy.overviewListenText}</p></div></li>
+              <li><span aria-hidden="true">2</span><div><strong>{copy.overviewAnswer}</strong><p>{copy.overviewAnswerText}</p></div></li>
+              <li><span aria-hidden="true">3</span><div><strong>{copy.overviewFeedback}</strong><p>{copy.overviewFeedbackText}</p></div></li>
             </ol>
             <div className="js-interview-session-facts">
-              <JobFact icon="document">{MAX_QUESTIONS} questions</JobFact>
-              <JobFact icon="clock">{ANSWER_TIME_LIMIT_SECONDS} seconds per answer</JobFact>
+              <JobFact icon="document">{MAX_QUESTIONS} {copy.questions}</JobFact>
+              <JobFact icon="clock">{ANSWER_TIME_LIMIT_SECONDS} {copy.secondsPerAnswer}</JobFact>
             </div>
-            <p>Camera use is optional. Your practice results are private, and raw audio is not saved. Your transcript is used to generate your feedback.</p>
+            <p>{copy.privacy}</p>
           </Card>
         </div>
       )}
@@ -500,10 +555,10 @@ export default function MockInterviewPage() {
         <div className="js-interview-session">
           <Card className="js-interview-progress-card">
             <div className="js-interview-room-top">
-              <strong>Question {Math.min(answers.length + 1, MAX_QUESTIONS)} of {MAX_QUESTIONS}</strong>
-              <span className={`js-interview-state${recording ? ' is-listening' : ''}`}><i />{busy ? 'AI preparing' : recording ? 'Listening to you' : interviewerState}</span>
+              <strong>{copy.question} {Math.min(answers.length + 1, MAX_QUESTIONS)} {copy.ofQuestions} {MAX_QUESTIONS}</strong>
+              <span className={`js-interview-state${recording ? ' is-listening' : ''}`}><i />{busy ? copy.preparing : recording ? copy.micOn : interviewerStateLabel}</span>
             </div>
-            <div className="js-interview-progress" role="progressbar" aria-label="Question progress" aria-valuemin="0" aria-valuemax={MAX_QUESTIONS}
+            <div className="js-interview-progress" role="progressbar" aria-label={copy.questionProgress} aria-valuemin="0" aria-valuemax={MAX_QUESTIONS}
               aria-valuenow={Math.min(answers.length + 1, MAX_QUESTIONS)}>
               <span style={{ width: `${Math.max(1, Math.min(answers.length + 1, MAX_QUESTIONS)) * 100 / MAX_QUESTIONS}%` }} />
             </div>
@@ -511,62 +566,62 @@ export default function MockInterviewPage() {
           <Card className="js-interview-transcript-card">
             <div className="js-interview-transcript">
               <section className="js-interview-transcript-current" aria-live="polite">
-                <h2>Question {Math.min(answers.length + 1, MAX_QUESTIONS)}</h2>
+                <h2>{copy.question} {Math.min(answers.length + 1, MAX_QUESTIONS)}</h2>
                 {question && <p>{question}</p>}
-                {busy && !question && <p role="status" className="js-interview-wait">Preparing your question…</p>}
+                {busy && !question && <p role="status" className="js-interview-wait">{copy.preparingQuestion}</p>}
               </section>
-              <section className="js-interview-voice-answer" aria-label="Answer transcript">
+              <section className="js-interview-voice-answer" aria-label={copy.answerTranscript}>
                 <div className="js-interview-answer-heading">
-                  <h3>Your answer</h3>
+                  <h3>{copy.yourAnswer}</h3>
                   <small>{draft.length}/3000</small>
                 </div>
-                <p aria-live="polite">{draft || (recording ? 'Speak clearly; your answer will appear here.' : 'Select the microphone icon and answer aloud.')}</p>
+                <p aria-live="polite">{draft || (recording ? copy.speakClearly : copy.startMicAnswer)}</p>
               </section>
             </div>
             {error && <p className="js-error" role="alert">{error}</p>}
-            {!question && !busy && error && <Button variant="tint" onClick={() => loadQuestion(answers.length + 1, answers)}>Retry question</Button>}
-            {busy && question && <p role="status" className="js-interview-wait">The interviewer is preparing…</p>}
+            {!question && !busy && error && <Button variant="tint" onClick={() => loadQuestion(answers.length + 1, answers)}>{copy.retryQuestion}</Button>}
+            {busy && question && <p role="status" className="js-interview-wait">{copy.preparingInterviewer}</p>}
           </Card>
           <div className="js-interview-stage" aria-label="Interview participants" role="group">
             <section className="js-interview-tile js-interview-tile--ai">
-              <span className="js-interview-tile-label">AI interviewer</span>
+              <span className="js-interview-tile-label">{copy.aiInterviewer}</span>
               <span className="js-interview-ai-avatar" aria-hidden="true"><i>AI</i></span>
               <div className={`js-interview-wave${interviewerState === 'AI speaking' ? ' is-active' : ''}`} aria-hidden="true">
                 {Array.from({ length: 20 }, (_, index) => <i key={index} style={{ '--wave-index': index }} />)}
               </div>
-              <strong>{interviewerState === 'AI speaking' ? 'Speaking' : busy ? 'Preparing question' : 'Ready'}</strong>
+              <strong>{interviewerState === 'AI speaking' ? copy.speaking : busy ? copy.preparing : copy.ready}</strong>
             </section>
             <section className="js-interview-tile js-interview-tile--you">
-              <span className="js-interview-tile-label">You</span>
+              <span className="js-interview-tile-label">{copy.you}</span>
               {cameraEnabled
-                ? <video ref={videoRef} autoPlay muted playsInline aria-label="Your camera preview" />
+                ? <video ref={videoRef} autoPlay muted playsInline aria-label={copy.cameraLabel} />
                 : <span className="js-interview-you-avatar" aria-hidden="true">{profilePhoto ? <img src={profilePhoto} alt="" /> : (fullName.split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'YOU')}</span>}
               <div className={`js-interview-wave${recording ? ' is-active' : ''}`} aria-hidden="true">
                 {Array.from({ length: 20 }, (_, index) => <i key={index} style={{ '--wave-index': index }} />)}
               </div>
-              <strong>{recording ? 'Microphone on' : 'Microphone off'}</strong>
+              <strong>{recording ? copy.micOn : copy.micOff}</strong>
             </section>
           </div>
           <div className="js-interview-controls">
             <span className={`js-interview-timer${secondsLeft <= 15 ? ' is-low' : ''}`} role="timer" aria-label={`${Math.floor(secondsLeft / 60)} minutes ${secondsLeft % 60} seconds remaining`}>
-              <small>Time left</small>{`${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`}
+              <small>{copy.timeLeft}</small>{`${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`}
             </span>
             <div className="js-interview-control-buttons">
-              <InterviewMediaButton kind="microphone" active={recording} label={recording ? 'Mute microphone' : 'Start microphone'}
+              <InterviewMediaButton kind="microphone" active={recording} label={recording ? copy.muteMic : copy.startMic}
                 onClick={recording ? stopRecording : startRecording} disabled={!question || busy} />
-              <InterviewMediaButton kind="camera" active={cameraEnabled} label={cameraEnabled ? 'Turn camera off' : 'Turn camera on'}
+              <InterviewMediaButton kind="camera" active={cameraEnabled} label={cameraEnabled ? copy.cameraOff : copy.cameraOn}
                 onClick={toggleCamera} />
               <Button variant="tint" showArrow={false} onClick={finishInterview}>
                 <span className="js-interview-action-label js-interview-end-action">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <rect x="6" y="6" width="12" height="12" rx="2" />
                   </svg>
-                  End interview
+                  {copy.endInterview}
                 </span>
               </Button>
               <Button showArrow={false} onClick={submitAnswer} disabled={!draft.trim() || !question || busy}>
                 <span className="js-interview-action-label">
-                  {answers.length + 1 >= MAX_QUESTIONS ? 'Finish interview' : 'Next question'}
+                  {answers.length + 1 >= MAX_QUESTIONS ? copy.finishInterview : copy.nextQuestion}
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
                     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     {answers.length + 1 >= MAX_QUESTIONS
@@ -581,7 +636,7 @@ export default function MockInterviewPage() {
       )}
 
       {screen === 'report' && (
-        <ReportView report={report} answers={completedAnswers}
+        <ReportView report={report} answers={completedAnswers} copy={copy}
           onRetry={() => createReport(completedAnswers)} onRestart={restart}
           onRoadmap={() => navigate('/jobseeker/learning-roadmap')} />
       )}
@@ -621,7 +676,7 @@ function InterviewDownloadButton({ children, onClick }) {
   )
 }
 
-function ReportView({ report, answers, onRetry, onRestart, onRoadmap }) {
+function ReportView({ report, answers, onRetry, onRestart, onRoadmap, copy }) {
   const [printMode, setPrintMode] = useState('')
   useEffect(() => {
     if (!printMode) return undefined
@@ -634,18 +689,18 @@ function ReportView({ report, answers, onRetry, onRestart, onRoadmap }) {
     }
   }, [printMode])
 
-  const printActions = (includeSummary = true) => <div className="js-interview-print-actions" aria-label="Download interview results">
-    {includeSummary && <InterviewDownloadButton onClick={() => setPrintMode('summary')}>Download summary</InterviewDownloadButton>}
-    <InterviewDownloadButton onClick={() => setPrintMode('script')}>Download transcript</InterviewDownloadButton>
-    {includeSummary && <InterviewDownloadButton onClick={() => setPrintMode('both')}>Download both</InterviewDownloadButton>}
+  const printActions = (includeSummary = true) => <div className="js-interview-print-actions" aria-label={copy.downloads}>
+    {includeSummary && <InterviewDownloadButton onClick={() => setPrintMode('summary')}>{copy.downloadSummary}</InterviewDownloadButton>}
+    <InterviewDownloadButton onClick={() => setPrintMode('script')}>{copy.downloadTranscript}</InterviewDownloadButton>
+    {includeSummary && <InterviewDownloadButton onClick={() => setPrintMode('both')}>{copy.downloadBoth}</InterviewDownloadButton>}
   </div>
 
-  const transcript = <Card className="js-interview-final-transcript" title="Session transcript">
+  const transcript = <Card className="js-interview-final-transcript" title={copy.transcript}>
     <div className="js-interview-transcript">
       {answers.map((item, index) => <div className="js-interview-transcript-pair" key={`${index}-${item.question}`}>
         <h3><span className="js-interview-transcript-number">Q{index + 1}</span> {item.question}</h3>
         <div className="js-interview-transcript-answer">
-          <strong className="is-you">Your answer</strong>
+          <strong className="is-you">{copy.yourAnswer}</strong>
           <p>{item.answer}</p>
         </div>
       </div>)}
@@ -653,16 +708,16 @@ function ReportView({ report, answers, onRetry, onRestart, onRoadmap }) {
   </Card>
   if (!report || report.status === 'loading') {
     return <div className="js-interview-report js-interview-print-root" data-print-mode={printMode}>
-      <Card title="Preparing your feedback"><p role="status">Reviewing your answers and preparing your session summary…</p></Card>
+      <Card title={copy.preparingFeedback}><p role="status">{copy.reviewing}</p></Card>
       {transcript}
     </div>
   }
   if (report.status === 'error') {
     return <div className="js-interview-report js-interview-print-root" data-print-mode={printMode}>
-      <Card className="js-interview-print-error" title="Feedback could not be loaded">
-        <p className="js-error" role="alert">{report.message || 'Your answers are still in this session. Try generating the feedback again.'}</p>
+      <Card className="js-interview-print-error" title={copy.feedbackErrorTitle}>
+        <p className="js-error" role="alert">{report.message || copy.stillAvailable}</p>
         {printActions(false)}
-        <div className="js-actions"><Button onClick={onRetry}>Try again</Button><Button variant="tint" onClick={onRestart}>Start over</Button></div>
+        <div className="js-actions"><Button onClick={onRetry}>{copy.tryAgain}</Button><Button variant="tint" onClick={onRestart}>{copy.startOver}</Button></div>
       </Card>
       {transcript}
     </div>
@@ -673,18 +728,19 @@ function ReportView({ report, answers, onRetry, onRestart, onRoadmap }) {
       <div className="js-interview-feedback-card">
         <Card className="js-interview-report-overview">
           <div className="js-interview-summary">
-            <h2>Session summary</h2>
+            <h2>{copy.sessionSummary}</h2>
             <p>{result.summary}</p>
           </div>
           <div className="js-interview-score">
-            <span>Overall practice score</span>
+            <span>{copy.overallScore}</span>
             <strong>{result.overallScore}<small>%</small></strong>
           </div>
         </Card>
-        <Card title="Score breakdown" className="js-interview-criteria js-interview-scorecard">
+        <Card title={copy.scoreBreakdown} className="js-interview-criteria js-interview-scorecard">
           <div className="js-interview-criteria-list">
             {result.criteria.map((item, index) => <article key={`${item.name}-${index}`}>
-              <strong>{item.name}</strong>
+              <strong>{{ 'Technical knowledge': copy.technical, Communication: copy.communication,
+                'Answer relevance': copy.relevance, 'Structured response': copy.structure }[item.name] || item.name}</strong>
               <div className="js-interview-rubric-score">
                 <span className="js-interview-score-track" aria-hidden="true"><span style={{ width: `${item.score}%` }} /></span>
                 <b>{item.score}%</b>
@@ -693,23 +749,23 @@ function ReportView({ report, answers, onRetry, onRestart, onRoadmap }) {
             </article>)}
           </div>
         </Card>
-        <Card title="Practice priorities" className="js-interview-practice-card">
+        <Card title={copy.practicePriorities} className="js-interview-practice-card">
           <div className="js-interview-feedback-columns">
-            <section><h3>What went well</h3><ul>{result.strengths.map((item, index) => <li key={index}>{item}</li>)}</ul></section>
-            <section><h3>Try next time</h3><ul>{result.improvements.map((item, index) => <li key={index}>{item}</li>)}</ul></section>
+            <section><h3>{copy.wentWell}</h3><ul>{result.strengths.map((item, index) => <li key={index}>{item}</li>)}</ul></section>
+            <section><h3>{copy.tryNextTime}</h3><ul>{result.improvements.map((item, index) => <li key={index}>{item}</li>)}</ul></section>
           </div>
           <section className="js-interview-next-practice">
             <JobFact icon="book" />
-            <div><h3>Next practice step</h3><p>{result.nextPractice}</p></div>
+            <div><h3>{copy.nextPracticeStep}</h3><p>{result.nextPractice}</p></div>
           </section>
           <div className="js-actions js-interview-feedback-actions">
-            <Button variant="tint" onClick={onRoadmap}>Learning roadmap</Button>
-            <Button onClick={onRestart}>Try again</Button>
+            <Button variant="tint" onClick={onRoadmap}>{copy.roadmap}</Button>
+            <Button onClick={onRestart}>{copy.tryAgain}</Button>
           </div>
         </Card>
       </div>
       {transcript}
-      <Card className="js-interview-download-card" title="Downloads">{printActions()}</Card>
+      <Card className="js-interview-download-card" title={copy.downloads}>{printActions()}</Card>
     </div>
   )
 }

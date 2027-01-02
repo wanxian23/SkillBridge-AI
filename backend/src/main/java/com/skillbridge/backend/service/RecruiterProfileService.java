@@ -99,11 +99,11 @@ public class RecruiterProfileService {
                 submission.authorityEvidenceType(), submission.authorityEvidenceData(),
                 existing.authorityEvidenceAttached(), "representative authorisation letter");
         profiles.saveVerification(userId, profile, submission, registrationEvidence, authorityEvidence);
-        notifications.notifyRole("A", "Company Verification Needs Review",
-                profile.companyDisplayName() + " submitted company verification documents for review.",
+        notifications.notifyRole("A", "Company verification submitted",
+                profile.companyDisplayName() + " submitted company verification documents. Review the company details and supporting documents.",
                 "/admin/companies/submissions?view=PENDING");
         notifications.notifyUser(userId, "Company Verification Submitted",
-                "Your company verification request was submitted and is awaiting Admin review.",
+                "Your company verification request has been submitted and is awaiting Admin review. We’ll notify you when a decision is made.",
                 "/hr/verification/1");
         return profiles.getVerification(userId);
     }

@@ -26,4 +26,7 @@ public record VacancyResponse(
         LocalDate closingDate,
         String status,
         int applicationCount,
-        List<VacancyRequest.RequiredSkill> skills) {}
+        List<VacancyRequest.RequiredSkill> skills,
+        boolean aiAssistLowMatch,
+        Integer resultResponseDays,
+        String noUpdateOutcome) {}

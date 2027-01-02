@@ -71,8 +71,11 @@ public class AdminCompanyVerificationService {
             case "REJECTED" -> "Company Verification Rejected";
             default -> "Company Verification Needs Updates";
         };
-        String message = "Your company verification was "
-                + input.status().toLowerCase(java.util.Locale.ROOT).replace('_', ' ') + ".";
+        String message = switch (input.status()) {
+            case "APPROVED" -> "Your company verification has been approved. You can now publish vacancies and review applicants.";
+            case "REJECTED" -> "Your company verification was not approved. Review the Admin note below and update your submission before trying again.";
+            default -> "The Admin team has requested updates to your company verification. Review the note below, make the requested changes, and resubmit.";
+        };
         if (!reason.isEmpty()) message += "\n\nAdmin note: " + reason;
         notifications.notifyUser(submissions.recruiterId(id), title, message, "/hr/verification/1");
         return review(id);
