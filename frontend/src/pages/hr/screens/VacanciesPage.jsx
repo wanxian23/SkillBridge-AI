@@ -104,7 +104,7 @@ function VacancyAction({ label, icon, onClick, disabled, disabledHint, destructi
 
 export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacancyFilter }) {
   const [vacancies, setVacancies] = useState([])
-  const [vacancyView, setVacancyView] = useState('ALL')
+  const [vacancyView, setVacancyView] = useState('PUBLISHED')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [vacancyToDelete, setVacancyToDelete] = useState(null)
@@ -171,13 +171,13 @@ export function VacancyListPage({ go, search, setSearch, vacancyFilter, setVacan
       <RecruitmentPageNav type="vacancies" />
 
       <div className="adm-catalogue-views adm-management-list-views hr-app-views" role="group" aria-label="Vacancy views">
-        <button type="button" aria-pressed={vacancyView === 'ALL'} onClick={() => setVacancyView('ALL')}>All vacancies</button>
         <button type="button" aria-pressed={vacancyView === 'PUBLISHED'} onClick={() => setVacancyView('PUBLISHED')}>
           Published <span>{publishedCount}</span>
         </button>
         <button type="button" aria-pressed={vacancyView === 'CLOSED'} onClick={() => setVacancyView('CLOSED')}>
           Closed <span>{closedCount}</span>
         </button>
+        <button type="button" aria-pressed={vacancyView === 'ALL'} onClick={() => setVacancyView('ALL')}>All Vacancies</button>
       </div>
       <div className="hr-list-filter-panel hr-app-list-filters" role="group" aria-label="Vacancy filters">
         <label className="hr-app-filter">

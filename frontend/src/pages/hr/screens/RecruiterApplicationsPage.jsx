@@ -236,6 +236,7 @@ export function RecruiterApplicationsPage() {
   const view = applicantViews.find(option => option.value === params.get('view'))?.value ?? 'ALL'
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('match')
+  const [reportIds, setReportIds] = useState([])
   const [attempt, setAttempt] = useState(0)
   const result = useApiLoad(listRecruiterApplications, vacancyId, attempt)
   const applications = result.status === 'ready' ? result.data : []
@@ -246,6 +247,10 @@ export function RecruiterApplicationsPage() {
     && (!keyword || item.name.toLowerCase().includes(keyword) || item.title.toLowerCase().includes(keyword)))
   const compare = applicantSorts[sort].compare
   if (compare) visible.sort(compare)
+  const reportQuery = new URLSearchParams({ sort })
+  if (vacancyId) reportQuery.set('vacancyId', vacancyId)
+  if (activeStage !== 'ALL') reportQuery.set('status', activeStage)
+  if (search.trim()) reportQuery.set('search', search.trim())
 
   function setView(value) {
     const next = new URLSearchParams(params)
@@ -306,6 +311,11 @@ export function RecruiterApplicationsPage() {
             <div className="hr-app-list-tools">
               <h2 id="hr-applicant-list-title">Application list</h2>
               <p>{visible.length} {visible.length === 1 ? 'application' : 'applications'}</p>
+              <Link className="hr-app-button hr-applicant-register__report-link"
+                to={{ pathname: '/hr/applicants/reports', search: reportQuery.toString() }}
+                state={{ applicationIds: reportIds }}>
+                Generate Report{reportIds.length ? ` (${reportIds.length})` : ''}
+              </Link>
             </div>
             {visible.length > 0 ? <div className="hr-app-table-wrap">
               <table className="hr-app-table" role="table" aria-labelledby="hr-applicant-list-title">
@@ -321,6 +331,13 @@ export function RecruiterApplicationsPage() {
                     <tr key={item.id} role="row">
                       <td role="cell">
                         <div className="hr-applicant-register__person">
+                          <input className="hr-applicant-register__select" type="checkbox"
+                            aria-label={`Select ${item.name} for ${item.title} in report`}
+                            checked={reportIds.includes(item.id)}
+                            onChange={event => {
+                              const checked = event.target.checked
+                              setReportIds(ids => checked ? [...ids, item.id] : ids.filter(id => id !== item.id))
+                            }} />
                           <ApplicantTableAvatar application={item} />
                           <strong>{item.name}</strong>
                         </div>

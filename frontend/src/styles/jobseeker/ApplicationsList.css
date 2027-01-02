@@ -94,10 +94,33 @@ html[data-color-mode='dark'] :is(.js-applications-list, .js-application-detail) 
 
 
 .js-application-detail__overview { gap: 20px; }
-.js-application-detail__vacancy-link { margin-inline-start: auto; }
+.js-application-detail__vacancy-link { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .js-application-detail__vacancy-link .js-button {
   min-height: 40px;
   padding: 8px 12px;
+}
+.js-application-detail__withdraw {
+  padding-top: 14px;
+  border-top: 1px solid var(--js-line);
+}
+.js-application-detail__withdraw .js-button {
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-color: #e6b8bd;
+  color: #9b3041;
+  background: #fff3f4;
+}
+html[data-color-mode='dark'] .js-application-detail__withdraw .js-button {
+  border-color: #80515a;
+  color: #ffc1cb;
+  background: #38232b;
+}
+html[data-color-mode='dark'] .js-application-detail__withdraw .js-button:hover {
+  border-color: #c47a89;
+  color: #ffe1e6;
+  background: #59303b;
+  filter: none;
 }
 .document-preview.js-submitted-resume-preview {
   --preview-border: var(--preview-line);

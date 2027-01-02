@@ -41,6 +41,11 @@ public class JobSeekerApplicationController {
         return response(applications.get(user.getName(), id));
     }
 
+    @PostMapping("/{id}/withdraw")
+    public ResponseEntity<Application> withdraw(Authentication user, @PathVariable String id) {
+        return response(applications.withdraw(user.getName(), id));
+    }
+
     @GetMapping("/resumes/{resumeId}")
     public ResponseEntity<ResumeReview> review(Authentication user, @PathVariable String resumeId) {
         return response(applications.reviewResume(user.getName(), resumeId));

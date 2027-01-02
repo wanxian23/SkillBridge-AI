@@ -2258,6 +2258,40 @@
           }
         },
         {
+          "name": "Read selected applicant report fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationIds\": [\"{{recruiterApplicationId}}\"],\n  \"fields\": [\"vacancy\", \"status\", \"appliedAt\", \"decisionMessage\", \"history\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/recruiters/applicant-reports/data",
+            "description": "Use one or more owned application IDs, up to 50 per request. Applicant identity and the selected fields are returned in the requested order."
+          }
+        },
+        {
+          "name": "Append submitted resumes to an applicant report",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "applicationIds", "value": "{{recruiterApplicationId}}", "type": "text" },
+                { "key": "report", "type": "file", "src": null }
+              ]
+            },
+            "url": "{{baseUrl}}/api/recruiters/applicant-reports/append-resumes",
+            "description": "Select a local report PDF up to 5 MB. Repeat the applicationIds field to append additional owned resumes in order. A successful response is application/pdf."
+          }
+        },
+        {
           "name": "Ask Applicant AI Assistant",
           "request": {
             "method": "POST",

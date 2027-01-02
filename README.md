@@ -79,6 +79,7 @@ The system supports three main user roles.
 - Company profile, verification, and evidence preview.
 - Vacancy creation and management, applicant matching and filtering, submitted resume previews, and decisions with a message to the applicant.
 - **Vacancies → Overview** compares application counts per role. **Applicants → Overview** shows current status counts and a 12-week trend of applications received. Both overviews are separate from their lists and offer PDF preview and Excel export.
+- **Applicant Reports** in the HR sidebar builds a printable PDF from selected applications. Recruiters can select individual records or all matching results, choose fields and ordering, add an internal note, use a comparison table or detailed profiles, and optionally append the original submitted resume PDFs.
 - Query, the applicant AI assistant, answers questions about the selected application.
 
 ### Administrator
@@ -126,6 +127,14 @@ Open **Applicants**, select an application, and open **Applicant AI Assistant**.
 Query uses the same server-side Gemini configuration as Skill Gap Analysis. It receives the selected application's expected salary, status and submission dates, job-related fields from the submitted resume, and the current Java match breakdown. Professional links are treated as applicant-supplied references. Query does not open the links, recalculate the score, or change the application status.
 
 The endpoint is `POST /api/recruiters/applications/{id}/assistant`. It requires an approved recruiter, ownership of the vacancy, and a CSRF token. Requests contain a question and up to four optional previous questions for follow-up context. Chat history is held in the applicant review screen and does not require a database migration. Use fictional applications for demonstrations because selected resume and match evidence are sent to Gemini.
+
+### Custom applicant reports
+
+Select applications from **Applicants → Applications** and click **Generate Report**, or open **Applicant Reports** directly. The report uses the fields selected by the recruiter. Education, work experience, and skills in the resume sections come from the application's submitted resume snapshot. Matching sections use the current saved match evidence. Appended resumes include the information in the original submitted PDFs. Use the PDF viewer to print, or download the PDF.
+
+Apply [migration 031](database/migrations/031_application_status_history.sql) to an existing database before running the updated backend. The timeline shows the submission date and newly recorded status transitions. Prior statuses without a recorded transition are labelled, so the report does not infer missing steps.
+
+The report data endpoint is `POST /api/recruiters/applicant-reports/data`. It accepts up to 50 application IDs per request, and the browser handles larger selections in batches. The optional `POST /api/recruiters/applicant-reports/append-resumes` endpoint combines the generated report with stored resume PDFs in the selected order. Both require an approved recruiter and ownership of the applications. Large PDF attachments can be split across reports.
 
 ### Job seeker vacancy matching
 
@@ -405,6 +414,14 @@ Change sample values in the constants near the top of each spec. To use a known 
 To reuse a signup address, open [the cleanup script](frontend/e2e/cleanup-signup.sql) in MySQL Workbench on the local test database. Set the test email, run the preview, then run the delete statements and explicitly commit only if the intended account was deleted.
 
 ## Accessing the Services
+
+### Azure deployment configuration
+
+The frontend Dockerfile builds the React app and serves it with Nginx. It uses `/api` by default and forwards those requests through the frontend's Dapr sidecar on port 3500 to the backend app ID `myapp-api`. Configure the sidecar and backend app ID to match the proxy, and route public traffic to the frontend on port 80.
+
+Pass `VITE_GOOGLE_CLIENT_ID` as a frontend build argument if Google sign-in is enabled. Set the backend's `FRONTEND_URL` to the public HTTPS origin and `APP_SECURITY_COOKIE_SECURE=true`. Store production secrets in Azure and inject them as backend environment variables. Keep local deployment values in the ignored `.env.azure` file.
+
+For Postman, use the public HTTPS origin as `baseUrl` and obtain a fresh CSRF token and session on that host. The **Append submitted resumes to an applicant report** request requires a local PDF selected in Postman and an application owned by the signed-in recruiter.
 
 | Service | Address | Purpose |
 |---|---|---|

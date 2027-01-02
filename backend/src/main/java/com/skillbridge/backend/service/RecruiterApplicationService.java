@@ -11,6 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.core.type.TypeReference;
 
 import java.sql.ResultSet;
+import java.sql.Timestamp;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -34,7 +35,7 @@ public class RecruiterApplicationService {
                    EXISTS (SELECT 1 FROM JOB_SEEKER j WHERE j.UserID = seeker.UserID
                            AND j.Profile_Visibility = 'Y' AND j.Profile_Photo_Data IS NOT NULL) AS HasProfilePhoto
             """;
-    private static final String APPLICATION_SOURCE = """
+    static final String APPLICATION_SOURCE = """
             FROM JOB_APPLICATION a
             JOIN JOB_VACANCY v ON v.JobID = a.JOB_VACANCY_JobID
             JOIN `USER` seeker ON seeker.UserID = a.JOB_SEEKER_UserID
@@ -131,6 +132,14 @@ public class RecruiterApplicationService {
         if (changed == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Application changed. Refresh and try again.");
         }
+        if (!sameStatus) {
+            jdbc.update("""
+                    INSERT INTO JOB_APPLICATION_STATUS_EVENT
+                        (ApplicationID, Previous_Status, Previous_Updated_At, Application_Status)
+                    VALUES (?, ?, ?, ?)
+                    """, id, current.status(),
+                    current.updatedAt() == null ? null : Timestamp.from(current.updatedAt()), status);
+        }
         var updated = findRow(recruiter, id);
         String title = updated.application().title();
         String statusLabel = switch (status) {
@@ -190,7 +199,7 @@ public class RecruiterApplicationService {
         return new AssistantContext(score(row, true), evidence);
     }
 
-    private void requireApproved(String recruiter) {
+    void requireApproved(String recruiter) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM COMPANY_VERIFICATION WHERE RECRUITER_UserID = ? AND Status = 'APPROVED'
                 """, Integer.class, recruiter);

@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router-dom'
 import PageHeading from '../../components/jobseeker/PageHeading'
 import Card from '../../components/jobseeker/Card'
 import Button from '../../components/jobseeker/Button'
+import AuthMessage from '../../components/auth/AuthMessage'
 import JobFact from '../../components/jobseeker/JobFact'
 import ResumeStudioPagination from '../../components/jobseeker/ResumeStudioPagination'
 import useApiLoad from '../../hooks/useApiLoad'
-import { getApplication, getSubmittedResume, listApplications } from '../../services/jobSeekerApplications'
+import { getApplication, getSubmittedResume, listApplications, withdrawApplication } from '../../services/jobSeekerApplications'
 import { buildResumeDocument } from '../../utils/resumeDocument'
 import { formatApplicationSalary } from '../../utils/applicationSalary'
 import { vacancyModerationNotice } from '../../utils/jobSeekerVacancyDisplay'
@@ -112,7 +113,7 @@ export function ApplicationStatusPage() {
           <Button onClick={() => setAttempt(current => current + 1)}>Try again</Button>
         </div>}
       </Card>}
-      {application && <ApplicationDetails application={application} />}
+      {application && <ApplicationDetails key={application.id} initialApplication={application} />}
     </div>
   )
 }
@@ -148,11 +149,37 @@ function ApplicationTimeline({ application }) {
   )
 }
 
-function ApplicationDetails({ application }) {
+function ApplicationDetails({ initialApplication }) {
+  const [withdrawn, setWithdrawn] = useState(null)
+  const [withdrawDialog, setWithdrawDialog] = useState('')
+  const [withdrawing, setWithdrawing] = useState(false)
+  const [withdrawError, setWithdrawError] = useState('')
   const [previewOpen, setPreviewOpen] = useState(false)
+  const application = withdrawn ?? initialApplication
   const { contact } = application
   const moderationNotice = vacancyModerationNotice(application.vacancyStatus)
   const showDecision = ['SHORTLISTED', 'ACCEPTED', 'REJECTED'].includes(application.status)
+  const canWithdraw = ['SUBMITTED', 'IN_REVIEW', 'SHORTLISTED'].includes(application.status)
+
+  async function confirmWithdrawal() {
+    if (withdrawing) return
+    setWithdrawing(true)
+    setWithdrawError('')
+    try {
+      setWithdrawn(await withdrawApplication(application.id))
+      setWithdrawDialog('success')
+    } catch (error) {
+      setWithdrawError(error.response?.data?.message ?? 'Could not withdraw the application. Please try again.')
+    } finally {
+      setWithdrawing(false)
+    }
+  }
+
+  function closeWithdrawal() {
+    setWithdrawDialog('')
+    setWithdrawError('')
+  }
+
   return (
     <>
       <Card className="js-application-detail__overview">
@@ -189,6 +216,17 @@ function ApplicationDetails({ application }) {
           <h3>Message from the recruiter</h3>
           <p>{application.decisionMessage?.trim() || 'The recruiter hasn’t added a message yet.'}</p>
         </section>}
+        {canWithdraw && (
+          <div className="js-application-detail__withdraw">
+            <button type="button" className="js-button" onClick={() => setWithdrawDialog('confirm')}>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 8H4m0 0 4-4M4 8l4 4m4-4h2a5 5 0 0 1 0 10h-3" />
+              </svg>
+              Withdraw application
+            </button>
+          </div>
+        )}
       </Card>
       <Card title="Application progress">
         <ApplicationTimeline application={application} />
@@ -202,7 +240,7 @@ function ApplicationDetails({ application }) {
             </dl>
             <button type="button" className="js-button js-button--tint" aria-haspopup="dialog"
               aria-label="Preview submitted resume" onClick={() => setPreviewOpen(true)}>
-              Preview resume
+              <JobFact icon="eye">Preview resume</JobFact>
             </button>
           </div>
           {application.expectedSalary && (
@@ -232,6 +270,22 @@ function ApplicationDetails({ application }) {
         </Card>}
       </div>
       {previewOpen && <SubmittedResumePreview application={application} onClose={() => setPreviewOpen(false)} />}
+      {withdrawDialog === 'confirm' && (
+        <AuthMessage className="auth-message--jobseeker" label="Confirmation" tone="warning"
+          title="Withdraw this application?" message={`Your application for ${application.title} will be marked as Withdrawn.`}
+          detail="The recruiter will see the new status. You can still view your application afterward."
+          action={{ label: withdrawing ? 'Withdrawing…' : 'Confirm withdrawal', run: confirmWithdrawal,
+            danger: true, keepOpen: true, disabled: withdrawing }}
+          secondary={withdrawing ? undefined : { label: 'Cancel', run: closeWithdrawal }}
+          onDismiss={withdrawing ? undefined : closeWithdrawal}>
+          {withdrawError && <p className="auth-message-detail" role="alert">{withdrawError}</p>}
+        </AuthMessage>
+      )}
+      {withdrawDialog === 'success' && (
+        <AuthMessage className="auth-message--jobseeker" label="Success" title="Application withdrawn"
+          message="Your application status has been updated."
+          action={{ label: 'Done', run: closeWithdrawal }} onDismiss={closeWithdrawal} />
+      )}
     </>
   )
 }

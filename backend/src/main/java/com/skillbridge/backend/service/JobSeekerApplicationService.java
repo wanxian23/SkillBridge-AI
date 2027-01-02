@@ -20,6 +20,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -90,6 +91,34 @@ public class JobSeekerApplicationService {
         return jdbc.query(APPLICATIONS + " AND a.ApplicationID = ?", this::application, owner, id)
                 .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
     }
+
+    @Transactional
+    public Application withdraw(String owner, String id) {
+        var current = jdbc.query("""
+                SELECT Application_Status, Updated_At FROM JOB_APPLICATION
+                WHERE ApplicationID = ? AND JOB_SEEKER_UserID = ? FOR UPDATE
+                """, (row, index) -> new ApplicationStatus(row.getString("Application_Status"),
+                row.getTimestamp("Updated_At")), id, owner).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
+
+        if ("WITHDRAWN".equals(current.status())) return get(owner, id);
+        if (!List.of("SUBMITTED", "IN_REVIEW", "SHORTLISTED").contains(current.status())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This application has already received a final decision.");
+        }
+        jdbc.update("""
+                UPDATE JOB_APPLICATION SET Application_Status = 'WITHDRAWN', Updated_At = CURRENT_TIMESTAMP,
+                    Decision_Message = NULL
+                WHERE ApplicationID = ? AND JOB_SEEKER_UserID = ?
+                """, id, owner);
+        jdbc.update("""
+                INSERT INTO JOB_APPLICATION_STATUS_EVENT
+                    (ApplicationID, Previous_Status, Previous_Updated_At, Application_Status)
+                VALUES (?, ?, ?, 'WITHDRAWN')
+                """, id, current.status(), current.updatedAt());
+        return get(owner, id);
+    }
+
+    private record ApplicationStatus(String status, Timestamp updatedAt) {}
 
     public ResumeReview reviewResume(String owner, String resumeId) {
         Map<String, Object> resume = resumes.get(owner, resumeId);

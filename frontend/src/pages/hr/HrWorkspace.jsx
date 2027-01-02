@@ -17,6 +17,7 @@ import { RecruiterApplicationDetails, RecruiterApplicationsPage } from './screen
 import { CompanyProfilePage } from './screens/CompanyProfilePage'
 import { VerificationPage } from './screens/VerificationPage'
 import RecruitmentSummaryPage from './screens/RecruitmentSummaryPage'
+import ApplicantReportsPage from './screens/ApplicantReportsPage'
 import { getRecruiterProfile } from '../../services/recruiter'
 
 const vacancyOptions = [
@@ -176,6 +177,7 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
   }
 
   function isActive(route) {
+    if (page === 'applicants/reports') return route === page
     return route === page
       || (route === 'vacancies/summary' && (page === 'vacancies' || page.startsWith('vacancy/')))
       || (route === 'applicants/summary' && (page.startsWith('applicants') || page === 'shortlisted'))
@@ -183,14 +185,9 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
       || (route === 'verification/1' && page.startsWith('verification'))
   }
 
-  const sidebarItems = page.startsWith('verification')
-    ? [
-        ['dashboard', 'Recruiter Dashboard', 'home'],
-        ['vacancies/summary', 'Vacancies', 'briefcase'],
-        ['applicants/summary', 'Applicants', 'person'],
-        ['verification/1', 'Company Verification', 'building'],
-      ]
-    : nav
+  const sidebarItems = nav.map(item => item[0] === 'verification/1' && page.startsWith('verification')
+    ? [item[0], 'Company Verification', 'building']
+    : item)
 
   const sidebar = (
     <WorkspaceSidebar className="hr-sidebar" brand={
@@ -283,6 +280,8 @@ export default function HrWorkspace({ isVerified, onVerificationChange }) {
     content = <RecruiterApplicationDetails key={id} id={id} />
   } else if (page === 'applicants/summary') {
     content = <RecruitmentSummaryPage key="applicants" type="applicants" />
+  } else if (page === 'applicants/reports') {
+    content = <ApplicantReportsPage />
   } else if (page.startsWith('applicants') || page === 'shortlisted' || page === 'evidence') {
     content = <RecruiterApplicationsPage />
   }

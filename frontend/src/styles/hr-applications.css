@@ -22,6 +22,13 @@
 }
 .hr-vacancies-ui .hr-vacancies-list,
 .hr-applicant-register .hr-app-table-wrap { overflow: visible; }
+.hr-applicant-register__report-link { margin-inline-start: auto; }
+.hr-applicant-register__select {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--hr-accent);
+}
 .hr-vacancies-list .hr-vacancy-list-heading,
 .hr-applicant-register .hr-app-list-tools {
   display: flex;

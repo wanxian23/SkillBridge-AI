@@ -3644,16 +3644,16 @@
   background: #fff;
 }
 
-:is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter):has(> select) {
+:is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter, .hr-applicant-report-filters .hr-app-filter):has(> select) {
   position: relative;
 }
 
-:is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter) > select {
+:is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter, .hr-applicant-report-filters .hr-app-filter) > select {
   appearance: none;
   padding-inline-end: 38px;
 }
 
-:is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter):has(> select)::after {
+:is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter, .hr-applicant-report-filters .hr-app-filter):has(> select)::after {
   position: absolute;
   inset-inline-end: 16px;
   inset-block-end: 22px;
@@ -3666,11 +3666,11 @@
   pointer-events: none;
 }
 
-.hr-app-decision .hr-app-filter:has(> select)::after { inset-block-end: 18px; }
+:is(.hr-app-decision, .hr-applicant-report-filters) .hr-app-filter:has(> select)::after { inset-block-end: 18px; }
 
 @media (forced-colors: active) {
-  :is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter) > select { appearance: auto; }
-  :is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter):has(> select)::after { content: none; }
+  :is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter, .hr-applicant-report-filters .hr-app-filter) > select { appearance: auto; }
+  :is(.hr-list-filter-panel label, .hr-app-decision .hr-app-filter, .hr-applicant-report-filters .hr-app-filter):has(> select)::after { content: none; }
 }
 
 .hr-vacancy-search-row {

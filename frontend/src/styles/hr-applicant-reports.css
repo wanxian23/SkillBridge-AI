@@ -1,0 +1,255 @@
+.hr-applicant-report-builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hr-applicant-report-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.hr-applicant-reports .hr-app-panel { container-type: inline-size; }
+
+.hr-applicant-report-selection,
+.hr-applicant-report-settings,
+.hr-applicant-report-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.hr-applicant-report-panel-heading,
+.hr-applicant-report-selection-tools,
+.hr-applicant-report-pagination,
+.hr-applicant-report-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.hr-applicant-report-panel-heading,
+.hr-applicant-report-selection-tools { justify-content: space-between; }
+
+.hr-applicant-report-panel-heading h3 {
+  margin: 0 0 4px;
+  color: var(--app-ink);
+  font-size: 16px;
+}
+
+.hr-applicant-report-panel-heading p { font-size: 13px; }
+
+.hr-applicant-reports .hr-applicant-report-count {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--app-tint);
+  color: var(--app-blue);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.hr-applicant-report-filters,
+.hr-applicant-report-field-groups,
+.hr-applicant-report-report-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.hr-applicant-report-builder .hr-app-filter { width: 100%; min-width: 0; }
+.hr-applicant-report-builder .hr-app-filter :is(input, textarea, select) { min-width: 0; }
+
+.hr-applicant-report-builder .hr-app-filter textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--app-ink);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+html[data-color-mode='dark'] .hr-applicant-report-builder .hr-app-filter textarea {
+  background: var(--hr-surface);
+}
+
+.hr-applicant-report-builder .hr-app-filter small {
+  color: var(--app-muted);
+  font-weight: 400;
+}
+
+.hr-applicant-report-builder input:is([type='checkbox'], [type='radio']) {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--app-blue);
+}
+
+.hr-applicant-report-builder :is(input, textarea):focus-visible {
+  outline: 2px solid var(--app-blue);
+  outline-offset: 3px;
+}
+
+.hr-applicant-report-builder button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.hr-applicant-report-list {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.hr-applicant-report-list li {
+  min-width: 0;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+}
+
+.hr-applicant-report-list li[data-selected='true'] { background: var(--app-tint); }
+
+.hr-applicant-report-list label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 9px 11px;
+  cursor: pointer;
+}
+
+.hr-applicant-report-person,
+.hr-applicant-report-application-meta { display: grid; gap: 3px; }
+
+.hr-applicant-report-person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hr-applicant-report-person > span,
+.hr-applicant-report-application-meta > :not(.hr-app-status),
+.hr-applicant-report-check small {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.hr-applicant-report-application-meta { justify-items: end; }
+.hr-applicant-report-application-meta .hr-app-status { padding: 3px 8px; }
+
+.hr-applicant-report-pagination {
+  justify-content: center;
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.hr-applicant-report-empty { padding: 12px 0; }
+
+.hr-applicant-report-layout,
+.hr-applicant-report-field-groups fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hr-applicant-report-layout legend,
+.hr-applicant-report-field-groups legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--app-ink);
+  font-weight: 650;
+}
+
+.hr-applicant-report-layout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hr-applicant-report-layout label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 9px;
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.hr-applicant-report-layout label:has(input:checked) { background: var(--app-tint); }
+
+.hr-applicant-report-layout strong,
+.hr-applicant-report-check strong {
+  display: block;
+  color: var(--app-ink);
+  font-weight: 650;
+}
+
+.hr-applicant-report-layout small,
+.hr-applicant-report-check small {
+  display: block;
+  color: var(--app-muted);
+}
+
+.hr-applicant-report-fields,
+.hr-applicant-report-resumes {
+  padding-top: 12px;
+  border-top: 1px solid var(--app-line);
+}
+
+.hr-applicant-report-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.hr-applicant-report-field-groups .hr-applicant-report-check { padding-block: 4px; }
+
+.hr-applicant-report-actions .hr-app-button--primary,
+.hr-applicant-report-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.document-preview .hr-applicant-report-download { text-decoration: none; }
+
+.hr-applicant-report-actions svg { flex: none; width: 16px; height: 16px; }
+
+@media (max-width: 1120px) {
+  .hr-applicant-report-builder { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container (max-width: 420px) {
+  .hr-applicant-report-layout { grid-template-columns: 1fr; }
+  .hr-applicant-report-list label { grid-template-columns: auto minmax(0, 1fr); }
+  .hr-applicant-report-application-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    grid-column: 2;
+    gap: 4px 10px;
+  }
+}
+
+@container (max-width: 300px) {
+  .hr-applicant-report-filters,
+  .hr-applicant-report-field-groups,
+  .hr-applicant-report-report-details { grid-template-columns: 1fr; }
+}

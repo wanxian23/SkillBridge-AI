@@ -116,7 +116,7 @@ function vacancyReport({ vacancies, applications }, { status }) {
   const totalApplications = records.reduce((total, item) => total + item.applicationCount, 0)
   const published = records.filter(item => item.status === 'PUBLISHED').length
   const withoutApplications = records.filter(item => item.status === 'PUBLISHED' && item.applicationCount === 0).length
-  const chartRecords = records.filter(item => item.status !== 'DRAFT')
+  const chartRecords = records.filter(item => item.status !== 'DRAFT' && item.status !== 'INACTIVE')
   const chartTitle = chartRecords.length > chartLimit ? 'Top 8 vacancies by applications' : 'Applications per vacancy'
   return {
     scope: status ? recruiterVacancyStatuses[status] : 'All vacancy statuses',
@@ -134,7 +134,7 @@ function vacancyReport({ vacancies, applications }, { status }) {
     ],
     notes: [
       'Application totals include every recorded application. The shortlist column counts applications currently shortlisted.',
-      'Drafts are excluded from the chart. The spreadsheet includes every vacancy in the selected scope.',
+      'The chart excludes drafts and vacancies deactivated by an administrator. The spreadsheet includes every vacancy in the selected scope.',
     ],
     details: {
       columns: [
