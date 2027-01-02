@@ -62,18 +62,20 @@ public class MockInterviewService {
 
     public QuestionResponse nextQuestion(QuestionRequest request) {
         String role = checked(request.role(), 100, "Enter a job role for the interview.");
+        String language = checkedLanguage(request.language());
         if (request.questionNumber() < 1 || request.questionNumber() > MAX_QUESTIONS) throw badRequest();
         List<Answer> answers = checkedAnswers(request.answers(), request.questionNumber() - 1);
         var questionSchema = Map.of("type", "object", "properties", Map.of(
                 "question", Map.of("type", "string")), "required", List.of("question"));
         var facts = Map.of("role", role, "vacancy", checkedVacancy(request.vacancy()), "questionNumber", request.questionNumber(),
                 "previousAnswers", answerFacts(answers));
-        JsonNode result = generate(QUESTION_INSTRUCTIONS, facts, questionSchema, 220);
+        JsonNode result = generate(languageInstructions(QUESTION_INSTRUCTIONS, language), facts, questionSchema, 220);
         return new QuestionResponse(checkedOutput(result.path("question").asString(""), 500));
     }
 
     public Report feedback(FeedbackRequest request) {
         String role = checked(request.role(), 100, "Enter a job role for the interview.");
+        String language = checkedLanguage(request.language());
         List<Answer> answers = checkedAnswers(request.answers(), -1);
         var criterionSchema = Map.of("type", "object", "properties", Map.of(
                 "name", Map.of("type", "string", "enum", CRITERION_NAMES),
@@ -88,10 +90,22 @@ public class MockInterviewService {
                 "improvements", Map.of("type", "array", "maxItems", 3, "items", Map.of("type", "string")),
                 "nextPractice", Map.of("type", "string")),
                 "required", List.of("summary", "criteria", "strengths", "improvements", "nextPractice"));
-        JsonNode result = generate(FEEDBACK_INSTRUCTIONS,
+        JsonNode result = generate(languageInstructions(FEEDBACK_INSTRUCTIONS, language),
                 Map.of("role", role, "vacancy", checkedVacancy(request.vacancy()),
                         "answers", answerFacts(answers)), reportSchema, 1100);
         return parseFeedback(result);
+    }
+
+    private static String checkedLanguage(String language) {
+        if (language == null || language.isBlank() || "en".equalsIgnoreCase(language.strip())) return "en";
+        if ("ms".equalsIgnoreCase(language.strip())) return "ms";
+        throw badRequest();
+    }
+
+    private static String languageInstructions(String instructions, String language) {
+        return instructions + ("ms".equals(language)
+                ? " OUTPUT LANGUAGE REQUIREMENT: Write the question and every feedback sentence in natural Bahasa Melayu (Malaysia), even when vacancy details or answers are in English. Do not write English sentences. Keep only proper names and standard technical product names in their original language."
+                : " OUTPUT LANGUAGE REQUIREMENT: Write the question and every feedback sentence in clear, natural English, even when vacancy details or answers are in another language. Keep only proper names and standard technical product names in their original language.");
     }
 
     static Report parseFeedback(JsonNode result) {
@@ -209,8 +223,8 @@ public class MockInterviewService {
     public record Answer(String question, String answer) {}
     public record VacancyContext(String title, String company, String location,
                                  String employmentType, String experienceType, List<String> requiredSkills) {}
-    public record QuestionRequest(String role, VacancyContext vacancy, int questionNumber, List<Answer> answers) {}
-    public record FeedbackRequest(String role, VacancyContext vacancy, List<Answer> answers) {}
+    public record QuestionRequest(String role, VacancyContext vacancy, int questionNumber, List<Answer> answers, String language) {}
+    public record FeedbackRequest(String role, VacancyContext vacancy, List<Answer> answers, String language) {}
     public record QuestionResponse(String question) {}
     public record Criterion(String name, int score, String explanation) {}
     public record Report(double overallScore, String summary, List<Criterion> criteria,

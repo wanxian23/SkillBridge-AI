@@ -190,6 +190,8 @@ html[data-color-mode='dark'] .js-application-detail .js-application-timeline li[
   --shortlisted-tint: #432f60;
 }
 .js-application-detail__submission { gap: 24px; }
+.js-application-response-window > p { color: var(--js-muted); }
+.js-application-response-window > p:first-of-type { color: var(--js-ink); }
 .js-application-detail .js-application-detail__details { align-content: start; gap: 16px; }
 .js-application-detail__resume,
 .js-application-detail__salary {

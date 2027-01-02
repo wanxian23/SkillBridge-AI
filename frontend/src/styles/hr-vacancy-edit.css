@@ -80,6 +80,20 @@
   border-radius: 10px;
   background: var(--hr-surface);
 }
+.hr-ai-review-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--hr-line);
+  border-radius: 10px;
+  background: var(--vacancy-edit-panel, #fff);
+  color: var(--hr-ink);
+}
+.hr-ai-review-option input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--hr-accent); }
+.hr-ai-review-option span { display: grid; gap: 5px; }
+.hr-ai-review-option small, .hr-vacancy-response-note { color: var(--hr-muted); line-height: 1.5; }
+.hr-vacancy-response-note { margin: 0; }
 .hr-editor-figma.hr-vacancy-edit-layout .hr-skill-edit > label { color: var(--hr-ink); }
 .hr-vacancy-edit-layout .hr-vacancy-skill-search {
   --adm-paper: var(--vacancy-edit-panel, #fff);

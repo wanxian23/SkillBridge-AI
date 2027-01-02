@@ -1185,6 +1185,21 @@ html[data-color-mode='dark'] .notification-bell__panel li.is-unread a {
   background: #202f49;
 }
 
+html[data-color-mode='dark'] .notification-bell__panel li.is-unread .notification-bell__item {
+  background: #202f49;
+}
+
+html[data-color-mode='dark'] .notification-bell__panel li a:hover,
+html[data-color-mode='dark'] .notification-bell__item:hover {
+  background: #26374d;
+}
+
+html[data-color-mode='dark'] .notification-bell__success {
+  border-color: #315e4b;
+  background: #1a352a;
+  color: #b6ebd1;
+}
+
 /* Job Seeker notifications use the same green palette as the workspace. */
 html[data-color-mode='dark'] .jobseeker-layout .notification-bell__trigger {
   border-color: #30483e;
@@ -1233,6 +1248,15 @@ html[data-color-mode='dark'] .jobseeker-layout .notification-bell__panel li + li
 
 html[data-color-mode='dark'] .jobseeker-layout .notification-bell__panel li.is-unread a {
   background: #1a352a;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__panel li.is-unread .notification-bell__item {
+  background: #1a352a;
+}
+
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__panel li a:hover,
+html[data-color-mode='dark'] .jobseeker-layout .notification-bell__item:hover {
+  background: #203d30;
 }
 
 /* The shared footer is used by all three workspaces. */

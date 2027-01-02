@@ -104,15 +104,20 @@ export default function NotificationBell({ inboxPath }) {
             <p className="notification-bell__empty">You’re all caught up.</p>
           ) : (
             <ul>
-              {inbox.items.map(item => (
-                <li key={item.id} className={item.read ? '' : 'is-unread'}>
-                  <Link to={item.link || '#'} onClick={() => markRead(item)}>
-                    <strong>{item.title}</strong>
-                    <span>{item.message}</span>
-                    <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
-                  </Link>
-                </li>
-              ))}
+              {inbox.items.map(item => {
+                const content = <>
+                  <strong>{item.title}</strong>
+                  <span>{item.message}</span>
+                  <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' })}</time>
+                </>
+                return (
+                  <li key={item.id} className={item.read ? '' : 'is-unread'}>
+                    {item.link
+                      ? <Link to={item.link} onClick={() => markRead(item)}>{content}</Link>
+                      : <button className="notification-bell__item" type="button" onClick={() => markRead(item)}>{content}</button>}
+                  </li>
+                )
+              })}
             </ul>
           )}
           <div className="notification-bell__footer">

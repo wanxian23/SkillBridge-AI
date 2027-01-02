@@ -100,6 +100,15 @@ public class RecruiterVacancyService {
         if (input.closingDate().isBefore(LocalDate.now())) {
             throw new IllegalArgumentException("Closing date must be today or later.");
         }
+        if (input.resultResponseDays() != null && (input.resultResponseDays() < 1 || input.resultResponseDays() > 90)) {
+            throw new IllegalArgumentException("Result update timeframe must be between 1 and 90 days.");
+        }
+        if (publishing && input.resultResponseDays() == null) {
+            throw new IllegalArgumentException("Choose how many days applicants should expect to wait for an update.");
+        }
+        if (input.noUpdateOutcome() != null && !Set.of("NOT_SELECTED", "STILL_IN_REVIEW").contains(input.noUpdateOutcome())) {
+            throw new IllegalArgumentException("Choose what applicants should understand if no update arrives by the stated timeframe.");
+        }
         String experienceType = normalizeExperience(input.experienceType());
         if (!EXPERIENCE_TYPES.contains(experienceType)) {
             throw new IllegalArgumentException("Choose a valid experience policy.");

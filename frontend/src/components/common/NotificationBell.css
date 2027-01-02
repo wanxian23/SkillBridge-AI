@@ -252,8 +252,27 @@ html[data-color-mode='dark'] .jobseeker-layout .notification-bell__footer a { co
   text-decoration: none;
 }
 
-.notification-bell__panel li.is-unread a {
+.notification-bell__panel li.is-unread a,
+.notification-bell__panel li.is-unread .notification-bell__item {
   background: #f0f5ff;
+}
+
+.notification-bell__item {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.notification-bell__panel li a:hover,
+.notification-bell__item:hover {
+  background: #f7f9fc;
 }
 
 .notification-bell__panel li strong {
@@ -281,4 +300,15 @@ html[data-color-mode='dark'] .jobseeker-layout .notification-bell__footer a { co
 
 .notification-bell__error[role='status'] {
   color: #52677e;
+}
+
+.notification-bell__success {
+  margin: 10px 14px 14px;
+  padding: 10px 12px;
+  border: 1px solid #b8dfce;
+  border-radius: 8px;
+  background: #eaf7f0;
+  color: #145c45;
+  font-size: 12px;
+  line-height: 1.5;
 }

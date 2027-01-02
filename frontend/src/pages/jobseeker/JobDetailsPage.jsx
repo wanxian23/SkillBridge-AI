@@ -252,6 +252,10 @@ function JobDetails({ jobId }) {
           )}
         </div>
       </Card>
+      {(job.aiAssistLowMatch || job.resultResponseDays) && <Card title="Application review and updates" className="js-vacancy-overview">
+        {job.aiAssistLowMatch && <p className="js-vacancy-ai-review" role="note"><strong>AI-assisted review enabled.</strong> The hiring team may use AI to help review applications with a match score below 50%. Please keep your profile and resume details accurate. The employer makes the final decision.</p>}
+        {job.resultResponseDays && <p>The employer aims to update applicants within <strong>{job.resultResponseDays} days</strong> after applying. If there is no update by then, {job.noUpdateOutcome === 'NOT_SELECTED' ? 'the employer asks applicants to consider the application not selected.' : 'the application may still be under review.'}</p>}
+      </Card>}
       <Card title="How your profile compares" className="js-vacancy-analysis">
         <div className="js-vacancy-analysis-summary match-score-summary">
           <DetailMatchScore score={match.score} />

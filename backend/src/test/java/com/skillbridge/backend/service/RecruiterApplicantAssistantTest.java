@@ -33,7 +33,7 @@ class RecruiterApplicantAssistantTest {
         var application = new RecruiterApplicationService.Application(
                 "qa123test9", "1", "QA Analyst", "Test Applicant", "test@example.com", "1234567890", 24, "SUBMITTED",
                 Instant.EPOCH, null, new BigDecimal("36000"), new BigDecimal("48000"), "YEAR",
-                Map.of("objective", "Software testing", "email", "test@example.com"), BigDecimal.ZERO, "PROVISIONAL", match, false, false, false);
+                Map.of("objective", "Software testing", "email", "test@example.com"), BigDecimal.ZERO, "PROVISIONAL", match, false, false, false, false);
         when(applications.assistantContext("recruiter", "qa123test9")).thenReturn(
                 new RecruiterApplicationService.AssistantContext(application, Map.of("preferredWorkMode", "Hybrid")));
         when(gemini.generateJson(anyString(), any(), anyMap())).thenAnswer(call -> {

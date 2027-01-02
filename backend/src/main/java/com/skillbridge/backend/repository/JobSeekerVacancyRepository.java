@@ -21,6 +21,7 @@ public class JobSeekerVacancyRepository {
     private static final String DETAILS = """
             SELECT v.JobID, v.Job_Title, r.Company_Name, v.Job_Category, v.Location, v.Employment_Type,
                    v.Career_Level, v.Salary_Min, v.Salary_Max, v.Closing_Date, v.Exp_Req_Type,
+                   v.AI_Assist_Low_Match, v.Result_Response_Days, v.No_Update_Outcome,
                    v.Job_Description, v.Qualification_Req, v.Min_Qualification_Level, v.Accepted_Fields,
                    v.Accepts_Equivalent, v.Exp_Req, v.Min_Exp_Month, v.Accepts_Intern_Exp, v.Accepts_Proj_Evidence,
                    CASE WHEN v.Vacancy_Status = 'UNDER_REVIEW' AND NOT EXISTS (
@@ -103,6 +104,8 @@ public class JobSeekerVacancyRepository {
                 rs.getString("Company_Name"), rs.getString("Job_Category"), rs.getString("Location"),
                 rs.getString("Employment_Type"), rs.getString("Career_Level"), rs.getBigDecimal("Salary_Min"),
                 rs.getBigDecimal("Salary_Max"), rs.getTimestamp("Closing_Date").toLocalDateTime().toLocalDate(),
-                rs.getString("Exp_Req_Type"), rs.getString("Min_Qualification_Level"));
+                rs.getString("Exp_Req_Type"), rs.getString("Min_Qualification_Level"),
+                "Y".equals(rs.getString("AI_Assist_Low_Match")), rs.getObject("Result_Response_Days", Integer.class),
+                rs.getString("No_Update_Outcome"));
     }
 }

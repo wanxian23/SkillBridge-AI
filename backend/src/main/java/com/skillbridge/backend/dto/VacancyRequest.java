@@ -24,7 +24,10 @@ public record VacancyRequest(
         boolean acceptsProjectEvidence,
         LocalDate closingDate,
         String status,
-        List<RequiredSkill> skills) {
+        List<RequiredSkill> skills,
+        boolean aiAssistLowMatch,
+        Integer resultResponseDays,
+        String noUpdateOutcome) {
 
     public record RequiredSkill(String name, String proficiency, boolean mandatory) {}
 }
