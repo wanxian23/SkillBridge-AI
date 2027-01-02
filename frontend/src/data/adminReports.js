@@ -75,7 +75,7 @@ export const adminReportTypes = [
       const pending = count(rows, 'status', 'PENDING')
       const changes = count(rows, 'status', 'CHANGES_REQUESTED')
       return {
-        narrative: `Of ${phrase(rows.length, 'verification case')}, ${numbers.format(pending)} ${pending === 1 ? 'is' : 'are'} awaiting an admin decision and ${numbers.format(changes)} ${changes === 1 ? 'has' : 'have'} changes requested.`,
+        narrative: `${phrase(rows.length, 'verification case')} in total. ${numbers.format(pending)} ${pending === 1 ? 'is' : 'are'} awaiting an admin decision and ${numbers.format(changes)} ${changes === 1 ? 'has' : 'have'} changes requested.`,
         metrics: [['Verification cases', rows.length], ['Awaiting review', pending], ['Changes requested', changes]],
         breakdown: { title: 'Current verification status', headers: ['Status', 'Cases'], rows: byStatus(rows, 'status', verificationStatuses) },
         note: 'Decisions include approvals, rejections and changes requested. Earlier submission dates that were overwritten before submission history was introduced are unavailable.',

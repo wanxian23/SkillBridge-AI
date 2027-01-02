@@ -26,9 +26,9 @@ const FILTER_OPTIONS = [
   'Inactive',
 ]
 const views = [
-  { value: 'all', label: 'All Vacancies' },
   { value: 'Flagged', label: 'Flagged for Review' },
   { value: 'Inactive', label: 'Inactive' },
+  { value: 'all', label: 'All Vacancies' },
 ]
 
 const statusTones = { Published: 'positive', Flagged: 'warning', Inactive: 'critical' }
@@ -95,7 +95,7 @@ export function VacancyModerationListings() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [params, setParams] = useSearchParams()
-  const view = views.find(option => option.value === params.get('view'))?.value ?? 'all'
+  const view = views.find(option => option.value === params.get('view'))?.value ?? 'Flagged'
 
   const text = query.trim().toLowerCase()
   const visibleVacancies = view === 'all' ? vacancies : vacancies.filter(vacancy => vacancy.status === view)
@@ -147,7 +147,7 @@ export function VacancyModerationListings() {
       <div className="adm-catalogue-views adm-management-list-views" role="group" aria-label="Vacancy listing views">
         {views.map(({ value, label }) => (
           <button key={value} type="button" aria-pressed={view === value}
-            onClick={() => setParams(value === 'all' ? {} : { view: value }, { replace: true })}>
+            onClick={() => setParams(value === 'Flagged' ? {} : { view: value }, { replace: true })}>
             {label}
             {value !== 'all' && result.status === 'ready' && (
               <span>{vacancies.filter(vacancy => vacancy.status === value).length}</span>

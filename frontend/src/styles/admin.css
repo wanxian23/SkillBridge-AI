@@ -787,6 +787,7 @@ textarea.adm-input {
 }
 
 .adm-table-action .adm-btn.adm-table-action-button {
+  justify-content: center;
   width: 44px;
   height: 44px;
   padding: 0;

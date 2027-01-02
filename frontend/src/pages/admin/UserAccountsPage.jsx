@@ -22,9 +22,9 @@ const statusTones = { UNDER_REVIEW: 'warning', SUSPENDED: 'critical', ACTIVE: 'p
 const statusOrder = new Map(STATUS_ORDER.map((status, index) => [status, index]))
 const nameOrder = new Intl.Collator('en-MY', { sensitivity: 'base' })
 const views = [
-  { value: 'all', label: 'All Accounts' },
   { value: 'UNDER_REVIEW', label: 'Awaiting Review' },
   { value: 'SUSPENDED', label: 'Suspended' },
+  { value: 'all', label: 'All Accounts' },
 ]
 
 const FILTER_OPTIONS = [
@@ -68,7 +68,7 @@ export default function UserAccountsPage() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [params] = useSearchParams()
-  const [view, setView] = useState(() => views.find(option => option.value === params.get('view'))?.value ?? 'all')
+  const [view, setView] = useState(() => views.find(option => option.value === params.get('view'))?.value ?? 'UNDER_REVIEW')
 
   if (load.status !== 'ready') {
     return (

@@ -26,9 +26,9 @@ const filters = [
 ]
 
 const views = [
-  { value: 'all', label: 'All Submissions' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'CHANGES_REQUESTED', label: 'Changes Requested' },
+  { value: 'all', label: 'All Submissions' },
 ]
 
 const statusTones = { PENDING: 'neutral', CHANGES_REQUESTED: 'warning', APPROVED: 'positive', REJECTED: 'critical' }
@@ -125,7 +125,7 @@ export function CompanyVerificationSubmissions() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [params, setParams] = useSearchParams()
-  const view = views.find(option => option.value === params.get('view'))?.value ?? 'all'
+  const view = views.find(option => option.value === params.get('view'))?.value ?? 'PENDING'
   const result = useApiLoad(listCompanyVerifications, undefined, reload)
   const search = query.trim().toLowerCase()
   const submissions = result.data ?? []
@@ -147,7 +147,7 @@ export function CompanyVerificationSubmissions() {
       <div className="adm-catalogue-views adm-management-list-views" role="group" aria-label="Company submission views">
         {views.map(({ value, label }) => (
           <button key={value} type="button" aria-pressed={view === value}
-            onClick={() => setParams(value === 'all' ? {} : { view: value }, { replace: true })}>
+            onClick={() => setParams(value === 'PENDING' ? {} : { view: value }, { replace: true })}>
             {label}
             {value !== 'all' && <span>{submissions.filter(company => company.status === value).length}</span>}
           </button>
